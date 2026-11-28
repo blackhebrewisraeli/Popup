@@ -6,12 +6,18 @@
  */
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { evaluatePlan, JSON_VERSION, PLAN_DIR, planFileCommand } from './futuresPlanFile';
+
+// The real readFile unless a test makes it fail: chmod 000 cannot, since root reads such a file.
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...actual, readFile: vi.fn(actual.readFile) };
+});
 
 const EXAMPLE = 'docs/futures-plan.example.json';
 const example = JSON.parse(readFileSync(EXAMPLE, 'utf8')) as Record<
@@ -475,5 +481,36 @@ describe('--json: one versioned result on stdout, for every exit code', () => {
         ],
       },
     });
+  });
+
+  it('reports a plan file that passes the directory guard but cannot be read', async () => {
+    // Regression: an unreadable regular .json file in the plan directory threw EACCES, so --json
+    // exited 1 with a stack trace and no result. sol-short.json is real; only the read fails.
+    const path = join(dir, 'sol-short.json');
+    vi.mocked(readFile)
+      .mockRejectedValueOnce(
+        Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: 'EACCES' }),
+      )
+      .mockRejectedValueOnce(new Error('no code'));
+    const unreadable = (reason: string) => ({
+      code: 2,
+      json: {
+        version: JSON_VERSION,
+        status: 'invalid_input',
+        source: 'sol-short.json',
+        reasons: [reason],
+      },
+    });
+    for (const reason of [
+      'the plan file could not be read (EACCES)',
+      'the plan file could not be read (unknown error)',
+    ]) {
+      const { code, text } = await planFileCommand('sol-short.json', dir, true);
+      expect(readFile).toHaveBeenLastCalledWith(expect.stringContaining('sol-short.json'), 'utf8');
+      expect({ code, json: JSON.parse(text) as unknown }).toEqual(unreadable(reason));
+      expect(text).not.toContain(dir); // the error message's full path stays out
+    }
+    // The next read is real again: the same file plans.
+    expect((await planFileCommand('sol-short.json', dir, true)).code).toBe(0);
   });
 });

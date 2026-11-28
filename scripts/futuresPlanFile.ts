@@ -305,7 +305,17 @@ export async function planFileCommand(
     const reasons = [`plans are read only as regular .json files in ${dir}/`, USAGE];
     return outcome(refused(reasons), argument, json);
   }
-  return evaluatePlan(await readFile(file, 'utf8'), argument, json);
+  let raw: string;
+  try {
+    raw = await readFile(file, 'utf8');
+  } catch (error) {
+    // --json promises one result on stdout; text mode still lets the error through, as on main.
+    if (!json) throw error;
+    // The error code alone: the message quotes the file's full path.
+    const code = (error as NodeJS.ErrnoException | null)?.code ?? 'unknown error';
+    return outcome(refused([`the plan file could not be read (${code})`]), argument, json);
+  }
+  return evaluatePlan(raw, argument, json);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
