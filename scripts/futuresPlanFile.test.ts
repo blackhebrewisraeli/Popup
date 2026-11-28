@@ -72,14 +72,29 @@ describe('a plan that fits', () => {
     }
   });
 
-  it('lists every limit that binds the next step when they tie', () => {
-    // 20 − 18 = 2 USDT left of the cumulative cap, equal to the per-trade cap.
+  it('lists every limit the next step breaks, not only the tightest', () => {
+    // Regression: 1.99 per trade and 20 − 18 = 2 left of the cumulative cap. 0.89 SOL would lose
+    // 2.0034701 USDT, which breaks both caps, though only the 1.99 cap sized the plan.
+    const bothLoss = run({
+      limits: { maxLossPerTradeUsdt: '1.99' },
+      account: { cumulativeLossUsdt: '18', availableCollateralUsdt: '43.92' },
+    });
+    expect(bothLoss.code).toBe(0);
+    expect(bothLoss.text).toContain('Size: 0.88 SOL');
+    expect(bothLoss.text).toContain(
+      [
+        'Next lot step: 0.89 SOL does not fit: it breaks 2 limits',
+        '  - estimated loss at the stop 2.0034701 USDT, above the 1.99 USDT per-trade loss cap',
+        '  - estimated loss at the stop 2.0034701 USDT, above the 2 USDT left of the cumulative loss cap',
+      ].join('\n'),
+    );
+    // Equal caps: 2 per trade and 2 left of the cumulative cap.
     const sameLoss = run({
       account: { cumulativeLossUsdt: '18', availableCollateralUsdt: '43.92' },
     });
     expect(sameLoss.text).toContain(
       [
-        'Next lot step: 0.89 SOL does not fit: 2 limits bind at once (tie)',
+        'Next lot step: 0.89 SOL does not fit: it breaks 2 limits',
         '  - estimated loss at the stop 2.0034701 USDT, above the 2 USDT per-trade loss cap',
         '  - estimated loss at the stop 2.0034701 USDT, above the 2 USDT left of the cumulative loss cap',
       ].join('\n'),
@@ -88,7 +103,7 @@ describe('a plan that fits', () => {
     const lossAndCollateral = run({ account: { availableCollateralUsdt: '12.4' } });
     expect(lossAndCollateral.text).toContain(
       [
-        '2 limits bind at once (tie)',
+        'it breaks 2 limits',
         '  - estimated loss at the stop 2.0034701 USDT, above the 2 USDT per-trade loss cap',
         '  - initial margin 12.46 + entry fee 0.03115 = 12.49115 USDT, above the 12.4 USDT available collateral',
       ].join('\n'),
@@ -164,6 +179,29 @@ describe('invalid input', () => {
         '- assumptions.stopSlippageBps: a whole number of bps from 0 to 500 is required',
       ].join('\n'),
     });
+  });
+
+  it('refuses zero lot filters, so a plan never succeeds with quantity 0', () => {
+    // Regression: minQty and minNotional 0 with no collateral planned 0 SOL with exit 0.
+    expect(
+      run({
+        rules: { minQty: '0', minNotional: '0', maxQty: '0', marketMaxQty: '0' },
+        account: { availableCollateralUsdt: '0' },
+      }),
+    ).toEqual({
+      code: 2,
+      text: [
+        'INVALID INPUT · plan.json · nothing planned',
+        '- rules.minQty: must be above 0',
+        '- rules.maxQty: must be above 0',
+        '- rules.marketMaxQty: must be above 0',
+        '- rules.minNotional: must be above 0',
+      ].join('\n'),
+    });
+    // No collateral with real filters is a valid plan that does not fit.
+    const empty = run({ account: { availableCollateralUsdt: '0' } });
+    expect(empty.code).toBe(1);
+    expect(empty.text).toContain('(2 USDT loss, 0 USDT collateral left)');
   });
 
   it('reports missing groups and keys, and JSON that does not parse', () => {

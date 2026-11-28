@@ -125,8 +125,11 @@ number is refused because parsing can round it. The contract rules are the file'
 are not checked against Binance's current rules.
 
 A planned trade prints the dry-run plan (quantity, notional, initial margin, entry fee reserve,
-modeled stop fill, loss at the stop). Then it names every limit that stops the next lot step, using
-the same exact decimals and lot grid as the sizing. Two limits that bind at once are both listed.
+modeled stop fill, loss at the stop). Then it names every limit the next lot step would break,
+each checked against its own cap with the same exact decimals and lot grid as the sizing. A limit
+that is broken but not the tightest is listed too. A planned trade always has a positive quantity:
+lot filters a real contract never sets to 0 (tick, step, minQty, maxQty, market maxQty, minimum
+notional) are refused as invalid input.
 
 - Exit 0: planned.
 - Exit 1: the input is valid, but no quantity fits. The planner's reason is shown, for example

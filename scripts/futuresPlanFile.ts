@@ -1,7 +1,7 @@
 /**
  * Evaluate one manually specified Binance USDⓈ-M Futures plan from a local JSON file
  * (docs/FUTURES_EXECUTION.md, "Dry-run Long/Short plans"). It validates the file, runs planOrder's
- * risk sizing and prints orderPlanText plus the limit that stops the next lot step. Offline: no
+ * risk sizing and prints orderPlanText plus every limit the next lot step breaks. Offline: no
  * network, key, account, order, database or Telegram. The contract rules are the file's own.
  *
  *   npx tsx scripts/futuresPlanFile.ts <plan.json>   (a file in .zerochart-plans/futures/)
@@ -52,6 +52,15 @@ const SHAPE = {
 } as const;
 const PRICES = ['entryTrigger', 'entryLimit', 'stopLoss', 'takeProfit'] as const;
 const MAX_FEE_RATE = dec('0.01') as bigint;
+/** Filters a real contract never sets to 0; a zero minQty would let the sizing floor to 0. */
+const POSITIVE_RULES = new Set<string>([
+  'tickSize',
+  'stepSize',
+  'minQty',
+  'maxQty',
+  'marketMaxQty',
+  'minNotional',
+]);
 
 type Group = Record<string, unknown>;
 type PlanFile = Record<keyof typeof SHAPE, Group>;
@@ -130,7 +139,7 @@ function candidateProblems(file: PlanFile, problems: string[]) {
 function rulesProblems(file: PlanFile, problems: string[]) {
   for (const key of SHAPE.rules) {
     const filter = decimal(file, `rules.${key}`, problems);
-    if ((key === 'tickSize' || key === 'stepSize') && filter === 0n) {
+    if (POSITIVE_RULES.has(key) && filter === 0n) {
       problems.push(`rules.${key}: must be above 0`);
     }
   }
@@ -187,14 +196,14 @@ function orderInput({ candidate, rules, limits, account, assumptions }: PlanFile
   };
 }
 
-/** The limits that stop the next lot step, one line or a tie list. */
+/** Every limit the next lot step breaks: one line, or a list when it breaks several. */
 function nextStepLines(input: ReturnType<typeof orderInput>, plan: OrderPlan): string[] {
   const next = nextLotStep(input, plan);
   const head = `Next lot step: ${next.quantity} ${input.candidate.symbol.replace(/USDT$/, '')} does not fit:`;
   const [only] = next.blockedBy;
   if (next.blockedBy.length === 1) return [`${head} ${only}`];
   return [
-    `${head} ${next.blockedBy.length} limits bind at once (tie)`,
+    `${head} it breaks ${next.blockedBy.length} limits`,
     ...next.blockedBy.map((reason) => `  - ${reason}`),
   ];
 }

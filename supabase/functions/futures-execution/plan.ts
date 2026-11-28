@@ -562,6 +562,13 @@ export function planOrder(input: {
     entryFee: fee,
   });
   if (typeof quantity === 'string') return quantity;
+  // A dry-run plan always has a positive size: lot filters with a zero minimum can floor it to 0.
+  if (quantity <= 0n) {
+    return (
+      `Skipped: the limits leave no positive quantity on the lot grid ` +
+      `(minQty ${fmt(r.minQty)}, step ${fmt(r.stepSize)})`
+    );
+  }
   const notional = mul(quantity, limit);
   const loss = mul(quantity, lossPerUnit);
   if (loss > lossRoom) {
@@ -607,9 +614,10 @@ export function orderCandidateRefusal(c: OrderCandidate, rules: SymbolRules): st
 }
 
 /**
- * Why a plan stops at its quantity: every limit the next lot step (one stepSize more) breaks,
- * decided by the caps sizeWithin sized with, so a tie lists each limit that binds. The figures
- * are the next step's. `input` is what planOrder planned `plan` from.
+ * Why a plan stops at its quantity: every limit the next lot step (one stepSize more) breaks.
+ * Each limit is judged against its own cap with sizeWithin's arithmetic, so a limit that is
+ * broken but not the tightest is listed too. The figures are the next step's. `input` is what
+ * planOrder planned `plan` from.
  */
 export function nextLotStep(
   input: Parameters<typeof planOrder>[0],
@@ -627,31 +635,27 @@ export function nextLotStep(
   const cumulativeLeft = input.limits.maxCumulativeLossUsdt - input.cumulativeLoss;
   const available = dec(input.availableCollateral) as bigint;
   const budgetLeft = EXPERIMENT_BUDGET_USDT - input.cumulativeLoss;
-  const lossRoom = least(perTrade, cumulativeLeft);
-  const collateralRoom = least(available, budgetLeft);
   const lossPerUnit = lossPerUnitOf(plan.side === 'SHORT', limit, stopFill, fee);
+  const losesBeyond = (room: bigint) => plan.sizing === 'risk' && next > div(room, lossPerUnit);
+  const commitsBeyond = (room: bigint) => next > collateralCap(room, limit, fee);
+  const margin = collateralOf(next, limit);
+  const entryFee = mul(mul(next, limit), fee);
+  const loss = `estimated loss at the stop ${fmt(mul(next, lossPerUnit))} USDT, above the`;
+  const committed =
+    `initial margin ${fmt(margin)} + entry fee ${fmt(entryFee)} = ` +
+    `${fmt(margin + entryFee)} USDT, above the`;
   const blockedBy: string[] = [];
-  if (plan.sizing === 'risk' && next > div(lossRoom, lossPerUnit)) {
-    const loss = `estimated loss at the stop ${fmt(mul(next, lossPerUnit))} USDT, above the`;
-    if (perTrade === lossRoom) blockedBy.push(`${loss} ${fmt(perTrade)} USDT per-trade loss cap`);
-    if (cumulativeLeft === lossRoom) {
-      blockedBy.push(`${loss} ${fmt(cumulativeLeft)} USDT left of the cumulative loss cap`);
-    }
+  if (losesBeyond(perTrade)) blockedBy.push(`${loss} ${fmt(perTrade)} USDT per-trade loss cap`);
+  if (losesBeyond(cumulativeLeft)) {
+    blockedBy.push(`${loss} ${fmt(cumulativeLeft)} USDT left of the cumulative loss cap`);
   }
-  if (next > collateralCap(collateralRoom, limit, fee)) {
-    const margin = collateralOf(next, limit);
-    const entryFee = mul(mul(next, limit), fee);
-    const committed =
-      `initial margin ${fmt(margin)} + entry fee ${fmt(entryFee)} = ` +
-      `${fmt(margin + entryFee)} USDT, above the`;
-    if (available === collateralRoom) {
-      blockedBy.push(`${committed} ${fmt(available)} USDT available collateral`);
-    }
-    if (budgetLeft === collateralRoom) {
-      blockedBy.push(
-        `${committed} ${fmt(budgetLeft)} USDT left of the ${fmt(EXPERIMENT_BUDGET_USDT)} USDT budget`,
-      );
-    }
+  if (commitsBeyond(available)) {
+    blockedBy.push(`${committed} ${fmt(available)} USDT available collateral`);
+  }
+  if (commitsBeyond(budgetLeft)) {
+    blockedBy.push(
+      `${committed} ${fmt(budgetLeft)} USDT left of the ${fmt(EXPERIMENT_BUDGET_USDT)} USDT budget`,
+    );
   }
   if (next > r.maxQty) blockedBy.push(`above the LOT_SIZE maximum quantity ${fmt(r.maxQty)}`);
   if (next > r.marketMaxQty) {
