@@ -1,0 +1,25 @@
+{
+  "candidate": {
+    "symbol": "SOLUSDT",
+    "side": "SHORT",
+    "entryTrigger": "70.05",
+    "entryTriggerPriceType": "MARK_PRICE",
+    "entryLimit": "70.00",
+    "stopLoss": "72.14",
+    "takeProfit": "66.50"
+  },
+  "rules": {
+    "tickSize": "0.01",
+    "minPrice": "0.01",
+    "maxPrice": "100000",
+    "stepSize": "0.01",
+    "minQty": "0.01",
+    "maxQty": "10000",
+    "marketMaxQty": "5000",
+    "minNotional": "5",
+    "percentUp": "1.05"
+  },
+  "limits": { "maxLossPerTradeUsdt": "2", "maxCumulativeLossUsdt": "20" },
+  "account": { "cumulativeLossUsdt": "0", "availableCollateralUsdt": "10" },
+  "assumptions": { "takerFeeRate": "0.0005", "stopSlippageBps": 5 }
+}

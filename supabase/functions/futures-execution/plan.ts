@@ -57,6 +57,12 @@ const ceilGrid = (value: bigint, min: bigint, step: bigint) =>
 const least = (a: bigint, b: bigint) => (a < b ? a : b);
 /** Initial margin at 5×: the collateral an order commits. */
 const collateralOf = (qty: bigint, entry: bigint) => mul(qty, entry) / BigInt(LEVERAGE);
+/** The quantity (off the lot grid) whose initial margin plus `entryFee` on the notional fills `room`. */
+const collateralCap = (room: bigint, entry: bigint, entryFee: bigint) =>
+  div(room * BigInt(LEVERAGE), entry + mul(entry, entryFee) * BigInt(LEVERAGE));
+/** The move from the entry limit to the modeled stop fill, plus the taker fee on both fills. */
+const lossPerUnitOf = (short: boolean, limit: bigint, stopFill: bigint, fee: bigint) =>
+  (short ? stopFill - limit : limit - stopFill) + mul(limit + stopFill, fee);
 
 export interface RiskLimits {
   /** Contracts the owner allows, e.g. ["BTCUSDT"]. */
@@ -86,7 +92,7 @@ const RISK_KEYS = [
   'maxPriceMoveBps',
   'proposalTtlSeconds',
 ];
-const SYMBOL = /^[A-Z0-9]{1,20}USDT$/;
+export const SYMBOL = /^[A-Z0-9]{1,20}USDT$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const intIn = (value: unknown, min: number, max: number): value is number =>
@@ -288,10 +294,7 @@ function sizeWithin(o: {
       `estimated loss) exceeds the limits (${room}${fmt(collateralRoom)} USDT collateral left)`
     );
   }
-  const byCollateral = div(
-    collateralRoom * BigInt(LEVERAGE),
-    entry + mul(entry, entryFee) * BigInt(LEVERAGE),
-  );
+  const byCollateral = collateralCap(collateralRoom, entry, entryFee);
   const cap = lossRoom === null ? byCollateral : least(div(lossRoom, lossPerUnit), byCollateral);
   return floorGrid(least(cap, maxQty), r.minQty, r.stepSize);
 }
@@ -432,6 +435,8 @@ export interface OrderPlan {
   notional: string;
   /** Initial margin at 5×, before fees. Sizing also reserves the entry fee beside it. */
   collateral: string;
+  /** The taker fee on the notional, kept beside the margin: both together fit the collateral room. */
+  entryFeeReserve: string;
   takerFeeRate: string;
   stopSlippageBps: string;
   /** Where the loss estimate assumes the stop fills: slipped, then onto the tick grid against us. */
@@ -543,7 +548,7 @@ export function planOrder(input: {
     ? ceilGrid(mul(stop, SCALE + slip), r.minPrice, r.tickSize)
     : floorGrid(mul(stop, SCALE - slip), r.minPrice, r.tickSize);
   if (stopFill < r.minPrice) return 'The modeled stop fill is below minPrice';
-  const lossPerUnit = (short ? stopFill - limit : limit - stopFill) + mul(limit + stopFill, fee);
+  const lossPerUnit = lossPerUnitOf(short, limit, stopFill, fee);
 
   const lossRoom = least(limits.maxLossPerTradeUsdt, limits.maxCumulativeLossUsdt - cumulativeLoss);
   if (lossRoom <= 0n) return `The cumulative loss limit is reached (${fmt(cumulativeLoss)} USDT)`;
@@ -581,6 +586,7 @@ export function planOrder(input: {
     quantity: fmt(quantity),
     notional: fmt(notional),
     collateral: fmt(collateralOf(quantity, limit)),
+    entryFeeReserve: fmt(mul(notional, fee)),
     takerFeeRate: fmt(fee),
     stopSlippageBps: String(input.stopSlippageBps),
     modeledStopFill: fmt(stopFill),
@@ -592,6 +598,68 @@ export function planOrder(input: {
     budgetUsdt: fmt(EXPERIMENT_BUDGET_USDT),
     rules,
   };
+}
+
+/** Why planOrder refuses the candidate itself (side, trigger price type, prices), or null. */
+export function orderCandidateRefusal(c: OrderCandidate, rules: SymbolRules): string | null {
+  const price = candidateRefusal(c, 'risk') ?? candidatePrices(c, grid(rules));
+  return typeof price === 'string' ? price : null;
+}
+
+/**
+ * Why a plan stops at its quantity: every limit the next lot step (one stepSize more) breaks,
+ * decided by the caps sizeWithin sized with, so a tie lists each limit that binds. The figures
+ * are the next step's. `input` is what planOrder planned `plan` from.
+ */
+export function nextLotStep(
+  input: Parameters<typeof planOrder>[0],
+  plan: OrderPlan,
+): { quantity: string; blockedBy: string[] } {
+  const r = grid(plan.rules);
+  const [limit, stopFill, fee, quantity] = [
+    plan.entryLimit,
+    plan.modeledStopFill,
+    plan.takerFeeRate,
+    plan.quantity,
+  ].map((v) => dec(v) as bigint) as [bigint, bigint, bigint, bigint];
+  const next = quantity + r.stepSize;
+  const perTrade = input.limits.maxLossPerTradeUsdt;
+  const cumulativeLeft = input.limits.maxCumulativeLossUsdt - input.cumulativeLoss;
+  const available = dec(input.availableCollateral) as bigint;
+  const budgetLeft = EXPERIMENT_BUDGET_USDT - input.cumulativeLoss;
+  const lossRoom = least(perTrade, cumulativeLeft);
+  const collateralRoom = least(available, budgetLeft);
+  const lossPerUnit = lossPerUnitOf(plan.side === 'SHORT', limit, stopFill, fee);
+  const blockedBy: string[] = [];
+  if (plan.sizing === 'risk' && next > div(lossRoom, lossPerUnit)) {
+    const loss = `estimated loss at the stop ${fmt(mul(next, lossPerUnit))} USDT, above the`;
+    if (perTrade === lossRoom) blockedBy.push(`${loss} ${fmt(perTrade)} USDT per-trade loss cap`);
+    if (cumulativeLeft === lossRoom) {
+      blockedBy.push(`${loss} ${fmt(cumulativeLeft)} USDT left of the cumulative loss cap`);
+    }
+  }
+  if (next > collateralCap(collateralRoom, limit, fee)) {
+    const margin = collateralOf(next, limit);
+    const entryFee = mul(mul(next, limit), fee);
+    const committed =
+      `initial margin ${fmt(margin)} + entry fee ${fmt(entryFee)} = ` +
+      `${fmt(margin + entryFee)} USDT, above the`;
+    if (available === collateralRoom) {
+      blockedBy.push(`${committed} ${fmt(available)} USDT available collateral`);
+    }
+    if (budgetLeft === collateralRoom) {
+      blockedBy.push(
+        `${committed} ${fmt(budgetLeft)} USDT left of the ${fmt(EXPERIMENT_BUDGET_USDT)} USDT budget`,
+      );
+    }
+  }
+  if (next > r.maxQty) blockedBy.push(`above the LOT_SIZE maximum quantity ${fmt(r.maxQty)}`);
+  if (next > r.marketMaxQty) {
+    blockedBy.push(
+      `above the MARKET_LOT_SIZE maximum quantity ${fmt(r.marketMaxQty)} (the stop closes at market)`,
+    );
+  }
+  return { quantity: fmt(next), blockedBy };
 }
 
 const TRIGGER_LABEL: Record<TriggerPriceType, string> = {
@@ -611,6 +679,9 @@ export function orderPlanText(plan: OrderPlan): string {
     `Entry limit: ${short ? 'sell' : 'buy'} at ${plan.entryLimit} (the worst entry price; sizing uses it)`,
     `Size: ${plan.quantity} ${plan.symbol.replace(/USDT$/, '')} · notional ${plan.notional} USDT`,
     `Collateral: ${plan.collateral} USDT initial margin (before fees)`,
+    `Entry fee reserve: ${plan.entryFeeReserve} USDT (taker fee on the notional) · margin + reserve ` +
+      `${fmt((dec(plan.collateral) as bigint) + (dec(plan.entryFeeReserve) as bigint))} USDT ` +
+      `of the ${plan.collateralRoom} USDT collateral room`,
     `Exits: take profit ${plan.takeProfit} · stop loss ${plan.stopLoss}`,
     `Planned loss at stop: ${plan.estimatedLossAtStop} USDT if the stop fills at ${plan.modeledStopFill} ` +
       `(${plan.stopSlippageBps} bps slippage, on the tick grid), taker fees ${plan.estimatedFeesAtStop} USDT ` +

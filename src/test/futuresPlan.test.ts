@@ -309,6 +309,8 @@ describe('the Long/Short order plan from a candidate', () => {
       quantity: '0.88',
       notional: '61.6',
       collateral: '12.32',
+      // 61.6 × 0.0005, kept beside the margin: 12.3508 ≤ 43.92.
+      entryFeeReserve: '0.0308',
       takerFeeRate: '0.0005',
       stopSlippageBps: '5',
       estimatedFeesAtStop: '0.0625592',
@@ -334,6 +336,7 @@ describe('the Long/Short order plan from a candidate', () => {
       'Entry limit: sell at 70 (the worst entry price; sizing uses it)',
       'Size: 0.88 SOL · notional 61.6 USDT',
       'Collateral: 12.32 USDT initial margin (before fees)',
+      'Entry fee reserve: 0.0308 USDT (taker fee on the notional) · margin + reserve 12.3508 USDT of the 43.92 USDT collateral room',
       'Exits: take profit 66.5 · stop loss 72.14',
       'Planned loss at stop: 1.9809592 USDT if the stop fills at 72.18 (5 bps slippage, on the tick grid), taker fees 0.0625592 USDT (0.0005 per fill) included',
       'Limits: loss 2 USDT · collateral 43.92 USDT · cumulative loss 0 USDT before this trade · budget 44 USDT',
