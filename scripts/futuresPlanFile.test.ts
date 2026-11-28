@@ -5,11 +5,11 @@
  * between invalid input (2) and a valid plan that does not fit (1). No request leaves a test.
  */
 import { readFileSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { evaluatePlan, planFileCommand } from './futuresPlanFile';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { evaluatePlan, PLAN_DIR, planFileCommand } from './futuresPlanFile';
 
 const EXAMPLE = 'docs/futures-plan.example.json';
 const example = JSON.parse(readFileSync(EXAMPLE, 'utf8')) as Record<
@@ -26,6 +26,13 @@ function file(changes: Record<string, Record<string, unknown>> = {}) {
 }
 const run = (changes?: Record<string, Record<string, unknown>>) =>
   evaluatePlan(file(changes), 'plan.json');
+/** A stand-in for PLAN_DIR holding a copy of the example. */
+let dir = '';
+beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'futures-plan-'));
+  await copyFile(EXAMPLE, join(dir, 'sol-short.json'));
+});
+afterAll(() => rm(dir, { recursive: true }));
 const RULES_NOTE =
   'Contract rules: as supplied in plan.json, local inputs only; not checked against current Binance rules.';
 
@@ -48,8 +55,8 @@ describe('a plan that fits', () => {
   });
 
   it('is limited by collateral: 0.71 SOL fits with its entry fee, 0.72 SOL does not', async () => {
-    // The shipped example: the SOLUSDT Short with 10 USDT available.
-    const { code, text } = await planFileCommand(EXAMPLE);
+    // The shipped example, copied into the plan directory: the SOLUSDT Short with 10 USDT available.
+    const { code, text } = await planFileCommand('sol-short.json', dir);
     expect(code).toBe(0);
     for (const line of [
       'Size: 0.71 SOL · notional 49.7 USDT',
@@ -59,7 +66,7 @@ describe('a plan that fits', () => {
       'Planned loss at stop: 1.5982739 USDT if the stop fills at 72.18',
       // 0.72 × 70 / 5 + 50.4 × 0.0005 = 10.1052 > 10.
       'Next lot step: 0.72 SOL does not fit: initial margin 10.08 + entry fee 0.0252 = 10.1052 USDT, above the 10 USDT available collateral',
-      'Contract rules: as supplied in docs/futures-plan.example.json',
+      'Contract rules: as supplied in sol-short.json',
     ]) {
       expect(text).toContain(line);
     }
@@ -171,9 +178,10 @@ describe('invalid input', () => {
       '- limits.maxLossPerTradeUsdt: must be above 0',
     );
     expect(evaluatePlan('[]', 'plan.json').text).toContain('- the file must hold one object');
-    expect(evaluatePlan('{', 'plan.json')).toMatchObject({
+    // The parser's message quotes the input, so a fixed message is shown instead.
+    expect(evaluatePlan('{"secret": x}', 'plan.json')).toEqual({
       code: 2,
-      text: expect.stringContaining('- not valid JSON ('),
+      text: 'INVALID INPUT · plan.json · nothing planned\n- not valid JSON',
     });
   });
 
@@ -193,21 +201,23 @@ describe('invalid input', () => {
     );
   });
 
-  it('reads the file from disk and refuses a missing file or path', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'futures-plan-'));
-    try {
-      const path = join(dir, 'plan.json');
-      await writeFile(path, file({ limits: { maxLossPerTradeUsdt: '0.15' } }));
-      expect((await planFileCommand(path)).code).toBe(1);
-      expect(await planFileCommand(join(dir, 'absent.json'))).toEqual({
-        code: 2,
-        text: `INVALID INPUT · ${join(dir, 'absent.json')} · nothing planned\n- cannot read the file (ENOENT)`,
-      });
-    } finally {
-      await rm(dir, { recursive: true });
+  it('reads only regular .json files in the plan directory', async () => {
+    await writeFile(join(dir, 'tight.json'), file({ limits: { maxLossPerTradeUsdt: '0.15' } }));
+    expect((await planFileCommand('tight.json', dir)).code).toBe(1);
+    expect((await planFileCommand(join(dir, 'tight.json'), dir)).code).toBe(1);
+    const refused = (argument: string) => ({
+      code: 2,
+      text: [
+        `INVALID INPUT · ${argument} · nothing planned`,
+        `- plans are read only as regular .json files in ${dir}/`,
+        `- usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DIR}/>`,
+      ].join('\n'),
+    });
+    for (const argument of [EXAMPLE, '../../etc/passwd', 'absent.json', 'sol-short.txt']) {
+      expect(await planFileCommand(argument, dir)).toEqual(refused(argument));
     }
     expect((await planFileCommand(undefined)).text).toContain(
-      'usage: npx tsx scripts/futuresPlanFile.ts <plan.json>',
+      `usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DIR}/>`,
     );
   });
 });

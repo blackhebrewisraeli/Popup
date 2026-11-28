@@ -106,11 +106,16 @@ with a 7.0234008 USDT loss, so it is refused.
 ### Evaluate one plan from a local file
 
 ```bash
-npx tsx scripts/futuresPlanFile.ts docs/futures-plan.example.json
+mkdir -p .zerochart-plans/futures
+cp docs/futures-plan.example.json .zerochart-plans/futures/sol-short.json
+npx tsx scripts/futuresPlanFile.ts sol-short.json
 ```
 
 [`futuresPlanFile.ts`](../scripts/futuresPlanFile.ts) reads one JSON file and runs `planOrder`'s
-risk sizing on it. It is offline: no network, key, account, order, database or Telegram. Copy
+risk sizing on it. It is offline: no network, key, account, order, database or Telegram. It reads
+only regular `.json` files in `.zerochart-plans/futures/`, which is gitignored, so the owner's
+figures stay out of the repository and no other file on the machine is read. Name the file alone or
+by its path into that directory. Start from
 [`futures-plan.example.json`](futures-plan.example.json) and change the values. The file has
 exactly five groups: `candidate` (symbol, side, entry trigger and its price type, entry limit, stop
 loss, take profit), `rules` (the contract filters), `limits` (per-trade and cumulative loss caps),
@@ -126,8 +131,8 @@ the same exact decimals and lot grid as the sizing. Two limits that bind at once
 - Exit 0: planned.
 - Exit 1: the input is valid, but no quantity fits. The planner's reason is shown, for example
   that the smallest valid order breaks a limit, or that the cumulative loss allowance is used up.
-- Exit 2: invalid input. Every problem is listed: JSON, missing or unknown keys, values out of
-  bounds, prices off the tick grid or out of side order.
+- Exit 2: invalid input. Every problem is listed: a file outside the plan directory, JSON, missing
+  or unknown keys, values out of bounds, prices off the tick grid or out of side order.
 
 The example is the synthetic SOLUSDT Short with 10 USDT available, so collateral binds. 0.71 SOL
 needs 9.94 USDT margin plus a 0.02485 USDT entry fee reserve, 9.96485 USDT in total. 0.72 SOL would

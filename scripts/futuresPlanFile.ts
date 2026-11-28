@@ -4,10 +4,10 @@
  * risk sizing and prints orderPlanText plus the limit that stops the next lot step. Offline: no
  * network, key, account, order, database or Telegram. The contract rules are the file's own.
  *
- *   npx tsx scripts/futuresPlanFile.ts <plan.json>
+ *   npx tsx scripts/futuresPlanFile.ts <plan.json>   (a file in .zerochart-plans/futures/)
  *
  * Exit 0: planned. 1: valid input, but no quantity fits the limits. 2: invalid input.
- * docs/futures-plan.example.json shows every field.
+ * docs/futures-plan.example.json shows every field; copy it into that directory.
  */
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -20,8 +20,10 @@ import {
   planOrder,
   SYMBOL,
   type OrderCandidate,
+  type OrderPlan,
   type SymbolRules,
 } from '../supabase/functions/futures-execution/plan';
+import { snapshotFile } from './perpBreakoutScanRun';
 
 const SHAPE = {
   candidate: [
@@ -52,6 +54,7 @@ const PRICES = ['entryTrigger', 'entryLimit', 'stopLoss', 'takeProfit'] as const
 const MAX_FEE_RATE = dec('0.01') as bigint;
 
 type Group = Record<string, unknown>;
+type PlanFile = Record<keyof typeof SHAPE, Group>;
 export interface Outcome {
   code: 0 | 1 | 2;
   text: string;
@@ -60,35 +63,39 @@ export interface Outcome {
 const isRecord = (value: unknown): value is Group =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Report a group's missing and unknown keys; true when every expected key is present. */
+function groupComplete(
+  group: string,
+  keys: readonly string[],
+  fields: unknown,
+  problems: string[],
+) {
+  if (!isRecord(fields)) {
+    problems.push(`${group}: an object with ${keys.join(', ')} is required`);
+    return false;
+  }
+  const missing = keys.filter((key) => !(key in fields));
+  for (const key of missing) problems.push(`${group}.${key}: missing`);
+  for (const key of Object.keys(fields)) {
+    if (!keys.includes(key)) problems.push(`${group}.${key}: unknown key`);
+  }
+  return missing.length === 0;
+}
+
 /**
  * The file's groups when every expected key is present, else null. Unknown keys are reported
  * without stopping, so the values are still checked and every problem shows at once.
  */
-function shaped(value: unknown, problems: string[]): Record<keyof typeof SHAPE, Group> | null {
+function shaped(value: unknown, problems: string[]): PlanFile | null {
   if (!isRecord(value)) {
     problems.push(`the file must hold one object with: ${Object.keys(SHAPE).join(', ')}`);
     return null;
   }
-  let complete = true;
   for (const key of Object.keys(value)) if (!(key in SHAPE)) problems.push(`${key}: unknown key`);
-  for (const [group, keys] of Object.entries(SHAPE) as [keyof typeof SHAPE, readonly string[]][]) {
-    const fields = value[group];
-    if (!isRecord(fields)) {
-      problems.push(`${group}: an object with ${keys.join(', ')} is required`);
-      complete = false;
-      continue;
-    }
-    for (const key of keys) {
-      if (!(key in fields)) {
-        problems.push(`${group}.${key}: missing`);
-        complete = false;
-      }
-    }
-    for (const key of Object.keys(fields)) {
-      if (!keys.includes(key)) problems.push(`${group}.${key}: unknown key`);
-    }
-  }
-  return complete ? (value as Record<keyof typeof SHAPE, Group>) : null;
+  const complete = Object.entries(SHAPE).map(([group, keys]) =>
+    groupComplete(group, keys, value[group], problems),
+  );
+  return complete.every(Boolean) ? (value as PlanFile) : null;
 }
 
 /** The exact decimal of a string field; a JSON number is refused, since parsing can round it. */
@@ -106,40 +113,30 @@ function decimal(file: Record<string, Group>, path: string, problems: string[]):
   return value;
 }
 
-/**
- * Validate a plan file's text and plan it with planOrder's risk sizing. Invalid input (code 2)
- * covers the JSON, its shape and values, and anything planOrder refuses about the candidate's own
- * prices; a refusal from sizing or the loss allowance is a plan that does not fit (code 1).
- */
-export function evaluatePlan(raw: string, source: string): Outcome {
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch (error) {
-    return invalid(source, [`not valid JSON (${(error as Error).message})`]);
-  }
-  const problems: string[] = [];
-  const file = shaped(value, problems);
-  if (!file) return invalid(source, problems);
-  const { candidate, rules, limits, account, assumptions } = file;
-
-  if (typeof candidate['symbol'] !== 'string' || !SYMBOL.test(candidate['symbol'])) {
+function candidateProblems(file: PlanFile, problems: string[]) {
+  const { symbol, side, entryTriggerPriceType: priceType } = file.candidate;
+  if (typeof symbol !== 'string' || !SYMBOL.test(symbol)) {
     problems.push('candidate.symbol: a USDT perpetual such as "SOLUSDT" is required');
   }
-  if (candidate['side'] !== 'LONG' && candidate['side'] !== 'SHORT') {
+  if (side !== 'LONG' && side !== 'SHORT') {
     problems.push('candidate.side: "LONG" or "SHORT" is required');
   }
-  const priceType = candidate['entryTriggerPriceType'];
   if (priceType !== 'MARK_PRICE' && priceType !== 'CONTRACT_PRICE') {
     problems.push('candidate.entryTriggerPriceType: "MARK_PRICE" or "CONTRACT_PRICE" is required');
   }
   for (const key of PRICES) decimal(file, `candidate.${key}`, problems);
+}
+
+function rulesProblems(file: PlanFile, problems: string[]) {
   for (const key of SHAPE.rules) {
     const filter = decimal(file, `rules.${key}`, problems);
     if ((key === 'tickSize' || key === 'stepSize') && filter === 0n) {
       problems.push(`rules.${key}: must be above 0`);
     }
   }
+}
+
+function limitsProblems(file: PlanFile, problems: string[]) {
   const perTrade = decimal(file, 'limits.maxLossPerTradeUsdt', problems);
   const cumulativeCap = decimal(file, 'limits.maxCumulativeLossUsdt', problems);
   if (perTrade === 0n) problems.push('limits.maxLossPerTradeUsdt: must be above 0');
@@ -149,36 +146,80 @@ export function evaluatePlan(raw: string, source: string): Outcome {
   if (perTrade !== null && cumulativeCap !== null && perTrade > cumulativeCap) {
     problems.push('limits.maxLossPerTradeUsdt: must not exceed limits.maxCumulativeLossUsdt');
   }
-  const cumulativeLoss = decimal(file, 'account.cumulativeLossUsdt', problems);
+}
+
+function accountAndAssumptionProblems(file: PlanFile, problems: string[]) {
+  decimal(file, 'account.cumulativeLossUsdt', problems);
   decimal(file, 'account.availableCollateralUsdt', problems);
   const fee = decimal(file, 'assumptions.takerFeeRate', problems);
   if (fee !== null && fee > MAX_FEE_RATE) {
     problems.push('assumptions.takerFeeRate: a rate per fill, at most 0.01 (0.0005 is 5 bps)');
   }
-  const slippage = assumptions['stopSlippageBps'];
+  const slippage = file.assumptions['stopSlippageBps'];
   if (!Number.isSafeInteger(slippage) || (slippage as number) < 0 || (slippage as number) > 500) {
     problems.push('assumptions.stopSlippageBps: a whole number of bps from 0 to 500 is required');
   }
-  if (problems.length > 0) return invalid(source, problems);
+}
 
+const VALUE_CHECKS = [
+  candidateProblems,
+  rulesProblems,
+  limitsProblems,
+  accountAndAssumptionProblems,
+];
+
+/** planOrder's input from a validated file: every decimal is known to be readable. */
+function orderInput({ candidate, rules, limits, account, assumptions }: PlanFile) {
   const order = candidate as unknown as OrderCandidate;
-  const contract = rules as unknown as SymbolRules;
-  const refusal = orderCandidateRefusal(order, contract);
-  if (refusal) return invalid(source, [refusal]);
-
-  const input = {
+  const exact = (value: unknown) => dec(value) as bigint;
+  return {
     candidate: order,
     limits: {
       symbols: [order.symbol],
-      maxLossPerTradeUsdt: perTrade as bigint,
-      maxCumulativeLossUsdt: cumulativeCap as bigint,
+      maxLossPerTradeUsdt: exact(limits['maxLossPerTradeUsdt']),
+      maxCumulativeLossUsdt: exact(limits['maxCumulativeLossUsdt']),
     },
-    rules: contract,
+    rules: rules as unknown as SymbolRules,
     takerFeeRate: assumptions['takerFeeRate'] as string,
-    stopSlippageBps: slippage as number,
+    stopSlippageBps: assumptions['stopSlippageBps'] as number,
     availableCollateral: account['availableCollateralUsdt'] as string,
-    cumulativeLoss: cumulativeLoss as bigint,
+    cumulativeLoss: exact(account['cumulativeLossUsdt']),
   };
+}
+
+/** The limits that stop the next lot step, one line or a tie list. */
+function nextStepLines(input: ReturnType<typeof orderInput>, plan: OrderPlan): string[] {
+  const next = nextLotStep(input, plan);
+  const head = `Next lot step: ${next.quantity} ${input.candidate.symbol.replace(/USDT$/, '')} does not fit:`;
+  const [only] = next.blockedBy;
+  if (next.blockedBy.length === 1) return [`${head} ${only}`];
+  return [
+    `${head} ${next.blockedBy.length} limits bind at once (tie)`,
+    ...next.blockedBy.map((reason) => `  - ${reason}`),
+  ];
+}
+
+/**
+ * Validate a plan file's text and plan it with planOrder's risk sizing. Invalid input (code 2)
+ * covers the JSON, its shape and values, and anything planOrder refuses about the candidate's own
+ * prices; a refusal from sizing or the loss allowance is a plan that does not fit (code 1).
+ */
+export function evaluatePlan(raw: string, source: string): Outcome {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    // JSON.parse messages quote the input; report a fixed message instead.
+    return invalid(source, ['not valid JSON']);
+  }
+  const problems: string[] = [];
+  const file = shaped(value, problems);
+  if (file) for (const check of VALUE_CHECKS) check(file, problems);
+  if (!file || problems.length > 0) return invalid(source, problems);
+
+  const input = orderInput(file);
+  const refusal = orderCandidateRefusal(input.candidate, input.rules);
+  if (refusal) return invalid(source, [refusal]);
   const rulesNote = `Contract rules: as supplied in ${source}, local inputs only; not checked against current Binance rules.`;
   const plan = planOrder(input);
   if (typeof plan === 'string') {
@@ -192,17 +233,10 @@ export function evaluatePlan(raw: string, source: string): Outcome {
       ].join('\n'),
     };
   }
-  const next = nextLotStep(input, plan);
-  const base = order.symbol.replace(/USDT$/, '');
-  const [only] = next.blockedBy;
-  const stop =
-    next.blockedBy.length === 1
-      ? [`Next lot step: ${next.quantity} ${base} does not fit: ${only}`]
-      : [
-          `Next lot step: ${next.quantity} ${base} does not fit: ${next.blockedBy.length} limits bind at once (tie)`,
-          ...next.blockedBy.map((reason) => `  - ${reason}`),
-        ];
-  return { code: 0, text: [orderPlanText(plan), ...stop, rulesNote].join('\n') };
+  return {
+    code: 0,
+    text: [orderPlanText(plan), ...nextStepLines(input, plan), rulesNote].join('\n'),
+  };
 }
 
 function invalid(source: string, problems: string[]): Outcome {
@@ -215,16 +249,25 @@ function invalid(source: string, problems: string[]): Outcome {
   };
 }
 
-/** Read the plan file and evaluate it; an unreadable file is invalid input. */
-export async function planFileCommand(path: string | undefined): Promise<Outcome> {
-  if (!path) return invalid('(no file)', ['usage: npx tsx scripts/futuresPlanFile.ts <plan.json>']);
-  let raw: string;
-  try {
-    raw = await readFile(path, 'utf8');
-  } catch (error) {
-    return invalid(path, [`cannot read the file (${(error as { code?: string }).code})`]);
+/** Where plan files live: gitignored, so the owner's figures stay out of the repository. */
+export const PLAN_DIR = '.zerochart-plans/futures';
+const USAGE = `usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DIR}/>`;
+
+/**
+ * Read one plan file from `dir` and evaluate it. The argument names the file alone or by a path
+ * into `dir`; the breakout replay's guard (snapshotFile) resolves symlinks and accepts only a
+ * regular .json file whose real parent is `dir`, so no other file on the machine is read.
+ */
+export async function planFileCommand(
+  argument: string | undefined,
+  dir = PLAN_DIR,
+): Promise<Outcome> {
+  if (!argument) return invalid('(no file)', [USAGE]);
+  const file = await snapshotFile(argument, dir).catch(() => null);
+  if (!file) {
+    return invalid(argument, [`plans are read only as regular .json files in ${dir}/`, USAGE]);
   }
-  return evaluatePlan(raw, path);
+  return evaluatePlan(await readFile(file, 'utf8'), argument);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
