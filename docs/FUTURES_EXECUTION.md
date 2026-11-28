@@ -129,7 +129,10 @@ modeled stop fill, loss at the stop). Then it names every limit the next lot ste
 each checked against its own cap with the same exact decimals and lot grid as the sizing. A limit
 that is broken but not the tightest is listed too. A planned trade always has a positive quantity:
 lot filters a real contract never sets to 0 (tick, step, minQty, maxQty, market maxQty, minimum
-notional) are refused as invalid input.
+notional) are refused as invalid input. It is never below the smallest valid order: the first lot
+step that meets both `minQty` and `MIN_NOTIONAL`. That order is checked against the same loss and
+collateral caps that size the plan, with the loss compared exactly, so a loss over the cap by even
+1e-18 is exit 1. Only the dry run does this. The live planner's sizing is unchanged.
 
 - Exit 0: planned.
 - Exit 1: the input is valid, but no quantity fits. The planner's reason is shown, for example

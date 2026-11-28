@@ -182,6 +182,44 @@ describe('MIN_NOTIONAL: the first lot-grid quantity whose notional meets it', ()
   });
 });
 
+describe('the loss cap at the smallest valid order, exactly', () => {
+  // Minimum 0.02 SOL (minQty 0.02, MIN_NOTIONAL 1); no fees or slippage, so the loss per unit is
+  // the stop distance alone. The cap is 0.04 USDT per trade.
+  const atMinimum = (stopLoss: string) =>
+    run({
+      candidate: { stopLoss },
+      rules: { tickSize: '0.000000000000000001', minQty: '0.02', minNotional: '1' },
+      limits: { maxLossPerTradeUsdt: '0.04' },
+      assumptions: { takerFeeRate: '0', stopSlippageBps: 0 },
+    });
+
+  it('rejects a loss that exceeds the cap by less than 1e-18', () => {
+    // Regression: 0.02 × 2.000000000000000001 = 0.04000000000000000002. Rounded down it passed the
+    // minimum check, then the sizing fell one step below minQty and planned 0.01 SOL.
+    expect(atMinimum('72.000000000000000001')).toEqual({
+      code: 1,
+      text: [
+        'DOES NOT FIT · Binance USDⓈ-M Futures order plan · nothing planned, nothing sent',
+        '',
+        'Skipped: the smallest valid order (0.02, 1.4 USDT notional, 0.28 USDT collateral, 0.040000000000000001 USDT estimated loss) exceeds the limits (0.04 USDT loss, 10 USDT collateral left)',
+        RULES_NOTE,
+      ].join('\n'),
+    });
+  });
+
+  it('accepts the minimum when its loss equals the cap exactly', () => {
+    const { code, text } = atMinimum('72');
+    expect(code).toBe(0);
+    for (const line of [
+      'Size: 0.02 SOL · notional 1.4 USDT',
+      'Planned loss at stop: 0.04 USDT if the stop fills at 72',
+      'Next lot step: 0.03 SOL does not fit: estimated loss at the stop 0.06 USDT, above the 0.04 USDT per-trade loss cap',
+    ]) {
+      expect(text).toContain(line);
+    }
+  });
+});
+
 describe('invalid input', () => {
   it('lists every problem at once and plans nothing', () => {
     const raw = JSON.parse(

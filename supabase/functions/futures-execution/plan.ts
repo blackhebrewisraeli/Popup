@@ -63,6 +63,12 @@ const collateralCap = (room: bigint, entry: bigint, entryFee: bigint) =>
 /** The move from the entry limit to the modeled stop fill, plus the taker fee on both fills. */
 const lossPerUnitOf = (short: boolean, limit: bigint, stopFill: bigint, fee: bigint) =>
   (short ? stopFill - limit : limit - stopFill) + mul(limit + stopFill, fee);
+/**
+ * The loss at the stop for `qty`, rounded up to 1e-18. A cap is a whole number of 1e-18, so this
+ * is above the cap exactly when the unrounded loss is; div(cap, lossPerUnit) is the largest
+ * quantity within it. Used by planOrder (dry run) only.
+ */
+const lossAtStop = (qty: bigint, lossPerUnit: bigint) => (qty * lossPerUnit + SCALE - 1n) / SCALE;
 
 export interface RiskLimits {
   /** Contracts the owner allows, e.g. ["BTCUSDT"]. */
@@ -280,10 +286,11 @@ function sizeWithin(o: {
   const lossOf = (qty: bigint) => mul(qty, lossPerUnit);
   const committed = (qty: bigint) => collateralOf(qty, entry) + mul(mul(qty, entry), entryFee);
   const maxQty = least(r.maxQty, r.marketMaxQty);
-  // MIN_NOTIONAL ÷ entry rounded up, not down: rounding down can land on a grid quantity whose
-  // notional is just below the minimum.
-  const byNotional = (r.minNotional * SCALE + entry - 1n) / entry;
-  const smallest = ceilGrid(r.minQty > byNotional ? r.minQty : byNotional, r.minQty, r.stepSize);
+  const smallest = ceilGrid(
+    r.minQty > div(r.minNotional, entry) ? r.minQty : div(r.minNotional, entry),
+    r.minQty,
+    r.stepSize,
+  );
   if (smallest > maxQty) return 'The smallest valid order is above the maximum quantity';
   if ((lossRoom !== null && lossOf(smallest) > lossRoom) || committed(smallest) > collateralRoom) {
     const room = lossRoom === null ? '' : `${fmt(lossRoom)} USDT loss, `;
@@ -293,7 +300,10 @@ function sizeWithin(o: {
       `estimated loss) exceeds the limits (${room}${fmt(collateralRoom)} USDT collateral left)`
     );
   }
-  const byCollateral = collateralCap(collateralRoom, entry, entryFee);
+  const byCollateral = div(
+    collateralRoom * BigInt(LEVERAGE),
+    entry + mul(entry, entryFee) * BigInt(LEVERAGE),
+  );
   const cap = lossRoom === null ? byCollateral : least(div(lossRoom, lossPerUnit), byCollateral);
   return floorGrid(least(cap, maxQty), r.minQty, r.stepSize);
 }
@@ -502,6 +512,39 @@ function candidatePrices(c: OrderCandidate, r: Grid): CandidatePrices | string {
 }
 
 /**
+ * planOrder's sizing: sizeWithin's limits (planLong keeps sizeWithin), checked exactly. The
+ * smallest order is the first lot step meeting minQty and MIN_NOTIONAL (MIN_NOTIONAL ÷ entry
+ * rounded up), and it must fit the same caps that size the plan, so a plan is never below it.
+ * The loss cap is the largest quantity whose exact loss (lossAtStop) stays within `lossRoom`.
+ */
+function sizeOrder(o: {
+  entry: bigint;
+  lossPerUnit: bigint;
+  lossRoom: bigint | null;
+  collateralRoom: bigint;
+  r: Grid;
+  entryFee: bigint;
+}): bigint | string {
+  const { entry, lossPerUnit, lossRoom, collateralRoom, r, entryFee } = o;
+  const maxQty = least(r.maxQty, r.marketMaxQty);
+  const byNotional = (r.minNotional * SCALE + entry - 1n) / entry;
+  const smallest = ceilGrid(r.minQty > byNotional ? r.minQty : byNotional, r.minQty, r.stepSize);
+  if (smallest > maxQty) return 'The smallest valid order is above the maximum quantity';
+  const byCollateral = collateralCap(collateralRoom, entry, entryFee);
+  const cap = lossRoom === null ? byCollateral : least(div(lossRoom, lossPerUnit), byCollateral);
+  if (smallest > cap) {
+    const room = lossRoom === null ? '' : `${fmt(lossRoom)} USDT loss, `;
+    return (
+      `Skipped: the smallest valid order (${fmt(smallest)}, ${fmt(mul(smallest, entry))} USDT ` +
+      `notional, ${fmt(collateralOf(smallest, entry))} USDT collateral, ` +
+      `${fmt(lossAtStop(smallest, lossPerUnit))} USDT estimated loss) exceeds the limits ` +
+      `(${room}${fmt(collateralRoom)} USDT collateral left)`
+    );
+  }
+  return floorGrid(least(cap, maxQty), r.minQty, r.stepSize);
+}
+
+/**
  * Plan one Long or Short from a candidate's own prices, sized from the entry limit:
  *   - every price on the tick grid within the price filter, in side order:
  *     LONG  stop loss < entry trigger ≤ entry limit < take profit,
@@ -552,7 +595,7 @@ export function planOrder(input: {
   const lossRoom = least(limits.maxLossPerTradeUsdt, limits.maxCumulativeLossUsdt - cumulativeLoss);
   if (lossRoom <= 0n) return `The cumulative loss limit is reached (${fmt(cumulativeLoss)} USDT)`;
   const collateralRoom = least(available, EXPERIMENT_BUDGET_USDT - cumulativeLoss);
-  const quantity = sizeWithin({
+  const quantity = sizeOrder({
     entry: limit,
     lossPerUnit,
     lossRoom: sizing === 'risk' ? lossRoom : null,
@@ -569,7 +612,7 @@ export function planOrder(input: {
     );
   }
   const notional = mul(quantity, limit);
-  const loss = mul(quantity, lossPerUnit);
+  const loss = lossAtStop(quantity, lossPerUnit);
   if (loss > lossRoom) {
     return (
       `Refused: maximum-collateral sizing gives ${fmt(quantity)} ${c.symbol.replace(/USDT$/, '')} ` +
@@ -614,7 +657,7 @@ export function orderCandidateRefusal(c: OrderCandidate, rules: SymbolRules): st
 
 /**
  * Why a plan stops at its quantity: every limit the next lot step (one stepSize more) breaks.
- * Each limit is judged against its own cap with sizeWithin's arithmetic, so a limit that is
+ * Each limit is judged against its own cap with sizeOrder's arithmetic, so a limit that is
  * broken but not the tightest is listed too. The figures are the next step's. `input` is what
  * planOrder planned `plan` from.
  */
@@ -639,7 +682,7 @@ export function nextLotStep(
   const commitsBeyond = (room: bigint) => next > collateralCap(room, limit, fee);
   const margin = collateralOf(next, limit);
   const entryFee = mul(mul(next, limit), fee);
-  const loss = `estimated loss at the stop ${fmt(mul(next, lossPerUnit))} USDT, above the`;
+  const loss = `estimated loss at the stop ${fmt(lossAtStop(next, lossPerUnit))} USDT, above the`;
   const committed =
     `initial margin ${fmt(margin)} + entry fee ${fmt(entryFee)} = ` +
     `${fmt(margin + entryFee)} USDT, above the`;
