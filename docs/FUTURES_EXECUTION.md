@@ -140,6 +140,18 @@ collateral caps that size the plan, with the loss compared exactly, so a loss ov
 - Exit 2: invalid input. Every problem is listed: a file outside the plan directory, JSON, missing
   or unknown keys, values out of bounds, prices off the tick grid or out of side order.
 
+`--json` (`npx tsx scripts/futuresPlanFile.ts --json sol-short.json`) prints one result object on
+stdout instead of the text, with the same exit codes. Invalid input goes to stdout too, so a caller
+reads one stream. `version` is 1 and changes only when a field changes meaning or is removed.
+`status` is `planned`, `does_not_fit` or `invalid_input`. A planned result has `plan` (planOrder's
+plan as is, with the contract rules) and `nextLotStep` (`quantity` and `blockedBy`, every limit
+that quantity breaks). The other two have `reasons`. Every price, quantity and amount is an exact
+decimal string, never a JSON number.
+
+Callers branch on `status` and the exit code, which always agree (`planned` 0, `does_not_fit` 1,
+`invalid_input` 2). `reasons` and `blockedBy` are explanations for a person to read: show them, but
+do not parse or match their wording, which can change without a new `version`.
+
 The example is the synthetic SOLUSDT Short with 10 USDT available, so collateral binds. 0.71 SOL
 needs 9.94 USDT margin plus a 0.02485 USDT entry fee reserve, 9.96485 USDT in total. 0.72 SOL would
 need 10.08 + 0.0252 = 10.1052 USDT, above the 10 USDT available.
