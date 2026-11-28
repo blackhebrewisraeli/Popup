@@ -80,9 +80,9 @@ funding entry isn't in USDT (BNB fee payment), or no realized-PnL entry exists y
 
 `planOrder` in [`plan.ts`](../supabase/functions/futures-execution/plan.ts) plans one Long or Short
 from a candidate that brings its own prices: an entry trigger on mark or last price (`>=` for a
-Long, `<=` for a Short), an entry limit, a stop loss and a take profit. Only the tests call it. The
-live flow, the engine and the Telegram proposal still use the Long-only plan above, and nothing from
-`planOrder` is stored, sent or placed.
+Long, `<=` for a Short), an entry limit, a stop loss and a take profit. Only the tests and the
+local plan-file command below call it. The live flow, the engine and the Telegram proposal still use
+the Long-only plan above, and nothing from `planOrder` is stored, sent or placed.
 
 - Every price must sit on the tick grid inside the price filter, in side order: Long
   `stop < trigger ≤ limit < take profit`, Short `take profit < limit ≤ trigger < stop`.
@@ -102,6 +102,47 @@ available): the stop fill is 72.14 × 1.0005 = 72.17607, so 72.18. The loss per 
 2.18 + (70 + 72.18) × 0.0005 = 2.25109. 2 ÷ 2.25109 rounds down to 0.88 SOL: 61.6 USDT notional,
 12.32 USDT collateral, 1.9809592 USDT planned loss. Maximum-collateral sizing would take 3.12 SOL
 with a 7.0234008 USDT loss, so it is refused.
+
+### Evaluate one plan from a local file
+
+```bash
+mkdir -p .zerochart-plans/futures
+cp docs/futures-plan.example.json .zerochart-plans/futures/sol-short.json
+npx tsx scripts/futuresPlanFile.ts sol-short.json
+```
+
+[`futuresPlanFile.ts`](../scripts/futuresPlanFile.ts) reads one JSON file and runs `planOrder`'s
+risk sizing on it. It is offline: no network, key, account, order, database or Telegram. It reads
+only regular `.json` files in `.zerochart-plans/futures/`, which is gitignored, so the owner's
+figures stay out of the repository and no other file on the machine is read. Name the file alone or
+by its path into that directory. Start from
+[`futures-plan.example.json`](futures-plan.example.json) and change the values. The file has
+exactly five groups: `candidate` (symbol, side, entry trigger and its price type, entry limit, stop
+loss, take profit), `rules` (the contract filters), `limits` (per-trade and cumulative loss caps),
+`account` (cumulative loss so far, available collateral) and `assumptions` (taker fee rate per fill,
+stop slippage in bps). Prices, quantities and amounts must be decimal strings (`"70.05"`): a JSON
+number is refused because parsing can round it. The contract rules are the file's own inputs. They
+are not checked against Binance's current rules.
+
+A planned trade prints the dry-run plan (quantity, notional, initial margin, entry fee reserve,
+modeled stop fill, loss at the stop). Then it names every limit the next lot step would break,
+each checked against its own cap with the same exact decimals and lot grid as the sizing. A limit
+that is broken but not the tightest is listed too. A planned trade always has a positive quantity:
+lot filters a real contract never sets to 0 (tick, step, minQty, maxQty, market maxQty, minimum
+notional) are refused as invalid input. It is never below the smallest valid order: the first lot
+step that meets both `minQty` and `MIN_NOTIONAL`. That order is checked against the same loss and
+collateral caps that size the plan, with the loss compared exactly, so a loss over the cap by even
+1e-18 is exit 1. Only the dry run does this. The live planner's sizing is unchanged.
+
+- Exit 0: planned.
+- Exit 1: the input is valid, but no quantity fits. The planner's reason is shown, for example
+  that the smallest valid order breaks a limit, or that the cumulative loss allowance is used up.
+- Exit 2: invalid input. Every problem is listed: a file outside the plan directory, JSON, missing
+  or unknown keys, values out of bounds, prices off the tick grid or out of side order.
+
+The example is the synthetic SOLUSDT Short with 10 USDT available, so collateral binds. 0.71 SOL
+needs 9.94 USDT margin plus a 0.02485 USDT entry fee reserve, 9.96485 USDT in total. 0.72 SOL would
+need 10.08 + 0.0252 = 10.1052 USDT, above the 10 USDT available.
 
 ## Owner risk limits — `FUTURES_RISK_LIMITS`
 

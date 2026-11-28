@@ -57,6 +57,18 @@ const ceilGrid = (value: bigint, min: bigint, step: bigint) =>
 const least = (a: bigint, b: bigint) => (a < b ? a : b);
 /** Initial margin at 5×: the collateral an order commits. */
 const collateralOf = (qty: bigint, entry: bigint) => mul(qty, entry) / BigInt(LEVERAGE);
+/** The quantity (off the lot grid) whose initial margin plus `entryFee` on the notional fills `room`. */
+const collateralCap = (room: bigint, entry: bigint, entryFee: bigint) =>
+  div(room * BigInt(LEVERAGE), entry + mul(entry, entryFee) * BigInt(LEVERAGE));
+/** The move from the entry limit to the modeled stop fill, plus the taker fee on both fills. */
+const lossPerUnitOf = (short: boolean, limit: bigint, stopFill: bigint, fee: bigint) =>
+  (short ? stopFill - limit : limit - stopFill) + mul(limit + stopFill, fee);
+/**
+ * The loss at the stop for `qty`, rounded up to 1e-18. A cap is a whole number of 1e-18, so this
+ * is above the cap exactly when the unrounded loss is; div(cap, lossPerUnit) is the largest
+ * quantity within it. Used by planOrder (dry run) only.
+ */
+const lossAtStop = (qty: bigint, lossPerUnit: bigint) => (qty * lossPerUnit + SCALE - 1n) / SCALE;
 
 export interface RiskLimits {
   /** Contracts the owner allows, e.g. ["BTCUSDT"]. */
@@ -86,7 +98,7 @@ const RISK_KEYS = [
   'maxPriceMoveBps',
   'proposalTtlSeconds',
 ];
-const SYMBOL = /^[A-Z0-9]{1,20}USDT$/;
+export const SYMBOL = /^[A-Z0-9]{1,20}USDT$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const intIn = (value: unknown, min: number, max: number): value is number =>
@@ -432,6 +444,8 @@ export interface OrderPlan {
   notional: string;
   /** Initial margin at 5×, before fees. Sizing also reserves the entry fee beside it. */
   collateral: string;
+  /** The taker fee on the notional, kept beside the margin: both together fit the collateral room. */
+  entryFeeReserve: string;
   takerFeeRate: string;
   stopSlippageBps: string;
   /** Where the loss estimate assumes the stop fills: slipped, then onto the tick grid against us. */
@@ -498,6 +512,39 @@ function candidatePrices(c: OrderCandidate, r: Grid): CandidatePrices | string {
 }
 
 /**
+ * planOrder's sizing: sizeWithin's limits (planLong keeps sizeWithin), checked exactly. The
+ * smallest order is the first lot step meeting minQty and MIN_NOTIONAL (MIN_NOTIONAL ÷ entry
+ * rounded up), and it must fit the same caps that size the plan, so a plan is never below it.
+ * The loss cap is the largest quantity whose exact loss (lossAtStop) stays within `lossRoom`.
+ */
+function sizeOrder(o: {
+  entry: bigint;
+  lossPerUnit: bigint;
+  lossRoom: bigint | null;
+  collateralRoom: bigint;
+  r: Grid;
+  entryFee: bigint;
+}): bigint | string {
+  const { entry, lossPerUnit, lossRoom, collateralRoom, r, entryFee } = o;
+  const maxQty = least(r.maxQty, r.marketMaxQty);
+  const byNotional = (r.minNotional * SCALE + entry - 1n) / entry;
+  const smallest = ceilGrid(r.minQty > byNotional ? r.minQty : byNotional, r.minQty, r.stepSize);
+  if (smallest > maxQty) return 'The smallest valid order is above the maximum quantity';
+  const byCollateral = collateralCap(collateralRoom, entry, entryFee);
+  const cap = lossRoom === null ? byCollateral : least(div(lossRoom, lossPerUnit), byCollateral);
+  if (smallest > cap) {
+    const room = lossRoom === null ? '' : `${fmt(lossRoom)} USDT loss, `;
+    return (
+      `Skipped: the smallest valid order (${fmt(smallest)}, ${fmt(mul(smallest, entry))} USDT ` +
+      `notional, ${fmt(collateralOf(smallest, entry))} USDT collateral, ` +
+      `${fmt(lossAtStop(smallest, lossPerUnit))} USDT estimated loss) exceeds the limits ` +
+      `(${room}${fmt(collateralRoom)} USDT collateral left)`
+    );
+  }
+  return floorGrid(least(cap, maxQty), r.minQty, r.stepSize);
+}
+
+/**
  * Plan one Long or Short from a candidate's own prices, sized from the entry limit:
  *   - every price on the tick grid within the price filter, in side order:
  *     LONG  stop loss < entry trigger ≤ entry limit < take profit,
@@ -543,12 +590,12 @@ export function planOrder(input: {
     ? ceilGrid(mul(stop, SCALE + slip), r.minPrice, r.tickSize)
     : floorGrid(mul(stop, SCALE - slip), r.minPrice, r.tickSize);
   if (stopFill < r.minPrice) return 'The modeled stop fill is below minPrice';
-  const lossPerUnit = (short ? stopFill - limit : limit - stopFill) + mul(limit + stopFill, fee);
+  const lossPerUnit = lossPerUnitOf(short, limit, stopFill, fee);
 
   const lossRoom = least(limits.maxLossPerTradeUsdt, limits.maxCumulativeLossUsdt - cumulativeLoss);
   if (lossRoom <= 0n) return `The cumulative loss limit is reached (${fmt(cumulativeLoss)} USDT)`;
   const collateralRoom = least(available, EXPERIMENT_BUDGET_USDT - cumulativeLoss);
-  const quantity = sizeWithin({
+  const quantity = sizeOrder({
     entry: limit,
     lossPerUnit,
     lossRoom: sizing === 'risk' ? lossRoom : null,
@@ -557,8 +604,15 @@ export function planOrder(input: {
     entryFee: fee,
   });
   if (typeof quantity === 'string') return quantity;
+  // A dry-run plan always has a positive size: lot filters with a zero minimum can floor it to 0.
+  if (quantity <= 0n) {
+    return (
+      `Skipped: the limits leave no positive quantity on the lot grid ` +
+      `(minQty ${fmt(r.minQty)}, step ${fmt(r.stepSize)})`
+    );
+  }
   const notional = mul(quantity, limit);
-  const loss = mul(quantity, lossPerUnit);
+  const loss = lossAtStop(quantity, lossPerUnit);
   if (loss > lossRoom) {
     return (
       `Refused: maximum-collateral sizing gives ${fmt(quantity)} ${c.symbol.replace(/USDT$/, '')} ` +
@@ -581,6 +635,7 @@ export function planOrder(input: {
     quantity: fmt(quantity),
     notional: fmt(notional),
     collateral: fmt(collateralOf(quantity, limit)),
+    entryFeeReserve: fmt(mul(notional, fee)),
     takerFeeRate: fmt(fee),
     stopSlippageBps: String(input.stopSlippageBps),
     modeledStopFill: fmt(stopFill),
@@ -592,6 +647,65 @@ export function planOrder(input: {
     budgetUsdt: fmt(EXPERIMENT_BUDGET_USDT),
     rules,
   };
+}
+
+/** Why planOrder refuses the candidate itself (side, trigger price type, prices), or null. */
+export function orderCandidateRefusal(c: OrderCandidate, rules: SymbolRules): string | null {
+  const price = candidateRefusal(c, 'risk') ?? candidatePrices(c, grid(rules));
+  return typeof price === 'string' ? price : null;
+}
+
+/**
+ * Why a plan stops at its quantity: every limit the next lot step (one stepSize more) breaks.
+ * Each limit is judged against its own cap with sizeOrder's arithmetic, so a limit that is
+ * broken but not the tightest is listed too. The figures are the next step's. `input` is what
+ * planOrder planned `plan` from.
+ */
+export function nextLotStep(
+  input: Parameters<typeof planOrder>[0],
+  plan: OrderPlan,
+): { quantity: string; blockedBy: string[] } {
+  const r = grid(plan.rules);
+  const [limit, stopFill, fee, quantity] = [
+    plan.entryLimit,
+    plan.modeledStopFill,
+    plan.takerFeeRate,
+    plan.quantity,
+  ].map((v) => dec(v) as bigint) as [bigint, bigint, bigint, bigint];
+  const next = quantity + r.stepSize;
+  const perTrade = input.limits.maxLossPerTradeUsdt;
+  const cumulativeLeft = input.limits.maxCumulativeLossUsdt - input.cumulativeLoss;
+  const available = dec(input.availableCollateral) as bigint;
+  const budgetLeft = EXPERIMENT_BUDGET_USDT - input.cumulativeLoss;
+  const lossPerUnit = lossPerUnitOf(plan.side === 'SHORT', limit, stopFill, fee);
+  const losesBeyond = (room: bigint) => plan.sizing === 'risk' && next > div(room, lossPerUnit);
+  const commitsBeyond = (room: bigint) => next > collateralCap(room, limit, fee);
+  const margin = collateralOf(next, limit);
+  const entryFee = mul(mul(next, limit), fee);
+  const loss = `estimated loss at the stop ${fmt(lossAtStop(next, lossPerUnit))} USDT, above the`;
+  const committed =
+    `initial margin ${fmt(margin)} + entry fee ${fmt(entryFee)} = ` +
+    `${fmt(margin + entryFee)} USDT, above the`;
+  const blockedBy: string[] = [];
+  if (losesBeyond(perTrade)) blockedBy.push(`${loss} ${fmt(perTrade)} USDT per-trade loss cap`);
+  if (losesBeyond(cumulativeLeft)) {
+    blockedBy.push(`${loss} ${fmt(cumulativeLeft)} USDT left of the cumulative loss cap`);
+  }
+  if (commitsBeyond(available)) {
+    blockedBy.push(`${committed} ${fmt(available)} USDT available collateral`);
+  }
+  if (commitsBeyond(budgetLeft)) {
+    blockedBy.push(
+      `${committed} ${fmt(budgetLeft)} USDT left of the ${fmt(EXPERIMENT_BUDGET_USDT)} USDT budget`,
+    );
+  }
+  if (next > r.maxQty) blockedBy.push(`above the LOT_SIZE maximum quantity ${fmt(r.maxQty)}`);
+  if (next > r.marketMaxQty) {
+    blockedBy.push(
+      `above the MARKET_LOT_SIZE maximum quantity ${fmt(r.marketMaxQty)} (the stop closes at market)`,
+    );
+  }
+  return { quantity: fmt(next), blockedBy };
 }
 
 const TRIGGER_LABEL: Record<TriggerPriceType, string> = {
@@ -611,6 +725,9 @@ export function orderPlanText(plan: OrderPlan): string {
     `Entry limit: ${short ? 'sell' : 'buy'} at ${plan.entryLimit} (the worst entry price; sizing uses it)`,
     `Size: ${plan.quantity} ${plan.symbol.replace(/USDT$/, '')} · notional ${plan.notional} USDT`,
     `Collateral: ${plan.collateral} USDT initial margin (before fees)`,
+    `Entry fee reserve: ${plan.entryFeeReserve} USDT (taker fee on the notional) · margin + reserve ` +
+      `${fmt((dec(plan.collateral) as bigint) + (dec(plan.entryFeeReserve) as bigint))} USDT ` +
+      `of the ${plan.collateralRoom} USDT collateral room`,
     `Exits: take profit ${plan.takeProfit} · stop loss ${plan.stopLoss}`,
     `Planned loss at stop: ${plan.estimatedLossAtStop} USDT if the stop fills at ${plan.modeledStopFill} ` +
       `(${plan.stopSlippageBps} bps slippage, on the tick grid), taker fees ${plan.estimatedFeesAtStop} USDT ` +

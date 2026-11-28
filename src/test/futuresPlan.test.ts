@@ -267,6 +267,7 @@ async function orderPlan(
     sizing?: Sizing;
     fee?: string;
     slippage?: number;
+    available?: string;
   } = {},
 ) {
   // 2 USDT per trade and 20 USDT cumulative through the owner's real limits parser.
@@ -282,7 +283,7 @@ async function orderPlan(
     rules: { ...SOL_RULES, ...o.rules },
     takerFeeRate: o.fee ?? '0.0005',
     stopSlippageBps: o.slippage ?? 5,
-    availableCollateral: '43.92',
+    availableCollateral: o.available ?? '43.92',
     cumulativeLoss: o.cumulativeLoss ?? 0n,
     ...(o.sizing && { sizing: o.sizing }),
   });
@@ -309,6 +310,8 @@ describe('the Long/Short order plan from a candidate', () => {
       quantity: '0.88',
       notional: '61.6',
       collateral: '12.32',
+      // 61.6 × 0.0005, kept beside the margin: 12.3508 ≤ 43.92.
+      entryFeeReserve: '0.0308',
       takerFeeRate: '0.0005',
       stopSlippageBps: '5',
       estimatedFeesAtStop: '0.0625592',
@@ -334,6 +337,7 @@ describe('the Long/Short order plan from a candidate', () => {
       'Entry limit: sell at 70 (the worst entry price; sizing uses it)',
       'Size: 0.88 SOL · notional 61.6 USDT',
       'Collateral: 12.32 USDT initial margin (before fees)',
+      'Entry fee reserve: 0.0308 USDT (taker fee on the notional) · margin + reserve 12.3508 USDT of the 43.92 USDT collateral room',
       'Exits: take profit 66.5 · stop loss 72.14',
       'Planned loss at stop: 1.9809592 USDT if the stop fills at 72.18 (5 bps slippage, on the tick grid), taker fees 0.0625592 USDT (0.0005 per fill) included',
       'Limits: loss 2 USDT · collateral 43.92 USDT · cumulative loss 0 USDT before this trade · budget 44 USDT',
@@ -416,6 +420,13 @@ describe('the Long/Short order plan from a candidate', () => {
     // 5 USDT / 70 = 0.0714… → 0.08 on the lot grid, losing 0.08 × 2.25109 at the stop.
     expect(await orderPlan({}, { risk: { maxLossPerTradeUsdt: '0.15' } })).toBe(
       'Skipped: the smallest valid order (0.08, 5.6 USDT notional, 1.12 USDT collateral, 0.1800872 USDT estimated loss) exceeds the limits (0.15 USDT loss, 43.92 USDT collateral left)',
+    );
+  });
+
+  it('never returns a plan with quantity 0', async () => {
+    // Regression: zero minQty and MIN_NOTIONAL with no collateral sized 0 SOL and returned a plan.
+    expect(await orderPlan({}, { rules: { minQty: '0', minNotional: '0' }, available: '0' })).toBe(
+      'Skipped: the limits leave no positive quantity on the lot grid (minQty 0, step 0.01)',
     );
   });
 

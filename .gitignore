@@ -57,6 +57,7 @@ coverage/
 .zerochart-campaigns/
 .zerochart-reports/
 .zerochart-scans/
+.zerochart-plans/
 .zerochart-tradingview/
 .zerochart-market-data/
 # Pinned Python environment of scripts/quantile_forecast.py
