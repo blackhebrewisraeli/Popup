@@ -280,11 +280,10 @@ function sizeWithin(o: {
   const lossOf = (qty: bigint) => mul(qty, lossPerUnit);
   const committed = (qty: bigint) => collateralOf(qty, entry) + mul(mul(qty, entry), entryFee);
   const maxQty = least(r.maxQty, r.marketMaxQty);
-  const smallest = ceilGrid(
-    r.minQty > div(r.minNotional, entry) ? r.minQty : div(r.minNotional, entry),
-    r.minQty,
-    r.stepSize,
-  );
+  // MIN_NOTIONAL ÷ entry rounded up, not down: rounding down can land on a grid quantity whose
+  // notional is just below the minimum.
+  const byNotional = (r.minNotional * SCALE + entry - 1n) / entry;
+  const smallest = ceilGrid(r.minQty > byNotional ? r.minQty : byNotional, r.minQty, r.stepSize);
   if (smallest > maxQty) return 'The smallest valid order is above the maximum quantity';
   if ((lossRoom !== null && lossOf(smallest) > lossRoom) || committed(smallest) > collateralRoom) {
     const room = lossRoom === null ? '' : `${fmt(lossRoom)} USDT loss, `;

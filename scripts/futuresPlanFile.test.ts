@@ -151,6 +151,37 @@ describe('a valid plan that does not fit', () => {
   });
 });
 
+describe('MIN_NOTIONAL: the first lot-grid quantity whose notional meets it', () => {
+  // At the 70 entry limit, 0.01 SOL is exactly 0.7 USDT of notional.
+  const capped = (minNotional: string, maxQty: string) =>
+    run({ rules: { minNotional, maxQty, marketMaxQty: maxQty } });
+
+  it('rejects a maximum of 0.01 when its notional is 1e-18 below the minimum', () => {
+    // Regression: minNotional ÷ entry rounded down to exactly 0.01, so this planned 0.7 USDT.
+    expect(capped('0.700000000000000001', '0.01')).toEqual({
+      code: 1,
+      text: [
+        'DOES NOT FIT · Binance USDⓈ-M Futures order plan · nothing planned, nothing sent',
+        '',
+        'The smallest valid order is above the maximum quantity',
+        RULES_NOTE,
+      ].join('\n'),
+    });
+  });
+
+  it('plans 0.01 when its notional equals the minimum exactly', () => {
+    const { code, text } = capped('0.7', '0.01');
+    expect(code).toBe(0);
+    expect(text).toContain('Size: 0.01 SOL · notional 0.7 USDT');
+  });
+
+  it('plans the next lot step when that one reaches the minimum and fits the other limits', () => {
+    const { code, text } = capped('0.700000000000000001', '0.02');
+    expect(code).toBe(0);
+    expect(text).toContain('Size: 0.02 SOL · notional 1.4 USDT');
+  });
+});
+
 describe('invalid input', () => {
   it('lists every problem at once and plans nothing', () => {
     const raw = JSON.parse(
