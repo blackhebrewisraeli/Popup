@@ -4,9 +4,14 @@
  * risk sizing and prints orderPlanText plus every limit the next lot step breaks. Offline: no
  * network, key, account, order, database or Telegram. The contract rules are the file's own.
  *
- *   npx tsx scripts/futuresPlanFile.ts <plan.json>   (a file in .zerochart-plans/futures/)
+ *   npx tsx scripts/futuresPlanFile.ts [--json] <plan.json>   (a file in .zerochart-plans/futures/)
  *
  * Exit 0: planned. 1: valid input, but no quantity fits the limits. 2: invalid input.
+ * --json prints one versioned result on stdout instead of the text, for every exit code:
+ *   { version: 1, status: 'planned', source, plan, nextLotStep }
+ *   { version: 1, status: 'does_not_fit' | 'invalid_input', source, reasons }
+ * plan is planOrder's OrderPlan as is; decimals stay exact strings, as in the plan file.
+ * Callers branch on status and the exit code; reasons and blockedBy are text for a person.
  * docs/futures-plan.example.json shows every field; copy it into that directory.
  */
 import { readFile } from 'node:fs/promises';
@@ -68,6 +73,16 @@ export interface Outcome {
   code: 0 | 1 | 2;
   text: string;
 }
+/**
+ * Bump when a --json field changes meaning or goes away; adding a field keeps the version, and so
+ * does rewording reasons or blockedBy, which are explanations rather than codes to match.
+ */
+export const JSON_VERSION = 1;
+type Result =
+  | { status: 'planned'; plan: OrderPlan; nextLotStep: ReturnType<typeof nextLotStep> }
+  | { status: 'does_not_fit'; reasons: string[] }
+  | { status: 'invalid_input'; reasons: string[] };
+const CODE = { planned: 0, does_not_fit: 1, invalid_input: 2 } as const;
 
 const isRecord = (value: unknown): value is Group =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -197,9 +212,8 @@ function orderInput({ candidate, rules, limits, account, assumptions }: PlanFile
 }
 
 /** Every limit the next lot step breaks: one line, or a list when it breaks several. */
-function nextStepLines(input: ReturnType<typeof orderInput>, plan: OrderPlan): string[] {
-  const next = nextLotStep(input, plan);
-  const head = `Next lot step: ${next.quantity} ${input.candidate.symbol.replace(/USDT$/, '')} does not fit:`;
+function nextStepLines(plan: OrderPlan, next: ReturnType<typeof nextLotStep>): string[] {
+  const head = `Next lot step: ${next.quantity} ${plan.symbol.replace(/USDT$/, '')} does not fit:`;
   const [only] = next.blockedBy;
   if (next.blockedBy.length === 1) return [`${head} ${only}`];
   return [
@@ -209,58 +223,70 @@ function nextStepLines(input: ReturnType<typeof orderInput>, plan: OrderPlan): s
 }
 
 /**
- * Validate a plan file's text and plan it with planOrder's risk sizing. Invalid input (code 2)
- * covers the JSON, its shape and values, and anything planOrder refuses about the candidate's own
- * prices; a refusal from sizing or the loss allowance is a plan that does not fit (code 1).
+ * Validate a plan file's text and plan it with planOrder's risk sizing. Invalid input covers the
+ * JSON, its shape and values, and anything planOrder refuses about the candidate's own prices; a
+ * refusal from sizing or the loss allowance is a plan that does not fit.
  */
-export function evaluatePlan(raw: string, source: string): Outcome {
+function planResult(raw: string): Result {
   let value: unknown;
   try {
     value = JSON.parse(raw);
   } catch {
     // JSON.parse messages quote the input; report a fixed message instead.
-    return invalid(source, ['not valid JSON']);
+    return { status: 'invalid_input', reasons: ['not valid JSON'] };
   }
   const problems: string[] = [];
   const file = shaped(value, problems);
   if (file) for (const check of VALUE_CHECKS) check(file, problems);
-  if (!file || problems.length > 0) return invalid(source, problems);
+  if (!file || problems.length > 0) return { status: 'invalid_input', reasons: problems };
 
   const input = orderInput(file);
   const refusal = orderCandidateRefusal(input.candidate, input.rules);
-  if (refusal) return invalid(source, [refusal]);
-  const rulesNote = `Contract rules: as supplied in ${source}, local inputs only; not checked against current Binance rules.`;
+  if (refusal) return { status: 'invalid_input', reasons: [refusal] };
   const plan = planOrder(input);
-  if (typeof plan === 'string') {
-    return {
-      code: 1,
-      text: [
-        'DOES NOT FIT · Binance USDⓈ-M Futures order plan · nothing planned, nothing sent',
-        '',
-        plan,
-        rulesNote,
-      ].join('\n'),
-    };
-  }
-  return {
-    code: 0,
-    text: [orderPlanText(plan), ...nextStepLines(input, plan), rulesNote].join('\n'),
-  };
+  if (typeof plan === 'string') return { status: 'does_not_fit', reasons: [plan] };
+  return { status: 'planned', plan, nextLotStep: nextLotStep(input, plan) };
 }
 
-function invalid(source: string, problems: string[]): Outcome {
-  return {
-    code: 2,
-    text: [
+function resultText(result: Result, source: string): string {
+  if (result.status === 'invalid_input') {
+    return [
       `INVALID INPUT · ${source} · nothing planned`,
-      ...problems.map((problem) => `- ${problem}`),
-    ].join('\n'),
-  };
+      ...result.reasons.map((problem) => `- ${problem}`),
+    ].join('\n');
+  }
+  const rulesNote = `Contract rules: as supplied in ${source}, local inputs only; not checked against current Binance rules.`;
+  if (result.status === 'does_not_fit') {
+    return [
+      'DOES NOT FIT · Binance USDⓈ-M Futures order plan · nothing planned, nothing sent',
+      '',
+      ...result.reasons,
+      rulesNote,
+    ].join('\n');
+  }
+  return [
+    orderPlanText(result.plan),
+    ...nextStepLines(result.plan, result.nextLotStep),
+    rulesNote,
+  ].join('\n');
+}
+
+function outcome(result: Result, source: string, json: boolean): Outcome {
+  const { status, ...fields } = result;
+  const text = json
+    ? JSON.stringify({ version: JSON_VERSION, status, source, ...fields }, null, 2)
+    : resultText(result, source);
+  return { code: CODE[status], text };
+}
+
+/** Exit 0 planned, 1 does not fit, 2 invalid input; `json` gives the versioned result as text. */
+export function evaluatePlan(raw: string, source: string, json = false): Outcome {
+  return outcome(planResult(raw), source, json);
 }
 
 /** Where plan files live: gitignored, so the owner's figures stay out of the repository. */
 export const PLAN_DIR = '.zerochart-plans/futures';
-const USAGE = `usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DIR}/>`;
+const USAGE = `usage: npx tsx scripts/futuresPlanFile.ts [--json] <plan.json in ${PLAN_DIR}/>`;
 
 /**
  * Read one plan file from `dir` and evaluate it. The argument names the file alone or by a path
@@ -270,17 +296,37 @@ const USAGE = `usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DI
 export async function planFileCommand(
   argument: string | undefined,
   dir = PLAN_DIR,
+  json = false,
 ): Promise<Outcome> {
-  if (!argument) return invalid('(no file)', [USAGE]);
+  const refused = (reasons: string[]) => ({ status: 'invalid_input' as const, reasons });
+  if (!argument) return outcome(refused([USAGE]), '(no file)', json);
   const file = await snapshotFile(argument, dir).catch(() => null);
   if (!file) {
-    return invalid(argument, [`plans are read only as regular .json files in ${dir}/`, USAGE]);
+    const reasons = [`plans are read only as regular .json files in ${dir}/`, USAGE];
+    return outcome(refused(reasons), argument, json);
   }
-  return evaluatePlan(await readFile(file, 'utf8'), argument);
+  let raw: string;
+  try {
+    raw = await readFile(file, 'utf8');
+  } catch (error) {
+    // --json promises one result on stdout; text mode still lets the error through, as on main.
+    if (!json) throw error;
+    // The error code alone: the message quotes the file's full path.
+    const code = (error as NodeJS.ErrnoException | null)?.code ?? 'unknown error';
+    return outcome(refused([`the plan file could not be read (${code})`]), argument, json);
+  }
+  return evaluatePlan(raw, argument, json);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const outcome = await planFileCommand(process.argv[2]);
-  (outcome.code === 2 ? console.error : console.log)(outcome.text);
-  process.exitCode = outcome.code;
+  const args = process.argv.slice(2);
+  const json = args.includes('--json');
+  const result = await planFileCommand(
+    args.find((arg) => arg !== '--json'),
+    PLAN_DIR,
+    json,
+  );
+  // With --json every status goes to stdout, so a caller parses one stream; exit codes are kept.
+  (result.code === 2 && !json ? console.error : console.log)(result.text);
+  process.exitCode = result.code;
 }

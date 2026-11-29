@@ -4,12 +4,20 @@
  * validation, planOrder's risk sizing, the limit that stops the next lot step, and the split
  * between invalid input (2) and a valid plan that does not fit (1). No request leaves a test.
  */
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { evaluatePlan, PLAN_DIR, planFileCommand } from './futuresPlanFile';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { evaluatePlan, JSON_VERSION, PLAN_DIR, planFileCommand } from './futuresPlanFile';
+
+// The real readFile unless a test makes it fail: chmod 000 cannot, since root reads such a file.
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...actual, readFile: vi.fn(actual.readFile) };
+});
 
 const EXAMPLE = 'docs/futures-plan.example.json';
 const example = JSON.parse(readFileSync(EXAMPLE, 'utf8')) as Record<
@@ -317,14 +325,192 @@ describe('invalid input', () => {
       text: [
         `INVALID INPUT · ${argument} · nothing planned`,
         `- plans are read only as regular .json files in ${dir}/`,
-        `- usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DIR}/>`,
+        `- usage: npx tsx scripts/futuresPlanFile.ts [--json] <plan.json in ${PLAN_DIR}/>`,
       ].join('\n'),
     });
     for (const argument of [EXAMPLE, '../../etc/passwd', 'absent.json', 'sol-short.txt']) {
       expect(await planFileCommand(argument, dir)).toEqual(refused(argument));
     }
     expect((await planFileCommand(undefined)).text).toContain(
-      `usage: npx tsx scripts/futuresPlanFile.ts <plan.json in ${PLAN_DIR}/>`,
+      `usage: npx tsx scripts/futuresPlanFile.ts [--json] <plan.json in ${PLAN_DIR}/>`,
     );
+  });
+});
+
+describe('--json: one versioned result on stdout, for every exit code', () => {
+  // The real CLI in a child process, run from a temporary root that holds its own
+  // .zerochart-plans/futures/, so stdout and the exit code are what a caller sees.
+  const exec = promisify(execFile);
+  const tsx = resolve('node_modules/.bin/tsx');
+  const script = resolve('scripts/futuresPlanFile.ts');
+  /** 18-decimal prices: as JSON numbers they would round to 72 and 0.04. No fees or slippage. */
+  const exact = (maxLossPerTradeUsdt: string) =>
+    file({
+      candidate: { stopLoss: '72.000000000000000001' },
+      rules: { tickSize: '0.000000000000000001', minQty: '0.02', minNotional: '1' },
+      limits: { maxLossPerTradeUsdt },
+      assumptions: { takerFeeRate: '0', stopSlippageBps: 0 },
+    });
+  const fixtures = {
+    'planned.json': exact('0.05'),
+    'does-not-fit.json': exact('0.04'),
+    'invalid.json': file({ candidate: { side: 'SELL', entryLimit: 70 } }),
+  };
+  type Run = { code: number; stdout: string; stderr: string };
+  const runs: Record<string, Run> = {};
+  let root = '';
+
+  async function cli(name: string): Promise<Run> {
+    try {
+      const { stdout, stderr } = await exec(tsx, [script, '--json', name], { cwd: root });
+      return { code: 0, stdout, stderr };
+    } catch (error) {
+      return error as Run; // execFile rejects on a non-zero exit, with code, stdout and stderr.
+    }
+  }
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), 'futures-plan-json-'));
+    await mkdir(join(root, PLAN_DIR), { recursive: true });
+    for (const [name, text] of Object.entries(fixtures)) {
+      await writeFile(join(root, PLAN_DIR, name), text);
+    }
+    const names = Object.keys(fixtures);
+    const results = await Promise.all(names.map(cli));
+    names.forEach((name, i) => (runs[name] = results[i] as Run));
+  }, 60_000);
+  afterAll(() => rm(root, { recursive: true }));
+
+  const parsed = (name: string) => {
+    const run = runs[name] as Run;
+    expect(run.stderr).toBe('');
+    return { code: run.code, json: JSON.parse(run.stdout) as unknown };
+  };
+
+  it('planned (exit 0): the plan and every limit the next lot step breaks, decimals exact', () => {
+    expect(parsed('planned.json')).toEqual({
+      code: 0,
+      json: {
+        version: JSON_VERSION,
+        status: 'planned',
+        source: 'planned.json',
+        plan: {
+          environment: 'binance_usdm_futures',
+          symbol: 'SOLUSDT',
+          side: 'SHORT',
+          leverage: 5,
+          marginType: 'ISOLATED',
+          sizing: 'risk',
+          entryTrigger: '70.05',
+          entryTriggerPriceType: 'MARK_PRICE',
+          entryLimit: '70',
+          takeProfit: '66.5',
+          stopLoss: '72.000000000000000001',
+          // 0.05 ÷ 2.000000000000000001 = 0.0249… → 0.02 on the lot grid.
+          quantity: '0.02',
+          notional: '1.4',
+          collateral: '0.28',
+          entryFeeReserve: '0',
+          takerFeeRate: '0',
+          stopSlippageBps: '0',
+          modeledStopFill: '72.000000000000000001',
+          estimatedFeesAtStop: '0',
+          // 0.02 × 2.000000000000000001 = 0.04000000000000000002, rounded up to 18 places.
+          estimatedLossAtStop: '0.040000000000000001',
+          maxLossUsdt: '0.05',
+          collateralRoom: '10',
+          cumulativeLossBefore: '0',
+          budgetUsdt: '44',
+          rules: {
+            ...example['rules'],
+            tickSize: '0.000000000000000001',
+            minQty: '0.02',
+            minNotional: '1',
+          },
+        },
+        nextLotStep: {
+          quantity: '0.03',
+          blockedBy: [
+            'estimated loss at the stop 0.060000000000000001 USDT, above the 0.05 USDT per-trade loss cap',
+          ],
+        },
+      },
+    });
+  });
+
+  it('does not fit (exit 1): the planner’s reason, and no plan', () => {
+    expect(parsed('does-not-fit.json')).toEqual({
+      code: 1,
+      json: {
+        version: JSON_VERSION,
+        status: 'does_not_fit',
+        source: 'does-not-fit.json',
+        reasons: [
+          'Skipped: the smallest valid order (0.02, 1.4 USDT notional, 0.28 USDT collateral, 0.040000000000000001 USDT estimated loss) exceeds the limits (0.04 USDT loss, 10 USDT collateral left)',
+        ],
+      },
+    });
+  });
+
+  it('invalid input (exit 2): every problem, on stdout rather than stderr', () => {
+    expect(parsed('invalid.json')).toEqual({
+      code: 2,
+      json: {
+        version: JSON_VERSION,
+        status: 'invalid_input',
+        source: 'invalid.json',
+        reasons: [
+          'candidate.side: "LONG" or "SHORT" is required',
+          'candidate.entryLimit: write the decimal as a string, "70", so it stays exact',
+        ],
+      },
+    });
+  });
+
+  it('reports a file outside the plan directory the same way', async () => {
+    const { code, text } = await planFileCommand('absent.json', dir, true);
+    expect({ code, json: JSON.parse(text) as unknown }).toEqual({
+      code: 2,
+      json: {
+        version: JSON_VERSION,
+        status: 'invalid_input',
+        source: 'absent.json',
+        reasons: [
+          `plans are read only as regular .json files in ${dir}/`,
+          `usage: npx tsx scripts/futuresPlanFile.ts [--json] <plan.json in ${PLAN_DIR}/>`,
+        ],
+      },
+    });
+  });
+
+  it('reports a plan file that passes the directory guard but cannot be read', async () => {
+    // Regression: an unreadable regular .json file in the plan directory threw EACCES, so --json
+    // exited 1 with a stack trace and no result. sol-short.json is real; only the read fails.
+    const path = join(dir, 'sol-short.json');
+    vi.mocked(readFile)
+      .mockRejectedValueOnce(
+        Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: 'EACCES' }),
+      )
+      .mockRejectedValueOnce(new Error('no code'));
+    const unreadable = (reason: string) => ({
+      code: 2,
+      json: {
+        version: JSON_VERSION,
+        status: 'invalid_input',
+        source: 'sol-short.json',
+        reasons: [reason],
+      },
+    });
+    for (const reason of [
+      'the plan file could not be read (EACCES)',
+      'the plan file could not be read (unknown error)',
+    ]) {
+      const { code, text } = await planFileCommand('sol-short.json', dir, true);
+      expect(readFile).toHaveBeenLastCalledWith(expect.stringContaining('sol-short.json'), 'utf8');
+      expect({ code, json: JSON.parse(text) as unknown }).toEqual(unreadable(reason));
+      expect(text).not.toContain(dir); // the error message's full path stays out
+    }
+    // The next read is real again: the same file plans.
+    expect((await planFileCommand('sol-short.json', dir, true)).code).toBe(0);
   });
 });
