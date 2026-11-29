@@ -181,6 +181,66 @@ The batch exit codes describe the whole run, not one plan:
   `invalid_input`. Read each result's `status` to see which.
 - Batch exit 2: no file was named. The usage goes to stderr, and there is no report.
 
+#### Shared inputs and entries in one batch file (`--entries`)
+
+```bash
+cp docs/futures-batch.example.json .zerochart-plans/futures/batch.json
+npx tsx scripts/futuresPlanBatch.ts --entries batch.json
+```
+
+The opt-in `--entries` mode reads one batch file from the same directory instead of a list of
+plan files. The filename-list mode above and its exit codes are unchanged.
+
+- **Shape:** the file has `version` (1), the shared `limits`, `account` and `assumptions` (the
+  same groups and rules as in a plan file), and `entries`. `entries` is an ordered, non-empty list
+  of `{ "id", "candidate", "rules" }`. Start from
+  [`futures-batch.example.json`](futures-batch.example.json): a SOLUSDT Short and an ETHUSDT Long
+  against 10 USDT of shared collateral.
+- **IDs:** every entry needs an `id`: unique, stable, 1 to 64 letters, digits, `.`, `_`, `:` or
+  `-`, starting with a letter or digit.
+- **Entries:** each entry plus the shared groups goes through the single-plan validation and
+  planner, as one plan file holding both would. Its result is that plan's `--json` result with
+  the entry's `id` first, in entry order, with decimals as exact strings.
+- **No overrides:** an entry may hold only `id`, `candidate` and `rules`. A shared group inside an
+  entry is refused, never applied, and an account or limit field inside `candidate` or `rules` is
+  an unknown key.
+
+Errors come at two levels.
+
+- **Batch-level errors** stop the run before any entry is planned. Stdout holds one error,
+  `{ "version": 1, "status": "invalid_batch_input", "source", "reasons" }`, listing every problem
+  at once, and the batch exit is 2. They cover:
+  - a batch file outside the plan directory, unreadable, or not valid JSON;
+  - a missing or wrong `version`, or an unknown top-level key;
+  - a missing or invalid shared group or value, checked once, exactly as in a plan file;
+  - a missing or empty `entries` list, or an entry that is not an object;
+  - an entry `id` that is missing, malformed or already used by an earlier entry.
+
+  IDs are checked before anything runs because each result is matched to its entry by ID. An
+  entry without a usable ID could not be reported, and a duplicate would make two results
+  ambiguous. So one bad ID refuses the whole file rather than one entry.
+
+- **Per-entry errors** belong to one entry. That entry gets its own result with its `id`, and the
+  entries before and after it are still planned. A missing or invalid `candidate` or `rules`, an
+  unknown key, a shared group inside the entry, or prices the planner refuses (off the tick grid
+  or out of side order) give `invalid_input`. A valid entry that no quantity fits gives
+  `does_not_fit`.
+
+The entries are independent alternatives against the same account snapshot. The batch does not
+rank them, allocate collateral across them, call an API or submit orders. Changing the shared
+collateral re-sizes every entry. In the example, 10 USDT gives 0.71 SOL and 0.016 ETH (collateral
+binds). At 43.92 USDT, the 2 USDT loss cap binds instead: 0.88 SOL and 0.03 ETH. Those sizes are
+alternatives, not one combined position.
+
+Batch exit codes with `--entries`:
+
+- Batch exit 0: every entry's result is `planned`.
+- Batch exit 1: the report is complete, but at least one entry's result is `does_not_fit` or
+  `invalid_input`.
+- Batch exit 2: nothing planned and no report. Either a batch-level error is on stdout, or
+  `--entries` was not followed by exactly one file name (or was not the first argument), and the
+  usage went to stderr.
+
 ## Owner risk limits — `FUTURES_RISK_LIMITS`
 
 One JSON secret with exactly these keys. It has no defaults. If it is unset, malformed, has an
