@@ -78,13 +78,13 @@ export interface Outcome {
  * does rewording reasons or blockedBy, which are explanations rather than codes to match.
  */
 export const JSON_VERSION = 1;
-type Result =
+export type Result =
   | { status: 'planned'; plan: OrderPlan; nextLotStep: ReturnType<typeof nextLotStep> }
   | { status: 'does_not_fit'; reasons: string[] }
   | { status: 'invalid_input'; reasons: string[] };
 const CODE = { planned: 0, does_not_fit: 1, invalid_input: 2 } as const;
 
-const isRecord = (value: unknown): value is Group =>
+export const isRecord = (value: unknown): value is Group =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Report a group's missing and unknown keys; true when every expected key is present. */
@@ -192,6 +192,22 @@ const VALUE_CHECKS = [
   accountAndAssumptionProblems,
 ];
 
+/** The groups every entry of a batch shares (futuresPlanBatch.ts --entries). */
+export const SHARED_GROUPS = ['limits', 'account', 'assumptions'] as const;
+
+/** Every problem in the shared groups alone, checked exactly as a plan file checks them. */
+export function sharedProblems(groups: Group): string[] {
+  const problems: string[] = [];
+  const complete = SHARED_GROUPS.map((group) =>
+    groupComplete(group, SHAPE[group], groups[group], problems),
+  );
+  if (complete.every(Boolean)) {
+    limitsProblems(groups as PlanFile, problems);
+    accountAndAssumptionProblems(groups as PlanFile, problems);
+  }
+  return problems;
+}
+
 /** planOrder's input from a validated file: every decimal is known to be readable. */
 function orderInput({ candidate, rules, limits, account, assumptions }: PlanFile) {
   const order = candidate as unknown as OrderCandidate;
@@ -222,11 +238,7 @@ function nextStepLines(plan: OrderPlan, next: ReturnType<typeof nextLotStep>): s
   ];
 }
 
-/**
- * Validate a plan file's text and plan it with planOrder's risk sizing. Invalid input covers the
- * JSON, its shape and values, and anything planOrder refuses about the candidate's own prices; a
- * refusal from sizing or the loss allowance is a plan that does not fit.
- */
+/** planValue on a plan file's text. */
 function planResult(raw: string): Result {
   let value: unknown;
   try {
@@ -235,6 +247,15 @@ function planResult(raw: string): Result {
     // JSON.parse messages quote the input; report a fixed message instead.
     return { status: 'invalid_input', reasons: ['not valid JSON'] };
   }
+  return planValue(value);
+}
+
+/**
+ * Validate a parsed plan file and plan it with planOrder's risk sizing. Invalid input covers its
+ * shape and values, and anything planOrder refuses about the candidate's own prices; a refusal
+ * from sizing or the loss allowance is a plan that does not fit.
+ */
+export function planValue(value: unknown): Result {
   const problems: string[] = [];
   const file = shaped(value, problems);
   if (file) for (const check of VALUE_CHECKS) check(file, problems);
@@ -271,12 +292,17 @@ function resultText(result: Result, source: string): string {
   ].join('\n');
 }
 
-function outcome(result: Result, source: string, json: boolean): Outcome {
+/** The versioned --json result object. */
+export function resultJson(result: Result, source: string) {
   const { status, ...fields } = result;
+  return { version: JSON_VERSION, status, source, ...fields };
+}
+
+function outcome(result: Result, source: string, json: boolean): Outcome {
   const text = json
-    ? JSON.stringify({ version: JSON_VERSION, status, source, ...fields }, null, 2)
+    ? JSON.stringify(resultJson(result, source), null, 2)
     : resultText(result, source);
-  return { code: CODE[status], text };
+  return { code: CODE[result.status], text };
 }
 
 /** Exit 0 planned, 1 does not fit, 2 invalid input; `json` gives the versioned result as text. */
