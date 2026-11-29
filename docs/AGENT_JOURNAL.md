@@ -6,7 +6,7 @@ Read this before starting a task. Use the linked PRs and technical docs for deta
 
 Popup helps the owner review a dated daily shortlist of liquid Binance Spot pairs, inspect the
 model evidence on daily candles, and record trades placed by hand as Manual Spot experiments. The
-user decides whether to act, and where; Popup places no orders.
+user decides whether to act, and where; the web workspace places no orders.
 
 - TradingView is the selected source for the equity scanner and for the crypto scan of Binance
   Spot USDT pairs (`crypto-usdt-v1`). Binance is the crypto venue, never the data source of that
@@ -20,6 +20,32 @@ user decides whether to act, and where; Popup places no orders.
   demonstrated investment advantage.
 
 ## Current handoff
+
+- **2026-11-29 · Product foundations and brand specification · Docs only, approved by the owner,
+  not pushed.**
+  - **Decision:** The independent review of the Phase 02 documents is complete, and the owner's
+    corrections are applied. [PRODUCT.md](../PRODUCT.md) separates:
+    - existing capabilities;
+    - approved direction;
+    - proposed items;
+    - a separate market-data engineering track (candidate count and universe, BTC-quoted markets
+      in their own views, price and 24-hour change, asset names, collector and evidence schema,
+      feasibility).
+
+    That track does not block design documentation, synthetic prototypes or brand work. The 50-pair
+    limit belongs to the current policy, not the product. The secondary model surface's proposed
+    name is Model Evidence; the CLI keeps its name. No-order statements are scoped to the web
+    workspace. [BRAND.md](branding/BRAND.md) is v1.2: A3 Shifted Monogram as the approved concept,
+    Platinum & Sapphire, Geist and Geist Mono (OFL 1.1). Inline app SVG uses tokens or
+    `currentColor`. It adds an asset register and a manual consistency check, and approves no
+    artwork.
+
+  - **Evidence:** Static review of the code and docs plus synthetic, offline renders. No
+    production, Binance, TradingView or Supabase access. Impeccable was used as read-only Markdown
+    guidance; its engine, hooks and scripts were not run. No code, CSS, asset, data policy or
+    dependency changed.
+  - **Next:** A3 Shifted Monogram artwork (approved through BRAND.md §12), then DESIGN.md, each
+    as a separately authorized phase. Push and pull request only when authorized.
 
 - **2026-11-27 · Focus the app on private Spot review and decisions.** Research opens on the
   scheduled liquidity shortlist, with links to exact Binance Spot symbols on TradingView. The
