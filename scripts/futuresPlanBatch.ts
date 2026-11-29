@@ -41,7 +41,7 @@ export const ENTRIES_FILE_VERSION = 1;
 export const BATCH_USAGE = `usage: npx tsx scripts/futuresPlanBatch.ts <plan.json> [<plan.json> ...] | --entries <batch.json> (files in ${PLAN_DIR}/)`;
 const USAGE: Outcome = { code: 2, text: BATCH_USAGE };
 const SHARED: readonly string[] = SHARED_GROUPS;
-const ENTRY_KEYS = ['id', 'candidate', 'rules'];
+const ENTRY_KEYS = new Set(['id', 'candidate', 'rules']);
 const FILE_KEYS = ['version', ...SHARED_GROUPS, 'entries'];
 /** A stable id a caller can match a result by. */
 const ENTRY_ID = /^[A-Za-z0-9][\w.:-]{0,63}$/;
@@ -107,7 +107,7 @@ function batchProblems(value: unknown): string[] {
  */
 function planEntry(entry: Group, shared: Group, source: string) {
   const extra = Object.keys(entry)
-    .filter((key) => !ENTRY_KEYS.includes(key))
+    .filter((key) => !ENTRY_KEYS.has(key))
     .map((key) =>
       SHARED.includes(key)
         ? `${key}: shared by every entry; set it once at the top of the batch file`
