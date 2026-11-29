@@ -156,6 +156,31 @@ The example is the synthetic SOLUSDT Short with 10 USDT available, so collateral
 needs 9.94 USDT margin plus a 0.02485 USDT entry fee reserve, 9.96485 USDT in total. 0.72 SOL would
 need 10.08 + 0.0252 = 10.1052 USDT, above the 10 USDT available.
 
+### Evaluate several plans in one run
+
+```bash
+npx tsx scripts/futuresPlanBatch.ts sol-short.json sol-long.json sol-tight.json
+```
+
+[`futuresPlanBatch.ts`](../scripts/futuresPlanBatch.ts) takes an explicit list of plan files in
+`.zerochart-plans/futures/` and evaluates them one after another, offline, exactly as the
+single-file command does. It prints one JSON report on stdout:
+`{ "version": 1, "results": [...] }`. `results` holds one entry per name given, in the order given,
+and each entry is the result `futuresPlanFile.ts --json <file>` prints for that file, with its own
+`version`, `status` and `source`. A file outside the plan directory, an unreadable file, invalid
+JSON or a plan that does not fit becomes that file's `invalid_input` or `does_not_fit` result, and
+the files after it are still evaluated. Naming a file twice evaluates it twice. Each plan is
+evaluated independently against its own inputs: the batch does not reserve collateral across plans
+or enforce a combined loss limit, so plans that each fit can exceed the limits together. The report's
+`version` changes only when a report field changes meaning or is removed.
+
+The batch exit codes describe the whole run, not one plan:
+
+- Batch exit 0: every result is `planned`.
+- Batch exit 1: the report is complete, but at least one result is `does_not_fit` or
+  `invalid_input`. Read each result's `status` to see which.
+- Batch exit 2: no file was named. The usage goes to stderr, and there is no report.
+
 ## Owner risk limits — `FUTURES_RISK_LIMITS`
 
 One JSON secret with exactly these keys. It has no defaults. If it is unset, malformed, has an
