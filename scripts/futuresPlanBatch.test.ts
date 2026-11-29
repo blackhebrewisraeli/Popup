@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BATCH_JSON_VERSION, BATCH_USAGE, planBatchCommand } from './futuresPlanBatch';
+import { BATCH_JSON_VERSION, BATCH_USAGE, main, planBatchCommand } from './futuresPlanBatch';
 import { JSON_VERSION, PLAN_DIR, planFileCommand } from './futuresPlanFile';
 
 // The real readFile unless a test makes it fail: chmod 000 cannot, since root reads such a file.
@@ -101,6 +101,27 @@ describe('batch exit codes', () => {
 
   it('is 2 with the usage and no report when no file is named', async () => {
     expect(await planBatchCommand([], dir)).toEqual({ code: 2, text: BATCH_USAGE });
+  });
+
+  it('is what the command line sets, with the report on stdout and the usage on stderr', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await main(['planned.json', 'invalid.json'], dir);
+      expect(process.exitCode).toBe(1);
+      expect(log).toHaveBeenCalledOnce();
+      const { results } = JSON.parse(log.mock.calls[0]?.[0] as string) as Report;
+      expect(results.map((r) => r.status)).toEqual(['planned', 'invalid_input']);
+      await main([], dir);
+      expect(process.exitCode).toBe(2);
+      expect(error).toHaveBeenCalledExactlyOnceWith(BATCH_USAGE);
+      expect(log).toHaveBeenCalledOnce();
+    } finally {
+      // The runner's own exit code must not inherit the batch's.
+      process.exitCode = undefined;
+      log.mockRestore();
+      error.mockRestore();
+    }
   });
 });
 

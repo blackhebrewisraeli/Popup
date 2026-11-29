@@ -32,8 +32,11 @@ export async function planBatchCommand(names: string[], dir = PLAN_DIR): Promise
   return { code: allPlanned ? 0 : 1, text: JSON.stringify(report, null, 2) };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const result = await planBatchCommand(process.argv.slice(2));
+/** The command line: the report on stdout, or the usage on stderr, and the batch exit code. */
+export async function main(names = process.argv.slice(2), dir = PLAN_DIR) {
+  const result = await planBatchCommand(names, dir);
   (result.code === 2 ? console.error : console.log)(result.text);
   process.exitCode = result.code;
 }
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
