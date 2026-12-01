@@ -22,17 +22,23 @@ user decides whether to act, and where; the web workspace places no orders.
 ## Current handoff
 
 - **2026-12-01 · Short entry after a failed retest (research, offline) · Branch
-  `perp-short-retest` from `bb5f2da`, draft PR.**
+  `perp-short-retest`, draft PR #248.**
   - **Decision:** one frozen Short rule, `short-failed-retest-5m` 1.0.0. It compares entering right
     after the baseline's 15m downside breakout confirmation with entering after a failed 5m retest
     of the broken level. Both arms use the same setups, entry_min, fill proxy, costs, frozen exits
     and 6 h hold. `freeze` records contracts, coverage, split and assumptions before `run`.
-    Spec: [PERP_SHORT_RETEST.md](PERP_SHORT_RETEST.md).
-  - **Evidence:** 22 synthetic tests; the baseline's tests unchanged and passing.
-  - **Blocked:** the saved perp data is one scan snapshot, 98 × 15m candles to 2026-11-28 01:30Z
-    with no 5m candles, and no contract set was supplied. No comparison has been run.
-  - **Next:** the owner supplies the contracts, then ≥ 21 days of 15m and 5m klines are saved and
-    the command is run once.
+    Spec and results: [PERP_SHORT_RETEST.md](PERP_SHORT_RETEST.md).
+  - **Run:** BTCUSDT, ETHUSDT and SOLUSDT, owner-fixed; setups 2026-09-01 → 2026-11-30, with public
+    fapi klines (0 gaps) and current-snapshot filters. 128 setups: 78 development, 50 evaluation.
+    - In evaluation the reference arm filled 16 for −6.89% / −1.66R, and the retest arm filled 6
+      for −2.34% / −4.04R.
+    - The paired difference is +4.54% on equal notional but −2.38R.
+    - There were no ambiguous or unresolved exits.
+    - **Not supported:** both arms lost, and the retest arm only traded less.
+  - **Evidence:** 24 synthetic tests. An independent recheck of all 128 setups and 55 fills found 0
+    mismatches.
+  - **Next:** none planned for this rule. Raw data stays out of Git in
+    `.zerochart-market-data/perp-short-retest/`.
 - **2026-12-01 · Final brand integration (R3 Dynamic) · Branch `brand/r3-integration` from
   `f691378`, not committed, awaiting owner review of the diff.**
   - **Decision:** the owner approved the final R3 Dynamic identity after an independent review of

@@ -3,39 +3,99 @@
 **Hypothesis.** Waiting for a failed retest after a confirmed downside breakout improves net results
 compared with entering right after the same breakout confirmation.
 
-This compares two entry timings for the same Shorts on saved Binance USDⓈ-M perpetual klines. It
-sends no request and no order, reads no key or account, and writes nothing to the database or
-Telegram. Candidate discovery, the dashboard, the batch CLI, TradingView alerts, Telegram and live
-execution are out of scope. The published breakout baseline,
+This compares two entry timings for the same Shorts on saved Binance USDⓈ-M perpetual klines. The
+comparison is offline. Only the fetcher sends requests, to public market-data endpoints with no
+key. Nothing reads an account, places an order, or writes to the database or Telegram. Candidate
+discovery, the dashboard, the batch CLI, TradingView alerts, Telegram and live execution are out
+of scope. The published breakout baseline,
 [`two-close-directional-breakout-15m` 1.0.0](PERP_BREAKOUT_SCAN.md), is unchanged: it now only
 exports `parseCandle` (with an interval argument) and `economicsRefusal`.
 
-Code: [`perpShortRetest.ts`](../scripts/perpShortRetest.ts) is pure (rule, arms, exits, summary,
-coverage). [`perpShortRetestRun.ts`](../scripts/perpShortRetestRun.ts) is the command.
+Code:
 
-## Status: blocked by data
+- [`perpShortRetest.ts`](../scripts/perpShortRetest.ts) is pure: the rule, both arms, exits, the
+  summary and coverage.
+- [`perpShortRetestRun.ts`](../scripts/perpShortRetestRun.ts) is the freeze and run command.
+- [`perpShortRetestFetch.ts`](../scripts/perpShortRetestFetch.ts) saves the data.
 
-The saved data can't run this comparison. The only saved perpetual data is the breakout scan
-snapshot of 2026-11-28 01:33Z. Converted to this command's format, `freeze` exits 1 with:
+## Run of 2026-12-01: BTCUSDT, ETHUSDT, SOLUSDT
 
-- **No 5m candles** for any of its 73 contracts.
-- **15m candles for one decision boundary only.** Every contract, the five reference contracts
-  included, has exactly 98 closed 15m candles, 2026-11-27 01:00Z → 2026-11-28 01:30Z. That is the
-  warm-up for one boundary (01:30Z), which had no Short setup. Nothing after 01:30Z exists for an
-  exit.
-- **No contract set was supplied** for this run.
+The owner fixed the candidates and the setup window: 2026-09-01 00:00 to 2026-11-30 00:00 UTC, end
+exclusive. The reference basket is unchanged. The rule, both arms, the levels, the hold and the
+split are as frozen below. No contract or date was changed after any result.
 
-To run, the data file needs, for an explicitly supplied list of contracts:
+**Data and provenance.** The data is saved in `.zerochart-market-data/perp-short-retest/`, which is
+gitignored. Its SHA-256 is `28e74d15…0bfa`.
 
-1. Each contract's exchangeInfo entry (its filters) and the costs per fill.
-2. 15m klines for each contract and for BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT and XRPUSDT, from 24.5 h
-   before the first setup time to 6 h 35 min after the last.
-3. 5m klines for each contract over the setup times plus 6 h 35 min.
-4. At least 21 days of setup times common to all of them: 14 days of development and 7 of
-   evaluation.
+- **Source:** 84 public requests to `GET https://fapi.binance.com/fapi/v1/klines`, 12:18:05–12:18:40Z
+  on 2026-12-01, each recorded with its URL, time and row count in the provenance file.
+- **15m klines:** 8,764 each for the 3 candidates and BNBUSDT and XRPUSDT, 2026-08-30 23:30Z →
+  2026-11-30 06:30Z.
+- **5m klines:** 25,996 each for the 3 candidates, 2026-09-01 00:00Z → 2026-11-30 06:20Z.
+- **Gaps:** none. No interval is missing and no row is invalid.
+- **Contract filters:** `GET /fapi/v1/exchangeInfo` at 2026-12-01 12:18:40Z. This is the
+  **current snapshot, not the filters in force during the window**. The tick sizes are BTC 0.10,
+  ETH 0.01 and SOL 0.01.
+- **Costs:** 5 bps taker fee and 5 bps adverse slippage per fill, the breakout scan's defaults. This
+  is not an account fee rate, and funding is not modeled.
 
-The other three saved sets in `.zerochart-market-data/` are Binance Spot 1h klines
-(`api.binance.com/api/v3`), not USDⓈ-M perpetuals.
+**Freeze.** The protocol was written before the run.
+
+- The setup window is 2026-09-01 00:00Z → 2026-11-29 23:45Z, the requested window exactly.
+- Evaluation starts at 2026-10-30 23:45Z. Development setups end by 2026-10-30 17:00Z, so the 6 h
+  35 min horizon finishes before evaluation starts.
+- 0 setups were embargoed. No boundary was skipped.
+
+**Results.** The arms differ only in when they enter. Net results are after modeled costs, as total
+return on equal notional and as total R, where each trade is divided by its own risk at the fill.
+
+| Period · arm            | Setups | Signals | No signal             | Filled | Skipped | No-fill | Stop / target / time | Net total         | Per filled trade |
+| ----------------------- | -----: | ------: | --------------------- | -----: | ------: | ------: | -------------------- | ----------------- | ---------------- |
+| Development · reference |     78 |      77 | 1 no bound            |     24 |       0 |      53 | 17 / 0 / 7           | −14.41% / −18.42R | −0.60% / −0.77R  |
+| Development · retest    |     78 |      17 | 47 exp, 13 inv, 1 nb  |      9 |       1 |       7 | 7 / 0 / 2            | −4.95% / −7.33R   | −0.55% / −0.81R  |
+| Evaluation · reference  |     50 |      50 | none                  |     16 |       1 |      33 | 7 / 1 / 8            | −6.89% / −1.66R   | −0.43% / −0.10R  |
+| Evaluation · retest     |     50 |      14 | 32 expired, 4 invalid |      6 |       1 |       7 | 5 / 0 / 1            | −2.34% / −4.04R   | −0.39% / −0.67R  |
+
+In the "No signal" column, "exp" is expired, "inv" is invalidated, and "nb" / "no bound" means no
+entry price below the stop meets 1.5. **Ambiguous and unresolved exits: 0** in both arms and both
+periods.
+
+**Paired comparison over shared setups.** A setup an arm didn't fill counts zero for that arm.
+
+- **Development (78 setups):**
+  - fills: both 8, reference only 16, retest only 1, neither 53;
+  - retest − reference: +9.46% / +11.09R.
+- **Evaluation (50 setups):**
+  - fills: both 3, reference only 13, retest only 3, neither 31;
+  - retest − reference: **+4.54% on equal notional, −2.38R**;
+  - the reference arm made −5.53% / −0.11R on the 13 setups the retest missed.
+- **After a stop exit:** price later reached the target on 2 of 5 retest stops in evaluation (and
+  2 of 7 in development). On the reference arm, it did on 0 of 7 in evaluation and 1 of 17 in
+  development. This is recorded apart and is not counted in the results.
+
+**Verdict.** The hypothesis is not supported.
+
+- Both arms lost after costs in both periods.
+- In evaluation, the retest arm's smaller equal-notional loss comes from taking 6 trades instead of
+  16, not from better trades. Per filled trade in R it did worse (−0.67R against −0.10R), and the
+  paired R difference is negative.
+- The samples are small: 6 retest fills in evaluation.
+
+**Feasibility at 37 USDT (separate).** All 127 setups with an entry bound can be planned at 5×
+isolated with maximum-collateral sizing. Across them:
+
+- median notional 183.34 USDT;
+- median estimated loss at the stop 1.60 USDT.
+
+This uses the current filters, not historical ones.
+
+**Independent check.** A separate plain-number script re-read the raw candles and compared them
+with all 128 setups (the two closes below the 96-candle range low) and all 55 filled trades. It
+covered the entry quote, the retest trigger, the earlier candles, the exit kind and the net return,
+and found 0 mismatches.
+
+**Earlier blocker.** Before this data, the only saved perpetual data was the breakout scan
+snapshot of 2026-11-28 01:33Z: 98 × 15m candles per contract and no 5m. `freeze` refused it.
 
 ## Rule `short-failed-retest-5m` 1.0.0 (frozen)
 
@@ -125,6 +185,23 @@ The window needs at least 14 development and 7 evaluation days.
 
 ## Commands
 
+Save the data from public endpoints. No key is needed, and the command doesn't overwrite an
+existing file:
+
+```bash
+npx tsx scripts/perpShortRetestFetch.ts --contracts BTCUSDT,ETHUSDT,SOLUSDT --from 2026-09-01 --to 2026-11-30
+```
+
+It writes two files: `<from>_<to>_<contracts>.json` and `<from>_<to>_<contracts>.provenance.json`.
+The provenance file holds every request URL and time, row counts, gaps, the exchangeInfo time and
+note, the costs and note, and the file's SHA-256.
+
+The fetcher requests:
+
+- 15m klines from 98 candles before `--from`;
+- 5m klines from `--from`;
+- both through the last setup's latest exit, 6 h 35 min after `--to` − 15 min.
+
 The data is one JSON file in `.zerochart-market-data/perp-short-retest/`, which is gitignored. It
 holds:
 
@@ -177,8 +254,8 @@ reasons.
 
 ## Verification
 
-[`perpShortRetest.test.ts`](../scripts/perpShortRetest.test.ts) uses SYNTHETIC fixtures only (22
-tests).
+[`perpShortRetest.test.ts`](../scripts/perpShortRetest.test.ts) uses SYNTHETIC fixtures only (24
+tests). The fetcher test uses a fake HTTP layer, and no request leaves a test.
 
 - **Fixture levels.** One ALTUSDT breakout gives level 9.9, stop 9.961, target 9.629 and
   entry_min 9.848. The economics give 1.502 at entry_min and 1.484 one tick below.
@@ -219,3 +296,10 @@ tests).
   - changed data is refused;
   - blocked data exits 1;
   - a path outside the directory is refused.
+- **The fetcher:**
+  - the requested ranges for this run's window;
+  - paging through 1,500-row answers;
+  - a recorded gap;
+  - exchangeInfo filtered to the contracts;
+  - fetched data covering exactly the requested setup window;
+  - a symbol that isn't a USDT symbol is refused.

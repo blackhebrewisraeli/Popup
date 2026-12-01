@@ -33,6 +33,7 @@ import {
   retestSignal,
   viewOf,
 } from './perpShortRetest';
+import { fetchDataset, ranges } from './perpShortRetestFetch';
 import { command } from './perpShortRetestRun';
 
 const T = Date.UTC(2026, 10, 28, 12, 0); // the setup: the confirmation close
@@ -452,5 +453,59 @@ describe('freeze, then run', () => {
     expect(blocked.text).toContain('BLOCKED');
     expect(blocked.text).toContain('ALTUSDT 5m: 85 candles');
     expect((await command('run', '../elsewhere.json', dir)).code).toBe(2);
+  });
+});
+
+describe('fetch', () => {
+  it('requests the warm-up and exit coverage the spec needs', () => {
+    expect(ranges(Date.UTC(2026, 8, 1), Date.UTC(2026, 10, 30))).toEqual({
+      m15: { start: Date.UTC(2026, 7, 30, 23, 30), endClose: Date.UTC(2026, 10, 30, 6, 30) },
+      m5: { start: Date.UTC(2026, 8, 1), endClose: Date.UTC(2026, 10, 30, 6, 20) },
+    });
+  });
+
+  it('pages through klines, records gaps, keeps only the contracts and covers the window', async () => {
+    const from = START;
+    const to = START + 22 * 86_400_000;
+    const gap = START + 86_400_000;
+    const urls: string[] = [];
+    const get = async (url: string) => {
+      urls.push(url);
+      if (url.endsWith('/fapi/v1/exchangeInfo'))
+        return { serverTime: 7, symbols: [ALT, { ...ALT, symbol: 'OTHERUSDT' }] };
+      const q = new URL(url).searchParams;
+      const ms = q.get('interval') === '15m' ? M15 : M5;
+      const out: unknown[] = [];
+      for (
+        let t = Number(q.get('startTime'));
+        t <= Number(q.get('endTime')) && out.length < 1500;
+        t += ms
+      )
+        if (!(ms === M5 && t === gap)) out.push(row(t, ms, [10, 10, 10, 10]));
+      return out;
+    };
+    const { dataset, provenance } = await fetchDataset({
+      get,
+      now: () => 0,
+      contracts: ['ALTUSDT'],
+      from,
+      to,
+    });
+    expect(dataset.contracts).toEqual([ALT]);
+    expect(dataset.costs).toEqual({ takerFeeBps: '5', slippageBps: '5' });
+    expect(provenance.exchangeInfo.serverTime).toBe(7);
+    expect(provenance.series.find((x) => x.interval === '5m')).toMatchObject({
+      symbol: 'ALTUSDT',
+      expected: 22 * 288 + 76, // to − 15 min + 6 h 35 min
+      received: 22 * 288 + 75,
+      missing: 1,
+    });
+    expect(provenance.requests.filter((r) => r.url.includes('interval=5m'))).toHaveLength(5);
+    const c = coverage(viewOf(dataset));
+    expect([c.firstSetup, c.lastSetup]).toEqual([iso(from), iso(to - M15)]);
+    expect(c.series.find((x) => x.interval === '5m')?.missing).toBe(1);
+    await expect(
+      fetchDataset({ get, now: () => 0, contracts: ['ALT USDT'], from, to }),
+    ).rejects.toThrow('contracts must be USDT symbols');
   });
 });
