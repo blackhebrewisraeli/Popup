@@ -341,16 +341,29 @@ export function findSetups(
     const down = marketIsDown(v, t);
     if (down === null) skip('boundary without the reference basket');
     if (!down) continue;
-    for (const [symbol, rules] of v.contracts) {
-      if ((cooldown.get(symbol) ?? 0) > t) continue;
-      const setup = setupAt(v, symbol, rules, t);
-      if (setup === 'missing') skip('contract boundary with missing 15m candles');
-      if (typeof setup === 'string' || !setup) continue;
+    for (const setup of setupsAt(v, t, cooldown, skip))
       setups.push({ ...setup, period: periodOf(t, evaluationFrom) });
-      cooldown.set(symbol, t + HORIZON_MS);
-    }
   }
   return { setups, skipped };
+}
+
+/** Each contract's Short setup at boundary `t`, outside its cooldown; starts the cooldown. */
+function setupsAt(
+  v: View,
+  t: number,
+  cooldown: Map<string, number>,
+  skip: (reason: string) => void,
+): Omit<ShortSetup, 'period'>[] {
+  const found: Omit<ShortSetup, 'period'>[] = [];
+  for (const [symbol, rules] of v.contracts) {
+    if ((cooldown.get(symbol) ?? 0) > t) continue;
+    const setup = setupAt(v, symbol, rules, t);
+    if (setup === 'missing') skip('contract boundary with missing 15m candles');
+    if (typeof setup === 'string' || !setup) continue;
+    found.push(setup);
+    cooldown.set(symbol, t + HORIZON_MS);
+  }
+  return found;
 }
 
 /** The reference basket's direction at boundary `t` is DOWN, or null if its candles are missing. */
