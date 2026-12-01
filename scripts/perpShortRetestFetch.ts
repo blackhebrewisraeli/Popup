@@ -114,7 +114,7 @@ export async function fetchDataset(o: {
   const { get, now, contracts, from, to } = o;
   if (contracts.length === 0 || contracts.some((c) => !SYMBOL.test(c)))
     throw new Error('contracts must be USDT symbols such as BTCUSDT');
-  if (!(from < to) || from % M15 !== 0 || to % M15 !== 0)
+  if (from >= to || from % M15 !== 0 || to % M15 !== 0)
     throw new Error('the setup window must be 15m-aligned with from before to');
   const r = ranges(from, to);
   const requests: RequestRecord[] = [];
@@ -193,7 +193,7 @@ async function httpGet(url: string): Promise<unknown> {
 }
 
 const day = (text: string | undefined) =>
-  text && /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : NaN;
+  text && /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : Number.NaN;
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const args = process.argv.slice(2);
@@ -213,10 +213,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const bytes = `${JSON.stringify(dataset)}\n`;
   await writeFile(join(DATA_DIR, `${name}.json`), bytes, { flag: 'wx' });
   const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const record = { ...provenance, dataFile: `${name}.json`, dataSha256: sha256 };
   await writeFile(
     join(DATA_DIR, `${name}.provenance.json`),
-    `${JSON.stringify({ ...provenance, dataFile: `${name}.json`, dataSha256: sha256 }, null, 2)}\n`,
-    { flag: 'wx' },
+    JSON.stringify(record, null, 2) + '\n',
+    {
+      flag: 'wx',
+    },
   );
   console.log(`Saved ${name}.json (${sha256}) and its provenance in ${DATA_DIR}/`);
   for (const s of provenance.series)
