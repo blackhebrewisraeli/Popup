@@ -15,8 +15,9 @@ import {
   coverage,
   evaluate,
   type Protocol,
+  datasetProblems,
+  type Dataset,
   protocolFor,
-  readDataset,
   reportText,
   viewOf,
 } from './perpShortRetest';
@@ -60,10 +61,10 @@ export async function command(
   } catch {
     return { code: 2, text: 'Invalid data file: not JSON' };
   }
-  const data = readDataset(raw);
-  if (Array.isArray(data))
-    return { code: 2, text: ['Invalid data file:', ...data.map((p) => `- ${p}`)].join('\n') };
-  const view = viewOf(data);
+  const problems = datasetProblems(raw);
+  if (problems.length > 0)
+    return { code: 2, text: ['Invalid data file:', ...problems.map((p) => `- ${p}`)].join('\n') };
+  const view = viewOf(raw as Dataset);
   const cov = coverage(view);
   if (cov.blockers.length > 0) return { code: 1, text: blockerText(cov) };
   const protocol = protocolFor(view, cov, createHash('sha256').update(bytes).digest('hex'));
@@ -74,10 +75,10 @@ export async function command(
   if (mode === 'freeze') {
     if (stored)
       return matches
-        ? { code: 0, text: `Already frozen at ${stored.frozenAt}\n${frozenText(protocol)}` }
+        ? { code: 0, text: `Already frozen\n${frozenText(protocol)}` }
         : {
             code: 1,
-            text: `A different protocol is already frozen in ${protocolFile}; not overwritten`,
+            text: 'A different protocol is already frozen for this data; not overwritten',
           };
     const frozen = { ...protocol, frozenAt: new Date().toISOString() };
     await writeFile(protocolFile, `${JSON.stringify(frozen, null, 2)}\n`, { flag: 'wx' });

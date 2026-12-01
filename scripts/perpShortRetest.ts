@@ -12,6 +12,7 @@ import {
   fmt,
   parseSymbolRules,
   planOrder,
+  SYMBOL,
   type SymbolRules,
 } from '../supabase/functions/futures-execution/plan';
 import {
@@ -70,8 +71,11 @@ export interface Dataset {
   klines5m: Record<string, unknown>;
 }
 
-/** A parsed dataset, or every problem with it. */
-export function readDataset(raw: unknown): Dataset | string[] {
+/**
+ * Every problem with a parsed data file, as fixed text only: nothing from the file is echoed. With
+ * none, the file can be read as a Dataset.
+ */
+export function datasetProblems(raw: unknown): string[] {
   if (!isRecord(raw)) return ['the file is not a JSON object'];
   const problems: string[] = [];
   if (raw['schema'] !== DATA_SCHEMA || raw['schemaVersion'] !== 1)
@@ -82,7 +86,7 @@ export function readDataset(raw: unknown): Dataset | string[] {
     problems.push('costs.takerFeeBps and costs.slippageBps must be decimal strings');
   for (const key of ['klines15m', 'klines5m'])
     if (!isRecord(raw[key])) problems.push(`${key} must be an object of kline rows by symbol`);
-  return problems.length > 0 ? problems : (raw as unknown as Dataset);
+  return problems;
 }
 
 interface Series {
@@ -113,8 +117,11 @@ export function viewOf(d: Dataset): View {
   const contracts = new Map<string, SymbolRules>();
   const rejectedContracts: string[] = [];
   for (const entry of d.contracts) {
-    const symbol = isRecord(entry) && typeof entry['symbol'] === 'string' ? entry['symbol'] : '';
-    const rules = symbol ? parseSymbolRules({ symbols: [entry] }, symbol) : 'unreadable entry';
+    const value = isRecord(entry) ? entry['symbol'] : undefined;
+    const symbol = typeof value === 'string' && SYMBOL.test(value) ? value : '';
+    const rules = symbol
+      ? parseSymbolRules({ symbols: [entry] }, symbol)
+      : 'a contract entry without a valid USDT symbol';
     if (typeof rules === 'string') rejectedContracts.push(rules);
     else contracts.set(symbol, rules);
   }
@@ -331,47 +338,55 @@ export function findSetups(
   const evaluationFrom = Date.parse(c.evaluationFrom);
   const cooldown = new Map<string, number>();
   for (let t = Date.parse(c.firstSetup); t <= Date.parse(c.lastSetup); t += M15) {
-    const reference: Record<string, Candle[]> = {};
-    for (const symbol of REFERENCE) {
-      const candles = slice(v.m15.get(symbol) as Series, t);
-      if (!candles) break;
-      reference[symbol] = candles;
-    }
-    if (Object.keys(reference).length < REFERENCE.length) {
-      skip('boundary without the reference basket');
-      continue;
-    }
-    if (marketDirection(reference).direction !== 'DOWN') continue;
+    const down = marketIsDown(v, t);
+    if (down === null) skip('boundary without the reference basket');
+    if (!down) continue;
     for (const [symbol, rules] of v.contracts) {
       if ((cooldown.get(symbol) ?? 0) > t) continue;
-      const candles = slice(v.m15.get(symbol) as Series, t);
-      if (!candles) {
-        skip('contract boundary with missing 15m candles');
-        continue;
-      }
-      const found = breakoutSetup(symbol, candles, 'DOWN');
-      if (typeof found === 'string' || found.side !== 'SHORT') continue;
-      const levels = tickLevels(found, {
-        symbol,
-        tickSize: rules.tickSize,
-        minPrice: rules.minPrice,
-      });
-      const bound = entryMin(levels, rules, v.settings);
-      setups.push({
-        symbol,
-        setupTime: t,
-        period: periodOf(t, evaluationFrom),
-        breakoutLevel: found.breakoutLevel,
-        rawStop: found.stop,
-        rawTarget: found.target,
-        ...levels,
-        entryMin: typeof bound === 'string' ? null : bound,
-        ineligible: typeof bound === 'string' ? bound : null,
-      });
+      const setup = setupAt(v, symbol, rules, t);
+      if (setup === 'missing') skip('contract boundary with missing 15m candles');
+      if (typeof setup === 'string' || !setup) continue;
+      setups.push({ ...setup, period: periodOf(t, evaluationFrom) });
       cooldown.set(symbol, t + HORIZON_MS);
     }
   }
   return { setups, skipped };
+}
+
+/** The reference basket's direction at boundary `t` is DOWN, or null if its candles are missing. */
+function marketIsDown(v: View, t: number): boolean | null {
+  const reference: Record<string, Candle[]> = {};
+  for (const symbol of REFERENCE) {
+    const candles = slice(v.m15.get(symbol) as Series, t);
+    if (!candles) return null;
+    reference[symbol] = candles;
+  }
+  return marketDirection(reference).direction === 'DOWN';
+}
+
+/** The contract's Short setup at boundary `t` in a DOWN market, null without one, or 'missing'. */
+function setupAt(
+  v: View,
+  symbol: string,
+  rules: SymbolRules,
+  t: number,
+): Omit<ShortSetup, 'period'> | 'missing' | null {
+  const candles = slice(v.m15.get(symbol) as Series, t);
+  if (!candles) return 'missing';
+  const found = breakoutSetup(symbol, candles, 'DOWN');
+  if (typeof found === 'string' || found.side !== 'SHORT') return null;
+  const levels = tickLevels(found, { symbol, tickSize: rules.tickSize, minPrice: rules.minPrice });
+  const bound = entryMin(levels, rules, v.settings);
+  return {
+    symbol,
+    setupTime: t,
+    breakoutLevel: found.breakoutLevel,
+    rawStop: found.stop,
+    rawTarget: found.target,
+    ...levels,
+    entryMin: typeof bound === 'string' ? null : bound,
+    ineligible: typeof bound === 'string' ? bound : null,
+  };
 }
 
 // ---------------------------------------------------------------- the two arms
@@ -660,26 +675,28 @@ function armStats(outcomes: ArmOutcome[]): ArmStats {
     ambiguousIfTargetFirst: ZERO,
     targetAfterStop: 0,
   };
+  const attempts = { filled: 'filled', skipped: 'skipped', 'no-fill': 'noFill' } as const;
   for (const o of outcomes) {
     if (o.notEligible) {
       const key = o.notEligible.split(' at ')[0] as string;
       stats.notEligible[key] = (stats.notEligible[key] ?? 0) + 1;
     }
     if (o.signal) stats.signals++;
-    if (o.attempt) stats.attempted++;
-    if (o.attempt?.outcome === 'filled') stats.filled++;
-    if (o.attempt?.outcome === 'skipped') stats.skipped++;
-    if (o.attempt?.outcome === 'no-fill') stats.noFill++;
-    if (!o.exit) continue;
-    stats.exits[o.exit.kind]++;
-    if (o.exit.result) stats.net = add(stats.net, o.exit.result);
-    if (o.exit.ifStopFirst)
-      stats.ambiguousIfStopFirst = add(stats.ambiguousIfStopFirst, o.exit.ifStopFirst);
-    if (o.exit.ifTargetFirst)
-      stats.ambiguousIfTargetFirst = add(stats.ambiguousIfTargetFirst, o.exit.ifTargetFirst);
-    if (o.exit.targetAfterStop) stats.targetAfterStop++;
+    if (o.attempt) {
+      stats.attempted++;
+      stats[attempts[o.attempt.outcome]]++;
+    }
+    if (o.exit) addExit(stats, o.exit);
   }
   return stats;
+}
+
+function addExit(stats: ArmStats, exit: Exit): void {
+  stats.exits[exit.kind]++;
+  stats.net = add(stats.net, exit.result ?? ZERO);
+  stats.ambiguousIfStopFirst = add(stats.ambiguousIfStopFirst, exit.ifStopFirst ?? ZERO);
+  stats.ambiguousIfTargetFirst = add(stats.ambiguousIfTargetFirst, exit.ifTargetFirst ?? ZERO);
+  if (exit.targetAfterStop) stats.targetAfterStop++;
 }
 
 /** One arm's value on a setup: its result, zero without a fill, null when ambiguous or unresolved. */
@@ -726,19 +743,13 @@ function paired(rows: { reference: ArmOutcome; retest: ArmOutcome }[]): Paired {
     differenceIfTargetFirst: ZERO,
   };
   for (const { reference, retest } of rows) {
-    const a = !!reference.exit;
     const b = !!retest.exit;
-    if (a && b) p.bothFilled++;
-    else if (a) p.referenceOnly++;
-    else if (b) p.retestOnly++;
-    else p.neither++;
-    for (const mode of ['stop', 'target'] as const) {
-      const x = valueOf(reference, mode);
-      const y = valueOf(retest, mode);
-      if (!x || !y) continue;
-      const key = mode === 'stop' ? 'differenceIfStopFirst' : 'differenceIfTargetFirst';
-      p[key] = add(p[key], sub(y, x));
-    }
+    p[fillKey(!!reference.exit, b)]++;
+    p.differenceIfStopFirst = add(p.differenceIfStopFirst, differenceOf(reference, retest, 'stop'));
+    p.differenceIfTargetFirst = add(
+      p.differenceIfTargetFirst,
+      differenceOf(reference, retest, 'target'),
+    );
     const x = valueOf(reference, 'exclude');
     const y = valueOf(retest, 'exclude');
     if (!x || !y) {
@@ -753,6 +764,19 @@ function paired(rows: { reference: ArmOutcome; retest: ArmOutcome }[]): Paired {
   return p;
 }
 
+function fillKey(reference: boolean, retest: boolean) {
+  if (reference && retest) return 'bothFilled' as const;
+  if (reference) return 'referenceOnly' as const;
+  return retest ? ('retestOnly' as const) : ('neither' as const);
+}
+
+/** Retest minus reference on one setup with ambiguous exits resolved one way; zero if unresolved. */
+function differenceOf(reference: ArmOutcome, retest: ArmOutcome, mode: 'stop' | 'target') {
+  const x = valueOf(reference, mode);
+  const y = valueOf(retest, mode);
+  return x && y ? sub(y, x) : ZERO;
+}
+
 /** The separate collateral check: planOrder's dry run at the setup's entry bound and exits. */
 export interface Feasibility {
   setups: number;
@@ -761,6 +785,11 @@ export interface Feasibility {
   /** Over plannable setups, USDT: the median estimated loss at the stop and median notional. */
   medianLossAtStop: string | null;
   medianNotional: string | null;
+}
+
+function compare(a: bigint, b: bigint): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
 
 function feasibility(setups: ShortSetup[], v: View): Feasibility {
@@ -799,9 +828,7 @@ function feasibility(setups: ShortSetup[], v: View): Feasibility {
     notionals.push(dec(plan.notional) as bigint);
   }
   const median = (xs: bigint[]) =>
-    xs.length === 0
-      ? null
-      : fmt([...xs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[(xs.length - 1) >> 1] as bigint);
+    xs.length === 0 ? null : fmt([...xs].sort(compare)[(xs.length - 1) >> 1] as bigint);
   return {
     setups: eligible.length,
     plannable: losses.length,
@@ -973,9 +1000,9 @@ export function blockerText(c: Coverage): string {
     'BLOCKED: the saved data cannot support this comparison.',
     ...c.blockers.map((b) => `- ${b}`),
     'Coverage:',
-    ...c.series.map(
-      (s) =>
-        `  ${s.symbol} ${s.interval}: ${s.candles} candles${s.first ? ` ${s.first} → ${s.last}` : ''}, ${s.missing} missing, ${s.invalidRows} invalid rows`,
-    ),
+    ...c.series.map((s) => {
+      const span = s.first ? ` ${s.first} → ${s.last}` : '';
+      return `  ${s.symbol} ${s.interval}: ${s.candles} candles${span}, ${s.missing} missing, ${s.invalidRows} invalid rows`;
+    }),
   ].join('\n');
 }

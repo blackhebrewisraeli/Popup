@@ -23,13 +23,13 @@ import {
   coverage,
   type Coverage,
   DATA_SCHEMA,
+  datasetProblems,
   type Dataset,
   entryMin,
   evaluate,
   exitOutcome,
   HOLD_MS,
   M5,
-  readDataset,
   retestSignal,
   viewOf,
 } from './perpShortRetest';
@@ -370,6 +370,11 @@ describe('coverage', () => {
   it('names exactly what is missing', () => {
     const empty = { ...dataset(true), contracts: [], klines5m: {} };
     expect(coverage(viewOf(empty)).blockers).toEqual(['no contracts supplied']);
+    const badSymbol = { ...dataset(true), contracts: [{ ...ALT, symbol: 'ALT USDT\n' }] };
+    expect(coverage(viewOf(badSymbol)).blockers).toEqual([
+      'contract rules refused: a contract entry without a valid USDT symbol',
+      'no contracts supplied',
+    ]);
     const no5m = { ...dataset(true), klines5m: {} };
     expect(coverage(viewOf(no5m)).blockers).toEqual(['contract ALTUSDT has no valid 5m candles']);
     const noBtc = dataset(true);
@@ -397,7 +402,7 @@ describe('coverage', () => {
   });
 
   it('refuses a malformed data file', () => {
-    expect(readDataset({ schema: 'x' })).toEqual([
+    expect(datasetProblems({ schema: 'x' })).toEqual([
       `schema must be ${DATA_SCHEMA} version 1`,
       'contracts must be a list',
       'costs.takerFeeBps and costs.slippageBps must be decimal strings',
@@ -427,7 +432,7 @@ describe('freeze, then run', () => {
     expect(frozen.text).toContain('evaluation from it');
     const protocol = JSON.parse(await readFile(join(dir, 'long.protocol.json'), 'utf8'));
     expect(protocol.coverage.evaluationFrom).toBe('2026-10-16T11:30:00.000Z');
-    expect((await command('freeze', 'long.json', dir)).text).toMatch(/^Already frozen at /);
+    expect((await command('freeze', 'long.json', dir)).text).toMatch(/^Already frozen\n/);
     const run = await command('run', 'long.json', dir);
     expect(run.code).toBe(0);
     expect(run.text).toContain('DEVELOPMENT');
