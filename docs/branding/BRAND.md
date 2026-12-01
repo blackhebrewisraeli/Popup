@@ -1,14 +1,15 @@
 # Popup — Brand & Logo Specification
 
-- **Version:** 1.2 (supersedes 1.1; 1.0 was supplied in chat on 2026-11-29)
-- **Design concept:** A3 — Shifted Monogram, the approved conceptual direction
+- **Version:** 1.3 (supersedes 1.2)
+- **Design concept:** A3 — Shifted Monogram; final artwork **A3.3b Reveal, R3 Dynamic**
 - **Visual identity:** Platinum & Sapphire
-- **Status:** Design direction approved. The technical resolutions in this version are
-  **proposed, pending owner review**. Still pending approval: exact geometry, tilt, cut,
-  displacement, lockup proportions, typography metrics, colour accessibility and every final
-  asset.
-- **Authorises:** nothing. **No artwork is approved by this revision.** No artwork, asset, code,
-  CSS or token change follows from this document without the owner's explicit approval.
+- **Status:** **Final artwork approved by the owner on 2026-12-01** after an independent review of
+  the Phase 03.4 asset package. The symbol, lockups, favicon, ICO, Apple touch icon, clear space
+  and minimum sizes are final (§3, §4, §7, §8, §12). The logo concept and geometry are closed.
+- **Still open:** formal trademark clearance (§11) and the browser checks listed in §10. The owner
+  must upload the new social preview in GitHub settings (§8).
+- **Authorises:** the canonical assets in §8 and their integration in the application and the
+  product page. Interface colour roles, typography and components belong to DESIGN.md.
 
 Product facts, safety boundaries and approved product decisions are in
 [PRODUCT.md](../../PRODUCT.md). This document covers identity only.
@@ -38,11 +39,14 @@ safety boundaries:
 - No performance, return or accuracy claims. No "winning signals", no "predicts", no "AI
   trader".
 - Model output is described as evidence for review, never as a recommendation.
-- Current copy to review when artwork is approved:
-  - the README tagline "Understand the signal. Inspect the evidence. Record the decision.";
-  - the banner's "CANDIDATES / EVIDENCE / RECORDS";
-  - the social preview's "Explainable market research & manual Spot records · Open source ·
-    Private testing".
+- **Approved brand copy (2026-12-01)**, used in the README banner, the social preview and the
+  product page's social title. It is deliberately not tied to the current Binance Spot
+  implementation; capability details belong in the README and product documentation.
+  - Headline: "Private market research workspace"
+  - Supporting line: "Market discovery, transparent model evidence and decision records"
+  - Scope statement: "The web workspace places no orders and gives no investment advice."
+- Still to review: the README tagline "Understand the signal. Inspect the evidence. Record the
+  decision." and the product page's matching headline (page content, unchanged).
 
 ## 2. Logo concept — Shifted Monogram
 
@@ -54,8 +58,11 @@ Preferred execution: a **reveal cut** (a negative-space separation that exposes 
 combined with a **forward tilt** (a restrained forward gesture). Movement comes from geometry,
 never from arrows, charts or trading imagery.
 
-A3 is the approved concept. Its exact geometry, tilt, cut and displacement are not yet decided;
-they are approved only through §12.
+**Final artwork (approved 2026-12-01): A3.3b Reveal, R3 Dynamic.** The upper part of the P (stem
+top, bowl and a closed counter) is cut from a lower stem piece by a diagonal cut that rises
+forward at 1:3, and sits 4.5 units ahead of it. The head's foot is shaved along the cut, so
+nothing hangs below the bowl. Sapphire marks the shifted head; the lower stem is neutral. Earlier
+studies (Lift, Vector, Reveal R1 and R2) are closed.
 
 ## 3. Symbol construction
 
@@ -67,20 +74,43 @@ they are approved only through §12.
 - **The shift must survive without colour.** Measured contrast between the two spec colours is
   2.33:1 (light) and 1.91:1 (dark), so in greyscale, or for colour-blind viewers, hue alone does
   not separate the elements. The reveal cut must carry the concept on its own (tested in §10).
-- Exact angles, proportions, radii and displacement are set by optical evaluation of vector
-  artwork and recorded in §12 on approval.
+
+### Final geometry (approved 2026-12-01)
+
+48 × 48 artboard; the glyph spans y 3–45 (42 units). Stem width `S` = 9 units. Paths are exact
+and must not be edited; the head uses the even-odd fill rule.
+
+| Part                   | Path data                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| Head (shared)          | `M12 3H28.5A10.5 10.5 0 0 1 28.5 24H21V21L12 24ZM21 9H25.5A4.5 4.5 0 0 1 25.5 18H21Z` |
+| Lower stem, primary    | `M7.5 28.662L16.5 25.662V45H7.5Z`                                                     |
+| Lower stem, small-size | `M6 30L15 27V45H6Z`                                                                   |
+
+- **Primary master:** bowl 21 units tall with 6-unit arms and a 9 × 9 counter; cut 3 units wide
+  measured square to its 1:3 slope; forward displacement 4.5 units.
+- **Small-size master:** identical head. The lower stem moves 1.5 units back (displacement 6) and
+  its top is snapped to whole pixels at 16 and 32 px, so the stem edges render sharp and one clear
+  pixel row remains in the cut. It keeps the 1:3 slope and the 9-unit stem.
+- **Usage:** small-size master below 32 px; primary master at 32 px and above (§7).
 
 ## 4. Wordmark
 
-- `popup.` in **Geist Semibold**, lowercase, optically kerned, with restrained tracking. The
-  interface tracking floor is −0.04 em; the current DM Sans wordmark uses −0.045 em.
+- `popup.` in **Geist Semibold**, lowercase, with the font's own kerning and −0.04 em tracking.
 - The final period is Sapphire in the full-colour version and matches the wordmark in
   monochrome.
 - Never stretched, condensed or over-geometrised.
 - Production artwork uses **outlined paths**, never live text. Geist Mono is for technical and
   numeric data, never the wordmark.
-- Retired: the uppercase monospace "POPUP" variant in `src/components/Brand.tsx`, which is unused,
-  and the capitalised "Popup" in Arial Bold in the README banner and social preview.
+- **Approved lockup (2026-12-01), L1:** the symbol (primary master) beside the outlined wordmark.
+  The wordmark's cap height equals the symbol's glyph height (42 units) and sits on the symbol's
+  baseline (y 45). The gap is 1.5 `S` (13.5 units), measured between the visible artwork bounds.
+  ViewBox `7.5 3 219.389 50.873`. Outlines come from Geist SemiBold v1.9.2 (§11); the font's
+  kerning (−10 units for p–o, o–p and p–u, at 1000 units per em) is applied. The outlined
+  wordmark matched live text set in the same font file at 99.98% intersection over union.
+- Retired: the DM Sans live-text wordmark, the tinted `.brand-mark` tile and the uppercase "POPUP"
+  variant in `src/components/Brand.tsx` (removed in 1.3), and the capitalised "Popup" in Arial
+  Bold in the README banner and social preview (still present until their replacements are
+  approved).
 
 ## 5. Colour
 
@@ -156,22 +186,25 @@ meet them, so a variant is never used on the other theme's ground.
 - **Standalone symbol:** for the favicon, compact navigation and narrow screens.
 - **Monochrome:** solid black and solid white, each carrying the complete concept.
 - **Theme variants:** for light grounds and for dark grounds.
-- **Small-size variant:** an optically simplified symbol, only if §7 testing requires one.
+- **Small-size variant:** the approved small-size master (§3), used below 32 px.
 - **Application icon container:** an opaque tile behind the symbol, used only where a platform
-  requires one. That is the Apple touch icon, and the stable ICO if a tile is chosen over a
-  keyline (§8). It is never part of the symbol.
+  requires one: the Apple touch icon and the stable ICO (§8). It is never part of the symbol.
+- **No small-size lockups** unless a demonstrated application requirement needs one.
 
 ## 7. Scalability, clear space and size
 
 - **Test sizes for the symbol:** 16, 24, 32, 48, 64, 192 and 512 px. 16 px is a mandatory
   recognition test.
-- **Clear space unit `S`:** the stem width of the monogram's vertical. Provisional minimum
-  clear space is 1 `S` on all sides of the symbol and the lockup. Final values are set after
-  artwork approval.
-- **Lockup proportions:** symbol-to-wordmark ratio, gap and baseline or x-height alignment are
-  defined only after artwork approval.
-- **Minimum lockup width,** and the viewport width at which navigation switches to the
-  standalone symbol: defined after artwork approval.
+- **Clear space unit `S`:** the stem width, 9 units, which is 3/14 of the symbol's glyph height.
+  **Minimum clear space: 1 `S`** on every side of the symbol and of the lockup, measured from the
+  visible artwork bounds (approved 2026-12-01).
+- **Standalone symbol:** small-size master from 16 to 31 px; primary master from 32 px. Not used
+  below 16 px. Sizes refer to the 48-unit artboard.
+- **Lockup:** the symbol's glyph must be at least 32 px tall, so the lockup is at least
+  **167 × 39 px**. Where that does not fit, use the standalone symbol.
+- **Application header:** the lockup at its minimum size; at viewport widths of 580 px and below,
+  the standalone symbol at 32 px (`src/styles.css`). The sign-in screen keeps the lockup at every
+  width.
 
 ## 8. Asset locations and the favicon
 
@@ -185,13 +218,13 @@ docs/branding/                      canonical masters (vector) and records
 ├── logo/
 │   ├── popup-symbol-{light,dark,black,white}.svg
 │   ├── popup-lockup-{light,dark,black,white}.svg
-│   └── popup-symbol-small-*.svg    only if §7 requires it
+│   └── popup-symbol-small-{light,dark,black,white}.svg
 ├── icons/
 │   ├── favicon.svg                 adaptive master
 │   ├── favicon.ico                 16, 32, 48 px
 │   └── apple-touch-icon.png        180 × 180, opaque
-├── popup-banner.svg                README artwork (existing; to be redrawn)
-└── popup-social-preview.svg / .png GitHub social preview (existing; to be redrawn)
+├── popup-banner.svg                README banner, 1280 × 320
+└── popup-social-preview.svg / .png GitHub social preview, 1280 × 640 (PNG opaque)
 
 public/                             served by the app, copied from docs/branding/icons/
 ├── favicon.svg
@@ -199,15 +232,23 @@ public/                             served by the app, copied from docs/branding
 └── apple-touch-icon.png
 
 docs/site/                          GitHub Pages product page
-└── favicon.svg                     copy of the adaptive master; also update its theme-color
+├── favicon.svg                     copy of the adaptive master
+└── popup-lockup-{light,dark}.svg   copies of the lockup masters, chosen by colour scheme
 ```
 
+All served copies are byte-identical to their masters (§12, §13). The product page keeps its own
+`theme-color` (#101114), which matches that page's background rather than the logo.
+
 - **In the app,** `src/components/Brand.tsx` draws the approved outlined lockup and symbol as
-  inline SVG, not as live text. `src/routes/__root.tsx` keeps linking the served favicon files.
+  inline SVG, not as live text, with path data copied verbatim from the masters. Its fills come
+  from the logo tokens `--brand-logo-ink` and `--brand-logo-accent` in `src/styles.css` (the §5
+  wordmark and Sapphire values in OKLCH), never literal colours. `src/routes/__root.tsx` links
+  `favicon.ico` (16, 32, 48 px), then `favicon.svg`, then `apple-touch-icon.png`.
 - **GitHub social preview** is a repository setting. The owner uploads the approved PNG in GitHub
   Settings; changing the file in the repository does not update it.
-- **Apple touch icon:** an opaque 180 × 180 PNG on the application icon container, in the
-  eventual asset scope.
+- **Apple touch icon:** an opaque 180 × 180 PNG (no alpha channel): primary geometry, dark set on
+  a `#11151D` square, glyph height 108 px (60%), optically centred halfway between the bounding-box
+  centre and the ink centroid. No rounded mask is baked in; the platform applies its own.
 - **Deferred:** web app manifest, service workers, `icon-192`, `icon-512`, maskable icons and
   installability.
 
@@ -227,9 +268,12 @@ light and dark browser chrome regardless of the app's theme.
   | Light Sapphire `#345FC0` | 2.04:1       | `#35363A` |
   | Dark Sapphire `#86A9F0`  | 1.79:1       | `#DEE1E6` |
 
-  No single target colour reaches 3:1 on all four, so the ICO needs either an opaque tile (the
-  application icon container) or a contrasting keyline. The choice stays pending until the
-  artwork is evaluated.
+  No single target colour reaches 3:1 on all four, so the ICO needs either an opaque tile or a
+  contrasting keyline. **Approved: the full-size opaque dark tile** (`#11151D`, corner radius 8
+  of 48) with the dark symbol set. A keyline filled the 1 px cut and most of the counter at 16 px.
+  Frames: 16 px from the small-size master; 32 and 48 px from the primary master. At 48 px the
+  primary stem edges fall on half pixels and render as grey columns; **this anti-aliasing is
+  accepted** (2026-12-01).
 
 - **Legibility test:** at 16 and 32 px, on light and dark browser chrome, in at least Chromium,
   Firefox and Safari.
@@ -261,16 +305,33 @@ Every candidate artwork is tested before approval. Results are recorded in §12.
 5. **Favicon:** the §8 legibility test.
 6. **Similarity:** §11.
 
+**Results for the approved artwork (2026-12-01).** Run in the built-in Chromium of the Claude
+desktop app and in Google Chrome:
+
+- 1 to 3 passed: monochrome, greyscale, and 16, 24 and 32 px at 1× and 2×.
+- 4 passed: the §5 pairs (unchanged colours).
+- ICO frames and Apple touch icon: decoded and checked pixel by pixel; the 48 px
+  anti-aliasing is accepted (§8).
+- Adaptive SVG favicon: switches between the light and dark sets under emulated colour schemes.
+- Integrated application, light and dark at 1440 and 375 px: logo colours, sizes and accessible
+  names; no horizontal overflow.
+
+**Not yet verified:** 5 in real browser tabs. The Claude browser extension replaces tab icons in
+the tabs it controls, Safari was only available read-only, Firefox is not installed, and the
+system appearance was not switched. These are unavailable tests, not failures.
+
 ## 11. Accessibility, similarity review and licences
 
 ### Accessibility
 
-- Inline SVG in the app is `aria-hidden="true"` inside a link with an accessible name. The
-  existing header link name is "Popup home".
+- Inline SVG in the app is `aria-hidden="true"`. In the header it sits inside the link named
+  "Popup home"; where it is not inside a link (the sign-in screen), its wrapper has `role="img"`
+  and `aria-label="Popup"`.
 - Standalone SVG files carry `role="img"` and `<title>Popup</title>`.
 - The logo conveys no information by colour. It is static; any future animation must respect
   reduced-motion settings.
-- The header logo link has visible hover and focus states using the Sapphire focus token.
+- The header logo link keeps the application's existing focus indicator until DESIGN.md defines
+  the Sapphire focus token.
 - The logo's own exemption from text contrast (§5) never extends to the controls around it. The
   logo link, its focus indicator and every other interactive control and UI element keep the
   WCAG 2.2 AA requirements in [PRODUCT.md](../../PRODUCT.md): accessible name, visible focus,
@@ -289,6 +350,27 @@ Before approval, the reviewer (named in §12) checks the final symbol and lockup
 Record the date, sources, closest matches and conclusion in §12. This is a design-similarity
 review, not legal clearance; the owner may seek counsel.
 
+**Status (2026-12-01): preliminary and incomplete. Formal trademark clearance has not been
+obtained, and no legal clearance is claimed.** No artwork was uploaded to any search or
+similarity service; only text terms and published classification codes were used.
+
+| Source                         | Search                                                               | Result                          | Finding                                                                                                            |
+| ------------------------------ | -------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| WIPO Global Brand Database     | Vienna 27.05.21 (one letter) AND brand name "P" AND Nice 9, 36 or 42 | 4,559 marks; first 100 screened | None built like R3. Related: UK00003872756, a P with speed dots (classes 35, 36, 42, 45); italic and split P forms |
+| WIPO Global Brand Database     | Brand name "popup", Nice 9, 36 or 42                                 | 120 marks                       | Includes POPUP, VLV Consulting Sàrl (Switzerland), classes 9, 35, 38, 42, 44, registered 2021-11-03                |
+| USPTO Trademark Search         | Wordmark "popup"                                                     | 125 marks                       | Live: POPUP, serial 98611194, class 42 (SaaS); POPUP WIFI, serial 87579890, classes 9, 35, 38, 42                  |
+| EUIPO TMview                   | Name contains "popup"                                                | 856 marks                       | Not reviewed; figurative filter not run                                                                            |
+| Israel Patent Office           | Name "popup"                                                         | 12 marks                        | All closed                                                                                                         |
+| App Store, Finance top 25 (US) | Visual                                                               | 25 icons                        | PayPal and Progressive use italic P's; R3 is upright                                                               |
+
+- **Closest structural reference:** Parler's P, in two pieces with a diagonal gap. It differs in
+  organic curves, an open bowl, no forward step and a tile.
+- **Name:** existing POPUP wordmark registrations were found in software-related classes. Name
+  clearance is a separate question for counsel.
+- **Deferred until before external distribution:** the remaining figurative searches (USPTO
+  design codes, TMview and Israeli Vienna searches, the remaining WIPO results, productivity and
+  Google Play icon grids) and legal review.
+
 ### Font licence record
 
 | Family            | Licence                   | Source                                                                                                                                                | Checked    |
@@ -303,28 +385,74 @@ review, not legal clearance; the owner may seek counsel.
 - **Reserved Font Name:** none is declared. Never name a modified font "Geist".
 - **Outlined logo artwork** is a document created with the font, which the OFL does not restrict.
   This is a reading of the licence text, not legal advice.
-- **Re-verify** the licence from the release actually downloaded at implementation time.
-  Installing the npm package is a dependency change and needs approval.
+- **Wordmark source (verified 2026-12-01):**
+  - Release vercel/geist-font **v1.9.2**, published 2026-11-06, tag commit
+    `ef2597cfc42f4797676df105517ccc0a1cfa6569`.
+  - Asset `geist-font-v1.9.2.zip`, 8,837,264 bytes, SHA-256
+    `15f066d58dcb99fb10014a49913009fdaf41e464cfb8851a44b44e593c95d3d8`, equal to GitHub's
+    published asset digest. No build attestation is published.
+  - File used: `Geist/otf/Geist-SemiBold.otf`, internal version 1.900, SHA-256
+    `e7516c6998318861f48335d94ba1fc485cdd13eae46f1144e58cddef80e0e93e`; its `OFL.txt` has SHA-256
+    `021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17`.
+  - Name-table copyright: "Copyright 2024 The Geist Project Authors".
+  - Loaded from the local file with Core Text and never installed system-wide.
+  - The repository contains only the outlined artwork, not the font files.
+- Installing the npm package, or self-hosting the fonts in the application, is a separate change
+  that needs approval.
 
 ## 12. Approval records (new in 1.1)
 
 Master artwork is approved before any raster or served copy is generated.
 
-| Version | Date | Approver | Master files (path, SHA-256) | Tests (§10) | Similarity review | Notes                   |
-| ------- | ---- | -------- | ---------------------------- | ----------- | ----------------- | ----------------------- |
-| —       | —    | —        | —                            | —           | —                 | No artwork approved yet |
+| Version | Date       | Approver                                                | Master files (path, SHA-256)                                                             | Tests (§10) | Similarity review             | Notes                                                                                      |
+| ------- | ---------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| 1.3     | 2026-12-01 | Owner, after an independent review of the asset package | `docs/branding/logo/` (8 symbols, 4 lockups) and `docs/branding/icons/`; checksums below | §10 results | Preliminary, incomplete (§11) | R3 Dynamic; L1, gap 1.5 `S`, −0.04 em; clear space 1 `S`; 48 px ICO anti-aliasing accepted |
 
-Final geometry (angles, proportions, radii, displacement, `S`, clear space, lockup ratio, minimum
-sizes) is recorded here on approval.
+Final geometry is in §3, the lockup in §4, sizes and clear space in §7.
+
+**Master checksums (SHA-256):**
+
+| Master                              | SHA-256                                                            |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `logo/popup-symbol-light.svg`       | `5c308f028ef2470d5ac83ddc13cc6a6c7e045820386b19ae0ccc491128fbdf96` |
+| `logo/popup-symbol-dark.svg`        | `d62e48a81f42bc4081a81ce791d138d9adb004be7f9158fa831ef9896ea0756a` |
+| `logo/popup-symbol-black.svg`       | `de920800f01a0433bbb035003e6129d0c7d794e3693957bc2a108677981255bc` |
+| `logo/popup-symbol-white.svg`       | `6a346b75025ed608d21040539bd0738f86c84a09b8dab0282a91147e14e88731` |
+| `logo/popup-symbol-small-light.svg` | `1054d1457c59792b6f9f1e93be3301abc40c3f9061ccbdbfcc6fa834c05b9f71` |
+| `logo/popup-symbol-small-dark.svg`  | `6d507ac860ffb9c03ecad204479b96576ea46ca98c878abdab3df0da01c28910` |
+| `logo/popup-symbol-small-black.svg` | `0eed4b5220f05b4301b4221c182005d95d12afb1a4fd2d2690fac6e8a116aef8` |
+| `logo/popup-symbol-small-white.svg` | `bf190fda9ab57621c949fd9cf17c2337b90a2b154f814c10ac66689152f41f51` |
+| `logo/popup-lockup-light.svg`       | `7970bb726c742bc4260f13ccfc3c1a222242f73ab095073ca20f1cfa5081aeac` |
+| `logo/popup-lockup-dark.svg`        | `bfc770556e363a76a509f8ae3e6a5482a95b60d68e781d8505876daf868f79a2` |
+| `logo/popup-lockup-black.svg`       | `a32826e22915820f2da8806eb065bfe8d54ebf69488ab18ab4836050e6ce17bf` |
+| `logo/popup-lockup-white.svg`       | `99a26f19a8cb8f0d4d393cecd7d87a26b4e82dcd469c0d2456c5772b3b105b2b` |
 
 ### Asset register (new in 1.2)
 
 Every served or derived asset is listed against the master it comes from. A row is added when an
 asset is produced from an approved master and updated whenever either side changes.
 
-| Derived or served asset | Canonical master | Master SHA-256 | Derived SHA-256 | Generation method | Tool and version | Date |
-| ----------------------- | ---------------- | -------------- | --------------- | ----------------- | ---------------- | ---- |
-| —                       | —                | —              | —               | —                 | —                | —    |
+| Derived or served asset             | Canonical master                                                   | Master SHA-256           | Derived SHA-256                                                    | Generation method                                                           | Tool and version                                                                             | Date       |
+| ----------------------------------- | ------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------- |
+| `icons/favicon.svg`                 | small-size light + dark                                            | `1054d145…`, `6d507ac8…` | `ce27fe2ac8d711c31645f61c86a60033aa7dcfbe0d0c04ee09a9a21e2532a6be` | Composed from the masters' paths                                            | Python 3.9.6 standard library                                                                | 2026-12-01 |
+| `icons/favicon.ico` (16, 32, 48)    | small-size dark (16), primary dark (32, 48), dark tile             | `6d507ac8…`, `d62e48a8…` | `812753dd5e5c0f58207728bd54f07770f150b2ca433468b23f62602735c7a781` | PNG frames rendered, packed as PNG-in-ICO                                   | Chrome for Testing 151.0.7922.34 (Playwright headless shell); Python standard library packer | 2026-12-01 |
+| `icons/apple-touch-icon.png`        | primary dark                                                       | `d62e48a8…`              | `aaf15ec0f338832af7aef065992417ba8236f8b899c0c1531c717766cb318cb2` | Rendered at 180 × 180, opaque                                               | Chrome for Testing 151.0.7922.34                                                             | 2026-12-01 |
+| `public/favicon.svg`                | `icons/favicon.svg`                                                | `ce27fe2a…`              | `ce27fe2a…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `public/favicon.ico`                | `icons/favicon.ico`                                                | `812753dd…`              | `812753dd…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `public/apple-touch-icon.png`       | `icons/apple-touch-icon.png`                                       | `aaf15ec0…`              | `aaf15ec0…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/favicon.svg`             | `icons/favicon.svg`                                                | `ce27fe2a…`              | `ce27fe2a…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/popup-lockup-light.svg`  | `logo/popup-lockup-light.svg`                                      | `7970bb72…`              | `7970bb72…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/popup-lockup-dark.svg`   | `logo/popup-lockup-dark.svg`                                       | `bfc77055…`              | `bfc77055…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `popup-banner.svg`                  | `logo/popup-lockup-light.svg` + approved copy (§1)                 | `7970bb72…`              | `48c673f49416171088c26942f17ff1834038685e43474bcd04654c609172e4d3` | Lockup placed unchanged; copy outlined from Geist Medium and Regular v1.9.2 | Core Text (Swift 6.4.2); Python standard library                                             | 2026-12-01 |
+| `popup-social-preview.svg`          | `logo/popup-lockup-light.svg` + approved copy (§1)                 | `7970bb72…`              | `0b5936d8799db78ab530b2f95506e5825962dae37c450fa5c1e194dbbb440caf` | As above                                                                    | As above                                                                                     | 2026-12-01 |
+| `popup-social-preview.png`          | `popup-social-preview.svg`                                         | `0b5936d8…`              | `f15c79e3fb365a4f49e84dcc32fb4c24d1882177d7f6cd86f03dcbc1ce13e93e` | Rendered at 1280 × 640, opaque                                              | Chrome for Testing 151.0.7922.34                                                             | 2026-12-01 |
+| `src/components/Brand.tsx` (inline) | `logo/popup-lockup-light.svg`, `logo/popup-symbol-small-light.svg` | —                        | Path data verbatim                                                 | Copied paths; fills from logo tokens                                        | —                                                                                            | 2026-12-01 |
+
+The lockups themselves were outlined from Geist SemiBold v1.9.2 (§11) with macOS 26.7.4 Core Text,
+called through Apple Swift 6.4.2, and composed with the Python 3.9.6 standard library. The banner
+and social preview copy uses Geist Medium (SHA-256 `bd73ca3934c6502c6f865bd9b630ab6f6f59c16478824aefaee3e2da664d6a58`)
+and Geist Regular (`674ccb412bf5f6bc75bb1658189f83daf6a4046d742da64bdd46e671fbd779e0`) from the same
+release; every text block was checked to sit inside its canvas margins.
 
 Covered paths, once produced:
 
@@ -332,7 +460,7 @@ Covered paths, once produced:
 - `docs/site/favicon.svg`;
 - `docs/branding/popup-banner.svg`;
 - `docs/branding/popup-social-preview.svg` and `.png`, plus the upload date of the GitHub social
-  preview;
+  preview (not yet uploaded);
 - the inline SVG in `src/components/Brand.tsx`, recorded by its source master and path data rather
   than a file checksum.
 
@@ -344,13 +472,14 @@ Covered paths, once produced:
 - Raster files (`.ico`, `.png`) are generated only from approved masters, by a recorded tool and
   version. SHA-256 checksums of masters and outputs go in §12.
 - Optimisation must not change appearance. Compare renders before and after.
-- **Tools available today:**
-  - The Chromium bundled with Playwright can render SVG to PNG.
-  - No font-outlining tool (fontTools, opentype.js), SVG rasteriser (sharp, resvg) or ICO packer
-    (Pillow) is installed.
-  - Outlines and `.ico` therefore need either an approved tool installation or outlined vectors
-    supplied by the designer.
-  - **No tools are installed during this phase.**
+- **Approved generation tooling (2026-12-01):**
+  - Outlines: macOS Core Text called from the system Swift toolchain, from the verified font file
+    (§11).
+  - Rasters: Chrome for Testing 151.0.7922.34, the headless shell bundled with Playwright, at
+    device scale factor 1.
+  - ICO: a small Python standard-library packer and PNG decoder.
+  - Nothing was installed. The generation scripts, the font and the review package stay in the
+    owner's private files outside this repository, as approved.
 - Impeccable is read-only guidance. Its engine, launcher, hooks, browser scripts, `shot` and
   `font-fetch` stay outside the approved security scope.
 
@@ -363,31 +492,54 @@ apart. It is run by hand; no generation or verification script is introduced in 
    each master and each derived asset listed in the §12 register.
 2. Every hash must match its register entry. A served SVG copy must be byte-identical to its
    master, unless the register records an optimisation step and its tool.
-3. The inline SVG in `src/components/Brand.tsx` must use the master's path data. Its colours come
-   from semantic tokens or `currentColor` (§5).
+3. **Inline application geometry.** Every path in `src/components/Brand.tsx` must be byte-identical
+   to the canonical masters: the head, primary stem, wordmark and period from
+   `logo/popup-lockup-light.svg`, the small-size stem from `logo/popup-symbol-small-light.svg`, and
+   the lockup viewBox. Run this from the repository root; no output means no drift:
+
+   ```sh
+   for f in docs/branding/logo/popup-lockup-light.svg docs/branding/logo/popup-symbol-small-light.svg; do
+     grep -o ' d="[^"]*"' "$f" | cut -d'"' -f2 | while read -r d; do
+       grep -qF "'$d'" src/components/Brand.tsx || echo "drift: a path in $f"
+     done
+   done
+   vb=$(grep -o 'viewBox="[^"]*"' docs/branding/logo/popup-lockup-light.svg | cut -d'"' -f2)
+   grep -qF "'$vb'" src/components/Brand.tsx || echo "drift: lockup viewBox"
+   ```
+
+   Its colours come from semantic tokens (§5), never literal values.
+
 4. Any mismatch is drift. Either restore the asset from its master, or record a newly approved
    master in §12 first.
 5. Record the date, the result and the person who ran the check as a note in §12.
+
+**Record, 2026-12-01 (integration):** the approved package's ZIP and its 41-entry manifest were
+re-verified. All 21 integrated files match their masters or registered derivatives byte for byte.
+The inline SVG in `Brand.tsx` uses the masters' path data verbatim. Run by Claude Code for the
+owner. Re-run after the banner and social preview were added: 18 of 18 canonical and derived
+files match their recorded checksums; 6 of 6 served copies are identical to their masters; the
+banner and social preview embed the lockup paths verbatim; the step 3 command reports no drift.
 
 ## 14. Acceptance criteria
 
 The final logo is accepted only when:
 
-- [ ] The letter P is recognisable.
-- [ ] The shift is deliberate and coherent, and survives in greyscale (§10.2).
-- [ ] The symbol has an identity independent of the wordmark.
-- [ ] It is recognisable at 16 × 16 px (§10.3).
-- [ ] Light and dark variants are equally polished and meet the §10.4 contrast results.
-- [ ] Monochrome variants preserve the full concept (§10.1).
-- [ ] The favicon is legible on light and dark browser chrome (§8).
-- [ ] The wordmark is optically balanced and outlined.
-- [ ] It follows Platinum & Sapphire with no prohibited effect (§9).
-- [ ] No copy or imagery implies trading, advice or financial promises (§1).
-- [ ] The similarity review is recorded (§11).
-- [ ] All production assets come from approved vector masters with recorded checksums (§12, §13).
-- [ ] The asset register is complete and the consistency verification passes (§12, §13).
-- [ ] Inline application SVG uses semantic tokens or `currentColor` (§5).
-- [ ] The owner has explicitly approved the final design (§12).
+- [x] The letter P is recognisable.
+- [x] The shift is deliberate and coherent, and survives in greyscale (§10.2).
+- [x] The symbol has an identity independent of the wordmark.
+- [x] It is recognisable at 16 × 16 px (§10.3).
+- [x] Light and dark variants are equally polished and meet the §10.4 contrast results.
+- [x] Monochrome variants preserve the full concept (§10.1).
+- [ ] The favicon is legible on light and dark browser chrome (§8). Simulated chrome tones pass;
+      real browser tabs are not yet verified (§10).
+- [x] The wordmark is optically balanced and outlined.
+- [x] It follows Platinum & Sapphire with no prohibited effect (§9).
+- [x] No copy or imagery implies trading, advice or financial promises (§1).
+- [x] The similarity review is recorded (§11). It is preliminary and incomplete.
+- [x] All production assets come from approved vector masters with recorded checksums (§12, §13).
+- [x] The asset register is complete and the consistency verification passes (§12, §13).
+- [x] Inline application SVG uses semantic tokens or `currentColor` (§5).
+- [x] The owner has explicitly approved the final design (§12).
 
 ## 15. Implementation boundaries
 
@@ -400,14 +552,16 @@ The final logo is accepted only when:
 
 ## 16. Open artwork decisions
 
-1. Final geometry: reveal-cut position, tilt angle, displacement, stem width `S`.
-2. Whether a small-size symbol is needed.
-3. ICO fallback treatment: opaque tile or keyline, decided after the artwork is evaluated.
-4. Tile colour and radius for the application icon container (the Apple touch icon, and the ICO
-   if a tile is chosen).
-5. Lockup ratio, gap, alignment and minimum width; wordmark typography metrics.
-6. Redrawn README banner and social preview: layout and copy (§1).
-7. How outlines and the `.ico` are produced: an approved tool or designer-supplied vectors.
+Resolved on 2026-12-01: geometry, the small-size master, the ICO dark tile, the Apple touch
+square, the lockup parameters and minimum sizes, and the generation tooling.
+
+Still open:
+
+1. Formal trademark clearance and the deferred figurative searches (§11), before external
+   distribution.
+2. Real-browser favicon checks in Chrome, Safari and Firefox (§10).
+3. Uploading the new social preview in GitHub settings (owner action).
+4. Review of the README tagline and the product page headline (§1).
 
 ## 17. Principle
 
@@ -415,6 +569,21 @@ The final logo is accepted only when:
 spectacle.**
 
 ## Changelog
+
+**1.3 (2026-12-01), approved:** final R3 Dynamic artwork and its integration.
+
+- Final geometry (§3) and lockup parameters (§4) recorded; clear space and minimum sizes set (§7).
+- Canonical assets added under `docs/branding/logo/` and `docs/branding/icons/`, with served
+  copies in `public/` and `docs/site/` (§8). The ICO uses the dark tile; 48 px anti-aliasing is
+  accepted.
+- Master and derived checksums, the font provenance and the approved generation tooling recorded
+  (§11, §12, §13); consistency verification run.
+- The application logo now draws the outlined artwork with logo-only colour tokens. The DM Sans
+  wordmark, the tinted tile and the uppercase variant are retired.
+- Similarity status recorded as preliminary and incomplete; no legal clearance (§11).
+- README banner and social preview redrawn with the approved lockup and the approved brand copy
+  (§1); the product page's social title follows the same copy.
+- The consistency procedure now checks the inline application geometry with a shell command (§13).
 
 **1.2 (2026-11-29), proposed:** corrections from the independent review.
 

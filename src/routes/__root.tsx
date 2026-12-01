@@ -98,9 +98,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: 'stylesheet',
         href: appCss,
       },
-      // The sized .ico is the legacy fallback; browsers with SVG support take the last link.
-      { rel: 'icon', href: '/favicon.ico', sizes: '64x64' },
+      // Approved R3 icons (docs/branding/BRAND.md §8). The ICO (16, 32, 48 px, dark tile) is the
+      // stable fallback; browsers with SVG support take the adaptive SVG, the last icon link.
+      { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
   }),
   shellComponent: RootShell,

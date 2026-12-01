@@ -224,7 +224,8 @@ These hold for every future phase.
 
 - Name **Popup**; wordmark **`popup.`**, lowercase.
 - Approved direction: Platinum & Sapphire, A3 Shifted Monogram, Geist and Geist Mono. Specified
-  in [docs/branding/BRAND.md](docs/branding/BRAND.md) (v1.1, pending owner review).
+  in [docs/branding/BRAND.md](docs/branding/BRAND.md). The final logo artwork (R3 Dynamic) was
+  approved on 2026-12-01 (BRAND.md v1.3).
 - Voice: precise, plain and factual. Copy names what the product does and does not do.
 - Robinhood (financial clarity) and Raycast (interaction precision) set quality expectations, not
   visual templates.
@@ -235,12 +236,11 @@ These hold for every future phase.
 
 - Real product surfaces in code (above). Synthetic fixtures for rendering: the collector's
   fake-Binance ZCT pairs (`src/test/dailyDiscoveryFixtures.ts`), clearly labelled when shown.
-- Existing brand assets, all to be superseded:
-  - `public/favicon.svg` and `public/favicon.ico` (64 px only);
-  - `docs/site/favicon.svg`;
-  - `docs/branding/popup-banner.svg`;
-  - `docs/branding/popup-social-preview.svg` and `.png`;
-  - the in-app mark in `src/components/Brand.tsx`.
+- Brand assets: the approved logo masters and icons are in `docs/branding/logo/` and
+  `docs/branding/icons/`, with served copies in `public/` and `docs/site/`; the in-app logo is
+  drawn from them in `src/components/Brand.tsx`. The README banner and GitHub social preview
+  (`docs/branding/popup-banner.svg`, `docs/branding/popup-social-preview.svg` and `.png`) use
+  the approved brand copy in BRAND.md §1.
 - Not on hand, and not to be invented: customers, testimonials, performance results, pricing,
   external users, or a calibrated model.
 
