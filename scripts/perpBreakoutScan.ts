@@ -256,14 +256,15 @@ export interface Candle {
   close: bigint;
 }
 
-function parseCandle(row: unknown): Candle | null {
+/** One kline row as a candle of `interval` ms, or null if malformed. */
+export function parseCandle(row: unknown, interval = INTERVAL_MS): Candle | null {
   if (!Array.isArray(row)) return null;
   const [openTime, o, h, l, c, , closeTime] = row as unknown[];
   const open = dec(o);
   const high = dec(h);
   const low = dec(l);
   const close = dec(c);
-  if (!Number.isSafeInteger(openTime) || closeTime !== (openTime as number) + INTERVAL_MS - 1)
+  if (!Number.isSafeInteger(openTime) || closeTime !== (openTime as number) + interval - 1)
     return null;
   if (!open || !high || !low || !close) return null;
   const top = open > close ? open : close;
@@ -279,7 +280,7 @@ function parseCandle(row: unknown): Candle | null {
  */
 export function validCandles(rows: unknown, boundary: number): Candle[] | string {
   if (!Array.isArray(rows) || rows.length === 0) return 'candles missing';
-  const candles = rows.map(parseCandle);
+  const candles = rows.map((row) => parseCandle(row));
   if (candles.includes(null)) return 'candle row invalid';
   const valid = candles as Candle[];
   const last = (valid.at(-1) as Candle).openTime;
@@ -673,7 +674,8 @@ export function evaluateSignal(
   return { ...priced, status: reasons.length === 0 ? 'eligible' : 'rejected', reasons };
 }
 
-function economicsRefusal(reward: bigint, risk: bigint, s: ScanSettings): string | null {
+/** Why net reward and risk after costs fail the minimum reward:risk, or null. */
+export function economicsRefusal(reward: bigint, risk: bigint, s: ScanSettings): string | null {
   if (reward <= 0n || risk <= 0n) return 'uneconomic: no net reward after costs';
   const min = dec(s.minNetRewardRisk) as bigint;
   if (reward * SCALE < min * risk) {
