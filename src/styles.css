@@ -19,6 +19,8 @@
  *
  * Color roles:
  * - --brand-blue: Popup brand actions, navigation, active states, glows (Signal Coral).
+ * - --brand-logo-ink / --brand-logo-accent: the approved logo artwork ONLY (BRAND.md §5:
+ *   wordmark neutral and Sapphire). Not for interface roles until DESIGN.md defines them.
  * - --signal-green / --signal-yellow / --signal-red: semantic financial
  *   indicators ONLY (positive P/L, upward ticks, bullish signals).
  */
@@ -97,6 +99,8 @@
   --brand-blue: oklch(0.62 0.21 32);
   --brand-blue-soft: oklch(0.95 0.035 35);
   --brand-blue-border: oklch(0.81 0.08 35);
+  --brand-logo-ink: oklch(0.296 0.044 260.6);
+  --brand-logo-accent: oklch(0.509 0.16 263.7);
   --accent-violet: oklch(0.53 0.21 285);
   --accent-violet-soft: oklch(0.95 0.028 285);
   --accent-violet-border: oklch(0.82 0.065 285);
@@ -154,6 +158,8 @@
   --brand-blue: oklch(0.75 0.17 38);
   --brand-blue-soft: oklch(0.25 0.045 35);
   --brand-blue-border: oklch(0.45 0.085 35);
+  --brand-logo-ink: oklch(0.929 0.015 260.7);
+  --brand-logo-accent: oklch(0.737 0.111 263.8);
   --accent-violet: oklch(0.72 0.13 285);
   --accent-violet-soft: oklch(0.24 0.035 285);
   --accent-violet-border: oklch(0.42 0.06 285);
@@ -263,35 +269,25 @@ body {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
-.brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.brand-mark {
+/* Approved R3 logo (BRAND.md): outlined artwork only, coloured by the logo tokens. The wrapper is
+   block-level so the header link wraps the artwork exactly and stays vertically centred. */
+.brand-logo {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid color-mix(in oklch, var(--brand-blue) 48%, transparent);
-  border-radius: 10px;
-  background: color-mix(in oklch, var(--brand-blue) 10%, transparent);
-  color: var(--primary);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 0 18px color-mix(in oklch, var(--primary) 16%, transparent);
 }
-.brand-wordmark {
-  font-size: 1.25rem;
-  letter-spacing: -0.045em;
+.brand-lockup,
+.brand-symbol {
+  display: block;
+  flex-shrink: 0;
 }
-.brand-wordmark-uppercase {
-  font:
-    600 13px/1 'JetBrains Mono',
-    monospace;
-  letter-spacing: 0.16em;
+.brand-ink {
+  fill: var(--brand-logo-ink);
+}
+.brand-accent {
+  fill: var(--brand-logo-accent);
+}
+.brand-compact {
+  display: none;
 }
 
 .score-high {
@@ -2063,9 +2059,6 @@ td.discovery-number {
   .terminal-header .page-width {
     padding-inline: 16px;
   }
-  .brand-wordmark {
-    font-size: 1rem;
-  }
   .segment {
     padding: 2px;
   }
@@ -2090,9 +2083,14 @@ td.discovery-number {
     display: none;
   }
 }
+/* Below this width the header cannot hold the lockup at its minimum size (167 px), so it shows
+   the standalone symbol instead (BRAND.md §7). */
 @media (max-width: 580px) {
-  .brand-wordmark {
+  .terminal-header .brand-lockup {
     display: none;
+  }
+  .terminal-header .brand-compact {
+    display: block;
   }
 }
 @media (max-width: 480px) {

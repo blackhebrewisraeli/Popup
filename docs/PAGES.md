@@ -76,22 +76,29 @@ Replace an image only with a new capture made the same way. Never edit the figur
 ## GitHub Social Preview
 
 [`branding/popup-social-preview.png`](branding/popup-social-preview.png) is the 1280 × 640
-repository card. Its editable source is
-[`branding/popup-social-preview.svg`](branding/popup-social-preview.svg): the existing Popup mark,
-coral identity, and Arial/Helvetica text. On 20 November 2026 its second line changed from
-"& paper trading" to "& manual Spot records", and the PNG was re-rendered from the SVG. A card
-uploaded before then still shows the old line until the owner uploads the new PNG.
+repository card, rendered opaque from
+[`branding/popup-social-preview.svg`](branding/popup-social-preview.svg). Both use the approved R3
+lockup and the approved brand copy, with every letter outlined: there is no live text to edit.
+Redrawn on 1 December 2026; until the owner uploads the new PNG, GitHub keeps showing the previous
+card.
 
 To publish it, the owner opens **Settings → General → Social preview → Edit → Upload an image…**
-and uploads `docs/branding/popup-social-preview.png`. To change the copy, edit the SVG and render
-it in a browser at exactly 1280 × 640 to the same PNG path.
+and uploads `docs/branding/popup-social-preview.png`. Changing the copy means outlining new text
+with the approved tooling and re-rendering the PNG at exactly 1280 × 640, then recording both
+checksums ([BRAND.md](branding/BRAND.md) §12, §13).
 
 ## Editing
 
 - `site/index.html`: product copy, semantic structure, links, and metadata.
 - `site/styles.css`: scoped theme tokens and responsive layout.
-- `site/favicon.svg`: the existing Popup mark, copied from `public/favicon.svg`.
-- `branding/popup-banner.svg`: repository README banner, not part of the Pages artifact.
+- `site/favicon.svg`: the approved adaptive favicon, a byte-identical copy of
+  `branding/icons/favicon.svg`.
+- `site/popup-lockup-light.svg` and `site/popup-lockup-dark.svg`: byte-identical copies of the
+  approved outlined lockups in `branding/logo/`, used in the header and footer and chosen by the
+  reader's colour scheme. Never edit the copies; replace them from the masters (see
+  [BRAND.md](branding/BRAND.md) §13).
+- `branding/popup-banner.svg`: repository README banner (approved lockup and copy, outlined), not
+  part of the Pages artifact.
 - `branding/popup-social-preview.svg` and `.png`: GitHub Social Preview source and upload file.
 - `screenshots/*.png`: README product images and one historical capture, documented above.
 

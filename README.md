@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/branding/popup-banner.svg" alt="Popup — daily candidates, model evidence and manual Spot records" width="100%" />
+<img src="docs/branding/popup-banner.svg" alt="Popup — private market research workspace" width="100%" />
 
 # Popup
 

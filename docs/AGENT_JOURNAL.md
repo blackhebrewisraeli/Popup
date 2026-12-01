@@ -21,6 +21,32 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-01 · Final brand integration (R3 Dynamic) · Branch `brand/r3-integration` from
+  `f691378`, not committed, awaiting owner review of the diff.**
+  - **Decision:** the owner approved the final R3 Dynamic identity after an independent review of
+    the asset package: 8 symbol masters, 4 outlined Geist SemiBold lockups, adaptive favicon,
+    dark-tile ICO and opaque Apple touch icon. The concept and geometry are closed.
+  - **Change:**
+    - Canonical masters and icons in `docs/branding/logo/` and `docs/branding/icons/`, with
+      byte-identical served copies in `public/` and `docs/site/`.
+    - `Brand.tsx` draws the outlined lockup (167 × 39 px minimum), or the standalone symbol in the
+      header at 580 px and below.
+    - Logo-only colour tokens in `styles.css`; the DM Sans wordmark, tinted tile and uppercase
+      variant are retired.
+    - Favicon links now include the Apple touch icon.
+    - The product page header and footer use the lockups.
+    - [BRAND.md](branding/BRAND.md) v1.3 records the geometry, lockup, sizes, checksums, font
+      provenance and verification.
+    - README banner and social preview redrawn with the approved lockup and brand copy ("Private
+      market research workspace"); the product page's `og:title` uses the same wording.
+    - BRAND.md §13 now includes a shell check that the inline geometry in `Brand.tsx` matches the
+      masters.
+  - **Not done:** real-tab favicon checks (Chrome, Safari, Firefox) are unavailable. The owner
+    must upload the new social preview in GitHub settings. Formal trademark clearance has not been
+    obtained; existing POPUP wordmark registrations in software classes need counsel before
+    external distribution.
+  - **Next:** owner reviews the final diff, then commit and PR; then DESIGN.md and the design
+    system.
 - **2026-11-29 · Product foundations and brand specification · Docs only, approved by the owner,
   not pushed.**
   - **Decision:** The independent review of the Phase 02 documents is complete, and the owner's

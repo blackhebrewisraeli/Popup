@@ -9,7 +9,7 @@
       content="Popup is an open-source research prototype in private testing: a dated daily shortlist of liquid Binance Spot pairs, explainable daily-candle model scans, and records of trades placed by hand. Popup places no orders."
     />
     <meta name="theme-color" content="#101114" />
-    <meta property="og:title" content="Popup — Understand the signal" />
+    <meta property="og:title" content="Popup — Private market research workspace" />
     <meta
       property="og:description"
       content="Dated daily candidates, explainable model scans, and manual Spot records. Currently in private testing."
@@ -22,8 +22,10 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="shell nav">
       <a class="brand" href="#" aria-label="Popup home"
-        ><img src="favicon.svg" width="34" height="34" alt="" />Popup</a
-      >
+        ><picture
+          ><source srcset="popup-lockup-light.svg" media="(prefers-color-scheme: light)" />
+          <img src="popup-lockup-dark.svg" width="167" height="39" alt="" /></picture
+      ></a>
       <nav aria-label="Main navigation">
         <a href="#workflow">Workflow</a><a href="#engineering">Engineering</a
         ><a href="https://github.com/blackhebrewisraeli/Popup">GitHub ↗</a>
@@ -193,7 +195,12 @@
       </section>
     </main>
     <footer class="shell">
-      <div class="brand"><img src="favicon.svg" width="28" height="28" alt="" />Popup</div>
+      <div class="brand">
+        <picture
+          ><source srcset="popup-lockup-light.svg" media="(prefers-color-scheme: light)" />
+          <img src="popup-lockup-dark.svg" width="167" height="39" alt="Popup"
+        /></picture>
+      </div>
       <p>
         Built by
         <a href="https://github.com/blackhebrewisraeli">Shimon Esterkin</a> ·

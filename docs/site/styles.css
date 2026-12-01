@@ -66,6 +66,10 @@ a:focus-visible {
   text-decoration: none;
   letter-spacing: -1px;
 }
+.brand picture,
+.brand img {
+  display: block;
+}
 nav {
   display: flex;
   gap: 28px;

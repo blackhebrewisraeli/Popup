@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#09090b"/>
-  <path fill="#ff7a5c" fill-rule="evenodd" d="M7 28V13a8 8 0 0 1 8-8h5a7 7 0 0 1 0 14h-8v4a5 5 0 0 1-5 5Zm5-15v1h8a2 2 0 0 0 0-4h-5a3 3 0 0 0-3 3Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><title>Popup</title><style>.s{fill:#202D43}.h{fill:#345FC0}@media (prefers-color-scheme:dark){.s{fill:#E2E8F2}.h{fill:#86A9F0}}</style><path class="s" d="M6 30L15 27V45H6Z"/><path class="h" fill-rule="evenodd" d="M12 3H28.5A10.5 10.5 0 0 1 28.5 24H21V21L12 24ZM21 9H25.5A4.5 4.5 0 0 1 25.5 18H21Z"/></svg>
