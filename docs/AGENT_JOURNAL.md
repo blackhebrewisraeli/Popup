@@ -21,6 +21,18 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-01 · Short entry after a failed retest (research, offline) · Branch
+  `perp-short-retest` from `bb5f2da`, draft PR.**
+  - **Decision:** one frozen Short rule, `short-failed-retest-5m` 1.0.0. It compares entering right
+    after the baseline's 15m downside breakout confirmation with entering after a failed 5m retest
+    of the broken level. Both arms use the same setups, entry_min, fill proxy, costs, frozen exits
+    and 6 h hold. `freeze` records contracts, coverage, split and assumptions before `run`.
+    Spec: [PERP_SHORT_RETEST.md](PERP_SHORT_RETEST.md).
+  - **Evidence:** 22 synthetic tests; the baseline's tests unchanged and passing.
+  - **Blocked:** the saved perp data is one scan snapshot, 98 × 15m candles to 2026-11-28 01:30Z
+    with no 5m candles, and no contract set was supplied. No comparison has been run.
+  - **Next:** the owner supplies the contracts, then ≥ 21 days of 15m and 5m klines are saved and
+    the command is run once.
 - **2026-12-01 · Final brand integration (R3 Dynamic) · Branch `brand/r3-integration` from
   `f691378`, not committed, awaiting owner review of the diff.**
   - **Decision:** the owner approved the final R3 Dynamic identity after an independent review of
