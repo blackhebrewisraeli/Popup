@@ -78,7 +78,7 @@ Don't bypass the gate to ship around a missing migration. A frontend that the da
 
 `expected` (20261023090000) carries the orders a preview showed. A booking that sends it either books those orders, with every price and quantity within 0.5%, or books nothing (PT409). It defaults to null so that a frontend released before that migration kept working. A null `expected` skips the check.
 
-Callers as of `e5c97f5`, all in [`src/hooks/useProposalExecution.ts`](../src/hooks/useProposalExecution.ts):
+Callers as of `e5c97f5`, all in [`src/hooks/useProposalExecution.ts`](https://github.com/blackhebrewisraeli/Popup/blob/e5c97f5922ff5d3346de7031fb39aede3625bb55/src/hooks/useProposalExecution.ts) (removed in [#234](https://github.com/blackhebrewisraeli/Popup/pull/234)):
 
 | Caller                              | `dry_run` | `expected`           |
 | ----------------------------------- | --------- | -------------------- |
