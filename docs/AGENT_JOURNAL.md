@@ -21,8 +21,36 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
-- **2026-12-01 · Short entry after a failed retest (research, offline) · Branch
-  `perp-short-retest`, draft PR #248.**
+- **2026-12-09 · Post-break baseline and repository maintenance · Docs-only PR, branch
+  `docs/post-break-handoff`, from `1f37176`.**
+  - **State:** `main` is `1f37176`. [#247](https://github.com/blackhebrewisraeli/Popup/pull/247)
+    merged as `bb5f2da`: the R3 Dynamic branding is complete in the app, the product page and the
+    repository. [#248](https://github.com/blackhebrewisraeli/Popup/pull/248) merged as `1f37176`:
+    the Short failed-retest hypothesis is not supported. Its frozen rule, data and results stay as
+    recorded; no rerun or variation is planned.
+  - **Maintenance:** 7 merged worktrees and 15 local branches were removed after checking that
+    each PR was merged and each branch tip was the merged PR head. The one exception,
+    `futures-plan-batch-entries`, held a single extra commit with the same patch as #246. GitHub
+    had already deleted the #247 and #248 head branches at merge. Immediately after maintenance,
+    before this documentation branch was created, only `main` remained, locally and on GitHub.
+  - **Data preservation:** before any removal, every worktree file that was not already
+    byte-identical in the main checkout was copied without overwriting and verified by SHA-256:
+    252 files. Two are the raw perp-breakout scans of 2026-11-28, now in
+    `.zerochart-scans/perp-breakout/`. The other 250 are build and test outputs from #234's
+    worktree, kept with the manifest in `.zerochart-reports/worktree-preservation-2026-12-09/`.
+    After maintenance, the 462 research files with recorded hashes still match. None of this is in
+    Git.
+  - **Design:** the owner has approved the Phase 04 design decisions through the Layout &
+    Responsive System.
+  - **Not done:** real-browser favicon checks (Chrome, Safari, Firefox). GitHub still shows the
+    2026-11-13 social preview; the owner must upload `docs/branding/popup-social-preview.png` under
+    Settings → General → Social preview.
+  - **Rules:** Impeccable stays read-only Markdown guidance. Its launcher, engine, scripts and
+    hooks are not run; its local install is untracked.
+  - **Next:** finalize the design system and prepare DESIGN.md and visual specimens, as a
+    separately authorized task.
+- **2026-12-01 · Short entry after a failed retest (research, offline) · Merged in
+  [#248](https://github.com/blackhebrewisraeli/Popup/pull/248) as `1f37176`.**
   - **Decision:** one frozen Short rule, `short-failed-retest-5m` 1.0.0. It compares entering right
     after the baseline's 15m downside breakout confirmation with entering after a failed 5m retest
     of the broken level. Both arms use the same setups, entry_min, fill proxy, costs, frozen exits
@@ -39,8 +67,8 @@ user decides whether to act, and where; the web workspace places no orders.
     mismatches.
   - **Next:** none planned for this rule. Raw data stays out of Git in
     `.zerochart-market-data/perp-short-retest/`.
-- **2026-12-01 · Final brand integration (R3 Dynamic) · Branch `brand/r3-integration` from
-  `f691378`, not committed, awaiting owner review of the diff.**
+- **2026-12-01 · Final brand integration (R3 Dynamic) · Merged in
+  [#247](https://github.com/blackhebrewisraeli/Popup/pull/247) as `bb5f2da`, from `f691378`.**
   - **Decision:** the owner approved the final R3 Dynamic identity after an independent review of
     the asset package: 8 symbol masters, 4 outlined Geist SemiBold lockups, adaptive favicon,
     dark-tile ICO and opaque Apple touch icon. The concept and geometry are closed.
@@ -63,10 +91,9 @@ user decides whether to act, and where; the web workspace places no orders.
     must upload the new social preview in GitHub settings. Formal trademark clearance has not been
     obtained; existing POPUP wordmark registrations in software classes need counsel before
     external distribution.
-  - **Next:** owner reviews the final diff, then commit and PR; then DESIGN.md and the design
-    system.
-- **2026-11-29 · Product foundations and brand specification · Docs only, approved by the owner,
-  not pushed.**
+  - **Next:** DESIGN.md and the design system (Phase 04); see the 2026-12-09 entry.
+- **2026-11-29 · Product foundations and brand specification · Docs only, approved by the owner;
+  merged in [#243](https://github.com/blackhebrewisraeli/Popup/pull/243) as `3e60af1`.**
   - **Decision:** The independent review of the Phase 02 documents is complete, and the owner's
     corrections are applied. [PRODUCT.md](../PRODUCT.md) separates:
     - existing capabilities;
@@ -103,7 +130,7 @@ user decides whether to act, and where; the web workspace places no orders.
   scan identity and copied evidence. The [workflow](MANUAL_SPOT_EXPERIMENTS.md#recording-a-decision-to-stay-out)
   uses a dedicated append-only table with owner-scoped access and preserves a submission ID for retries.
 
-- **2026-11-26 · Canonical daily Long, 24-hour economic comparison: feasibility review, verdict `NOT_WORTH_RUNNING` · Draft docs-only PR, branch `docs/canonical-long-24h-feasibility`, from `712b956`. The proposal stays PROPOSED / NOT FROZEN / NOT RUN; #222's `STOP` and the activityShock24h `INCONCLUSIVE` stand.**
+- **2026-11-26 · Canonical daily Long, 24-hour economic comparison: feasibility review, verdict `NOT_WORTH_RUNNING` · Docs only; merged in [#231](https://github.com/blackhebrewisraeli/Popup/pull/231) as `2fc95a4`, branch `docs/canonical-long-24h-feasibility`, from `712b956`. The proposal stays PROPOSED / NOT FROZEN / NOT RUN; #222's `STOP` and the activityShock24h `INCONCLUSIVE` stand.**
   - **Review:** [feasibility review](CANONICAL_LONG_24H_COMPARISON_FEASIBILITY.md) of an owner-supplied proposal (SHA-256 `c9a4a536…`). It would test the standing daily Long setup on v1's 20 pairs: 24-hour net returns against cash and against a same-date, exposure-matched uniform allocation.
   - **Why stop:** #152 already replayed the same rule on 18 of these pairs over dates covering both periods: 3 Long pair-days of 18,322. #153 proves no Long above 4.25% ATR/close (median 6.4%). The floor of 300 selections per period is practically unreachable, so the expected verdict, `INSUFFICIENT_EVIDENCE`, repeats #152. With equal stakes, the cost formula reduces A − B to 0.997003 × its gross value.
   - **Checked:** source code; v1's universe and 20 hourly files read-only (hashes equal v1's manifest; every hour present over the needed span). No score, Long count, return or price was computed. No corrected copy, frozen specification or implementation.
@@ -636,7 +663,8 @@ The [Decision Journal](DECISION_JOURNAL.md) is an in-app feature; this file is f
 
 ## Recent entries
 
-- **2026-11-26 · Canonical Long 24-hour comparison reviewed: `NOT_WORTH_RUNNING` · Draft PR.**
+- **2026-11-26 · Canonical Long 24-hour comparison reviewed: `NOT_WORTH_RUNNING` · Merged in
+  [#231](https://github.com/blackhebrewisraeli/Popup/pull/231).**
   [Review](CANONICAL_LONG_24H_COMPARISON_FEASIBILITY.md): the published crypto study (#152) and
   model diagnostic (#153) already show the Long setup is too rare on these pairs to meet the
   proposal's own floor. Nothing frozen or run.
