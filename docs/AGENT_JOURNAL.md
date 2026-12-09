@@ -21,8 +21,36 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
-- **2026-12-01 · Short entry after a failed retest (research, offline) · Branch
-  `perp-short-retest`, draft PR #248.**
+- **2026-12-09 · Post-break baseline and repository maintenance · Docs-only PR, branch
+  `docs/post-break-handoff`, from `1f37176`.**
+  - **State:** `main` is `1f37176`. [#247](https://github.com/blackhebrewisraeli/Popup/pull/247)
+    merged as `bb5f2da`: the R3 Dynamic branding is complete in the app, the product page and the
+    repository. [#248](https://github.com/blackhebrewisraeli/Popup/pull/248) merged as `1f37176`:
+    the Short failed-retest hypothesis is not supported. Its frozen rule, data and results stay as
+    recorded; no rerun or variation is planned.
+  - **Maintenance:** 7 merged worktrees and 15 local branches were removed after checking that
+    each PR was merged and each branch tip was the merged PR head. The one exception,
+    `futures-plan-batch-entries`, held a single extra commit with the same patch as #246. GitHub
+    had already deleted the #247 and #248 head branches at merge, so only `main` remains, locally
+    and on GitHub.
+  - **Data preservation:** before any removal, every worktree file that was not already
+    byte-identical in the main checkout was copied without overwriting and verified by SHA-256:
+    252 files. Two are the raw perp-breakout scans of 2026-11-28, now in
+    `.zerochart-scans/perp-breakout/`. The other 250 are build and test outputs from #234's
+    worktree, kept with the manifest in `.zerochart-reports/worktree-preservation-2026-12-09/`.
+    After maintenance, the 462 research files with recorded hashes still match. None of this is in
+    Git.
+  - **Design:** the owner has approved the Phase 04 design decisions through the Layout &
+    Responsive System.
+  - **Not done:** real-browser favicon checks (Chrome, Safari, Firefox). GitHub still shows the
+    2026-11-13 social preview; the owner must upload `docs/branding/popup-social-preview.png` under
+    Settings → General → Social preview.
+  - **Rules:** Impeccable stays read-only Markdown guidance. Its launcher, engine, scripts and
+    hooks are not run; its local install is untracked.
+  - **Next:** finalize the design system and prepare DESIGN.md and visual specimens, as a
+    separately authorized task.
+- **2026-12-01 · Short entry after a failed retest (research, offline) · Merged in
+  [#248](https://github.com/blackhebrewisraeli/Popup/pull/248) as `1f37176`.**
   - **Decision:** one frozen Short rule, `short-failed-retest-5m` 1.0.0. It compares entering right
     after the baseline's 15m downside breakout confirmation with entering after a failed 5m retest
     of the broken level. Both arms use the same setups, entry_min, fill proxy, costs, frozen exits
@@ -39,8 +67,8 @@ user decides whether to act, and where; the web workspace places no orders.
     mismatches.
   - **Next:** none planned for this rule. Raw data stays out of Git in
     `.zerochart-market-data/perp-short-retest/`.
-- **2026-12-01 · Final brand integration (R3 Dynamic) · Branch `brand/r3-integration` from
-  `f691378`, not committed, awaiting owner review of the diff.**
+- **2026-12-01 · Final brand integration (R3 Dynamic) · Merged in
+  [#247](https://github.com/blackhebrewisraeli/Popup/pull/247) as `bb5f2da`, from `f691378`.**
   - **Decision:** the owner approved the final R3 Dynamic identity after an independent review of
     the asset package: 8 symbol masters, 4 outlined Geist SemiBold lockups, adaptive favicon,
     dark-tile ICO and opaque Apple touch icon. The concept and geometry are closed.
@@ -63,8 +91,7 @@ user decides whether to act, and where; the web workspace places no orders.
     must upload the new social preview in GitHub settings. Formal trademark clearance has not been
     obtained; existing POPUP wordmark registrations in software classes need counsel before
     external distribution.
-  - **Next:** owner reviews the final diff, then commit and PR; then DESIGN.md and the design
-    system.
+  - **Next:** DESIGN.md and the design system (Phase 04); see the 2026-12-09 entry.
 - **2026-11-29 · Product foundations and brand specification · Docs only, approved by the owner,
   not pushed.**
   - **Decision:** The independent review of the Phase 02 documents is complete, and the owner's
