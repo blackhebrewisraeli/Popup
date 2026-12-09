@@ -4,7 +4,7 @@
 
 Product record for Popup. It separates what the application does today from what the product
 owner has approved for the future and from what still needs an engineering feasibility
-assessment. Visual design (palette, type scale, components) belongs in a later DESIGN.md; the
+assessment. Visual design (palette, type scale, components) belongs in [DESIGN.md](DESIGN.md); the
 brand and logo specification is [docs/branding/BRAND.md](docs/branding/BRAND.md).
 
 - **Recorded:** 2026-11-29, against `main` at `2d0cf54`.

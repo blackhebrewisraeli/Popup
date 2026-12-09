@@ -21,6 +21,38 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-09 · Design system adopted (Stage 0) · Docs-only PR, branch
+  `docs/design-system-adoption`, from `f63f4be`.**
+  - **Decision:** the Phase 04 and Phase 05 design proposal is complete. An independent reviewer
+    accepted review package revision 0.10.2 (archive r4) for adoption, and the owner authorized
+    Stage 0. The reviewer verified the archive's SHA-256 (`66979143…19ad`) and its token audit
+    independently. Before adoption the checksum matched again and the archive matched the local
+    review package byte for byte.
+  - **Change:** [DESIGN.md](../DESIGN.md) (approved, 0.10.2) is the design source of truth. Its
+    reference files are in [docs/design/](design/README.md): tokens, token reference, component and
+    state matrix, responsive and accessibility matrix, legacy role map and staged implementation
+    plan, with the archive's provenance. `tokens.css` is reference only; no production style imports
+    it. The prototype, screenshots, checks and validation report stay in the archive, outside Git.
+  - **Approved decisions, closed:** Platinum & Sapphire palette; Geist and Geist Mono; Sharp
+    Precision geometry (0/2/4/6 px radii); Research and Journal as the only destinations (header
+    from 768 px, bottom bar on portrait phones, sticky compact header on short landscape); canonical
+    component architecture; financial data, system outcome and destructive action as separate
+    literal colour roles; the staged plan. Financial, data-integrity and authorization policies are
+    applied by the design, never changed by it.
+  - **Timestamp precision (decided at adoption):** local time with an explicit zone stays the
+    owner-facing value. The technical UTC disclosure keeps the exact source precision, microseconds
+    included. JavaScript `Date` may convert for display but is never the only representation of a
+    sub-millisecond value. The original source value is shown as accessible text in technical
+    details. Not implemented.
+  - **Pending acceptance gates:** self-hosted Geist and Geist Mono; rendered contrast in production;
+    Firefox, WebKit and real Safari; 200% text resizing and 400% reflow; forced colours; screen
+    readers and other assistive technology; real phone and tablet touch, rotation and safe areas;
+    theme synchronization across tabs; real-browser favicon checks. The prototype's Chromium results
+    are supporting evidence, not proof that production passes.
+  - **Not done:** the Stage 0 baselines (current screenshots, accessibility and behaviour
+    baselines) are due before the first Stage 1 code change. No application code, production CSS,
+    font, dependency, deployment or data changed.
+  - **Next:** Stage 1, semantic tokens and self-hosted typography, as a separately authorized task.
 - **2026-12-09 · Post-break baseline and repository maintenance · Docs-only PR, branch
   `docs/post-break-handoff`, from `1f37176`.**
   - **State:** `main` is `1f37176`. [#247](https://github.com/blackhebrewisraeli/Popup/pull/247)

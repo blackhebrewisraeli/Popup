@@ -1,0 +1,255 @@
+/*
+ * Popup design tokens — approved reference specification, revision 0.10.2 (DESIGN.md).
+ * Reference only; not production CSS. No application style imports this file; Stage 1 of
+ * implementation-plan.md introduces the production tokens. Every token's semantic role and
+ * consumers are listed in token-reference.md; the review package's token audit (ported to CI in
+ * Stage 1) fails if a token is undocumented. Values are unchanged from review archive r4.
+ *
+ * Theme mechanism. The preference (system | light | dark) is stored separately from the effective
+ * theme. A blocking script in <head> resolves the preference before first paint and sets
+ * :root[data-theme="light" | "dark"]; while the preference is System it follows
+ * matchMedia("(prefers-color-scheme: dark)") changes. Tokens key on the effective theme only, so
+ * the dark values are declared once. Values unchanged from revision 0.9 keep their hex comments.
+ *
+ * Role independence. Positive/negative (financial data), success/error (system outcome) and
+ * destructive (action) are separate tokens with their own literal values. Equal values today are
+ * a deliberate choice, not an alias: changing one role never silently changes another.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ── Typography ─────────────────────────────────────────────────────────── */
+  --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-numeric: tabular-nums lining-nums; /* font-variant-numeric for every figure */
+  --tracking-heading: -0.025em;
+  --tracking-body: 0;
+
+  --type-display-size: 2rem; /* 32 */
+  --type-display-line: 2.5rem; /* 40 */
+  --type-page-size: 1.5rem; /* 24 */
+  --type-page-line: 2rem; /* 32 */
+  --type-section-size: 1.125rem; /* 18 */
+  --type-section-line: 1.625rem; /* 26 */
+  --type-component-size: 1rem; /* 16 */
+  --type-component-line: 1.5rem; /* 24 */
+  --type-body-size: 0.875rem; /* 14 */
+  --type-body-line: 1.25rem; /* 20 */
+  --type-compact-size: 0.8125rem; /* 13 */
+  --type-compact-line: 1.25rem; /* 20 */
+  --type-caption-size: 0.75rem; /* 12 — floor for essential text */
+  --type-caption-line: 1.125rem; /* 18 */
+  --type-input-touch-size: 1rem; /* 16 — mobile/touch form text; prevents iOS focus zoom */
+
+  /* ── Spacing ────────────────────────────────────────────────────────────── */
+  --space-0-5: 0.125rem; /* 2 — optical adjustment only */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* ── Geometry (Sharp Precision) ─────────────────────────────────────────── */
+  --radius-none: 0; /* tables, structural separators */
+  --radius-control: 0.125rem; /* 2 — controls, badges, compact status */
+  --radius-panel: 0.25rem; /* 4 — panels, content surfaces */
+  --radius-overlay: 0.375rem; /* 6 — dialogs, sheets, popovers */
+  --radius-round: 9999px; /* icons, radio indicators, status dots only */
+
+  /* ── Sizing (defaults/minimums, applied as min-height; never clipping) ──── */
+  --size-control-compact: 1.75rem; /* 28 */
+  --size-control: 2.25rem; /* 36 */
+  --size-control-large: 2.75rem; /* 44 */
+  --size-icon-button: 2rem; /* 32 */
+  --size-touch-target: 2.75rem; /* 44 — mobile/coarse-pointer minimum */
+  --size-touch-large: 3rem; /* 48 — mobile large primary action, adaptive row */
+  --size-table-header: 2rem; /* 32 */
+  --size-table-row: 2.5rem; /* 40 */
+  --size-table-header-touch: 2.5rem; /* 40 */
+  --size-table-row-touch: 3rem; /* 48 */
+  --size-header: 4rem; /* 64 — desktop/tablet app bar */
+  --size-header-compact: 3.5rem; /* 56 — mobile app bar */
+  --size-bottom-nav: 4rem; /* 64, plus env(safe-area-inset-bottom) */
+  --size-icon: 1.125rem; /* 18 */
+  --size-icon-touch: 1.25rem; /* 20 */
+  --size-border: 1px;
+  --size-focus-ring: 2px;
+  --size-focus-offset: 2px;
+  --size-selection-indicator: 2px;
+  --size-evidence-panel: 22.5rem; /* 360 — desktop Master–Detail column */
+  --size-sheet-max-block: 85dvh;
+
+  /* R3 artwork (BRAND.md §7). The lockup never renders below its minimum; use the symbol. */
+  --brand-lockup-width: 167.15px; /* glyph 32 px tall; height 38.76 px */
+  --brand-lockup-height: 38.76px;
+  --brand-symbol-size: 32px; /* primary master; small-size master only below 32 px */
+  --brand-clear-space-lockup: 6.86px; /* 1 S = 9 of 219.389 viewBox units at 167.15 px */
+  --brand-clear-space-symbol: 6px; /* 1 S = 9 of 48 units at 32 px */
+
+  /* ── Layout ─────────────────────────────────────────────────────────────── */
+  --layout-research-max: 100rem; /* 1600 */
+  --layout-journal-max: 90rem; /* 1440 */
+  --layout-form-max: 40rem; /* 640 */
+  --layout-auth-max: 25rem; /* 400 */
+  --layout-prose-max: 72ch;
+  --layout-gutter: 1rem; /* 16 mobile; 24 tablet; 32 desktop (media blocks below) */
+  --layout-gap: 0.75rem; /* 12 mobile; 16 tablet; 24 desktop */
+
+  /* ── Elevation: three levels, one depth treatment per level ─────────────── */
+  /* Level 0 canvas: no border, no shadow. Level 1 surface: --border-subtle only, never a shadow.
+     Level 2 overlay: --surface-elevated + --shadow-overlay, never a border. */
+  --shadow-overlay:
+    0 2px 6px oklch(0.2963 0.0441 260.6 / 0.08), 0 12px 32px oklch(0.2963 0.0441 260.6 / 0.14);
+  --scrim: oklch(0.2963 0.0441 260.6 / 0.4);
+  --layer-sticky: 10; /* sticky table headers, evidence dock */
+  --layer-nav: 20; /* bottom navigation */
+  /* Dialogs, sheets and popovers use the browser top layer; they need no z-index. */
+
+  /* ── Motion ─────────────────────────────────────────────────────────────── */
+  --duration-instant: 80ms; /* press */
+  --duration-feedback: 120ms; /* hover, focus, selection */
+  --duration-disclosure: 160ms;
+  --duration-overlay: 200ms; /* dialog/sheet entrance; exits are instant */
+  --duration-flash: 520ms; /* real value change only */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ── Colour: foundation (light) ─────────────────────────────────────────── */
+  --canvas: oklch(0.9698 0.0057 264.5); /* #F3F5F9 */
+  --surface: oklch(1 0 0); /* #FFFFFF */
+  --surface-secondary: oklch(0.9543 0.0074 260.7); /* #EDF0F5 */
+  --surface-elevated: oklch(1 0 0); /* #FFFFFF */
+  --border-subtle: oklch(0.9016 0.0168 259.4); /* #D8DFEA */
+  --border-strong: oklch(0.6257 0.0344 257.3); /* #7B899D */
+
+  --text-primary: oklch(0.2963 0.0441 260.6); /* #202D43 */
+  --text-secondary: oklch(0.4455 0.0374 257.3); /* #475569 */
+  --text-muted: oklch(0.5225 0.0385 255.3); /* #5B6B80 */
+  --text-disabled: oklch(0.7107 0.0351 256.8); /* #94A3B8 */
+
+  /* ── Colour: interactive (Sapphire) ─────────────────────────────────────── */
+  --action-primary: oklch(0.5095 0.1598 263.7); /* #345FC0 */
+  --action-hover: oklch(0.4529 0.1499 264); /* #294FA8 */
+  --action-pressed: oklch(0.4044 0.132 263.8); /* #22438F */
+  --action-foreground: oklch(1 0 0); /* #FFFFFF */
+  --selection-background: oklch(0.9392 0.0216 265.8); /* #E4EBFA */
+  --selection-foreground: var(--action-primary);
+  --link: var(--action-primary);
+  --focus-ring: var(--action-primary);
+
+  /* ── Colour: destructive action (new in 0.10; never Sapphire) ───────────── */
+  --action-destructive: oklch(0.5394 0.1571 20.4); /* #B83E46 */
+  --action-destructive-hover: oklch(0.4798 0.1449 20.5); /* #9F3139 */
+  --action-destructive-pressed: oklch(0.4286 0.1289 20.4); /* #882930 */
+  --action-destructive-foreground: oklch(1 0 0); /* #FFFFFF */
+  --action-destructive-background: oklch(0.9467 0.0209 10.2); /* #FBE8EA — ghost/outline hover */
+
+  /* ── Colour: financial data ─────────────────────────────────────────────── */
+  /* rev 0.10.1: --positive L 0.5114 → 0.4914 for ≥ 4.8:1 on --selection-background */
+  --positive: oklch(0.4914 0.1102 158.4); /* #0D7348 */
+  --positive-background: oklch(0.9515 0.0182 161.1); /* #E5F3EB */
+  --positive-border: oklch(0.8038 0.0435 159.2); /* #A8C8B5 */
+  --negative: oklch(0.5394 0.1571 20.4); /* #B83E46 */
+  --negative-background: oklch(0.9467 0.0209 10.2); /* #FBE8EA */
+  --negative-border: oklch(0.8155 0.0631 19.8); /* #E9B3B2 */
+
+  /* ── Colour: system outcome and status ──────────────────────────────────── */
+  /* --success is its own role; --positive is 0.02 L darker since rev 0.10.1 */
+  --success: oklch(0.5114 0.1102 158.4); /* #18794E */
+  --success-background: oklch(0.9515 0.0182 161.1); /* #E5F3EB */
+  --success-border: oklch(0.8038 0.0435 159.2); /* #A8C8B5 */
+  --error: oklch(0.5394 0.1571 20.4); /* #B83E46 — same value as --negative, own role */
+  --error-background: oklch(0.9467 0.0209 10.2); /* #FBE8EA */
+  --error-border: oklch(0.8155 0.0631 19.8); /* #E9B3B2 */
+  --warning: oklch(0.4973 0.1051 74.7); /* #855800 */
+  --warning-background: oklch(0.9492 0.0302 83.6); /* #F8EDD8 */
+  --warning-border: oklch(0.799 0.0422 74.4); /* #CEBAA0 */
+  --information: var(--text-primary); /* information stays neutral */
+  --information-background: oklch(0.9448 0.0092 258.3); /* #E9EDF3 */
+  --unavailable: var(--text-muted);
+  --unavailable-background: var(--information-background);
+
+  /* ── Colour: analytical series (charts only; never navigation or decoration) */
+  --series-primary: var(--action-primary);
+  --series-benchmark: oklch(0.5225 0.0385 255.3); /* #5B6B80 */
+  --series-secondary: oklch(0.4954 0.1443 297.8); /* #6D4BA8 */
+  --series-tertiary: oklch(0.5334 0.0857 203.3); /* #167B83 */
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --shadow-overlay: 0 2px 6px oklch(0 0 0 / 0.3), 0 16px 40px oklch(0 0 0 / 0.45);
+  --scrim: oklch(0.1635 0.0136 264.1 / 0.64); /* #0B0E14 at 64% */
+
+  --canvas: oklch(0.1954 0.0174 264); /* #11151D */
+  --surface: oklch(0.2385 0.023 262.4); /* #191F2A */
+  --surface-secondary: oklch(0.217 0.0193 262.1); /* #151A23 */
+  --surface-elevated: oklch(0.2833 0.0266 260); /* #222A37 */
+  --border-subtle: oklch(0.3427 0.0291 260.6); /* #303948 */
+  --border-strong: oklch(0.5582 0.0387 257.9); /* #66758B */
+
+  --text-primary: oklch(0.9294 0.015 260.7); /* #E2E8F2 */
+  --text-secondary: oklch(0.8199 0.0255 257.7); /* #BAC5D5 */
+  --text-muted: oklch(0.7118 0.0327 258.9); /* #96A3B7 */
+  --text-disabled: oklch(0.5582 0.0387 257.9); /* #66758B */
+
+  --action-primary: oklch(0.7371 0.1105 263.8); /* #86A9F0 */
+  --action-hover: oklch(0.7829 0.0936 264.1); /* #9AB8F5 */
+  --action-pressed: oklch(0.6829 0.1161 263.1); /* #7398E1 */
+  --action-foreground: oklch(0.1954 0.0174 264); /* #11151D */
+  --selection-background: oklch(0.3283 0.0527 260.5); /* #253550 */
+
+  --action-destructive: oklch(0.7501 0.123 13.5); /* #F18C97 */
+  --action-destructive-hover: oklch(0.7982 0.0979 12.3); /* #F5A3AC */
+  --action-destructive-pressed: oklch(0.7028 0.1325 13.4); /* #E57A87 */
+  --action-destructive-foreground: oklch(0.1954 0.0174 264); /* #11151D */
+  --action-destructive-background: oklch(0.2846 0.0334 0.8); /* #382329 */
+
+  --positive: oklch(0.7492 0.1223 164.8); /* #55C69A */
+  --positive-background: oklch(0.2834 0.0323 175.9); /* #172F29 */
+  --positive-border: oklch(0.4417 0.0627 164.6); /* #2E5E4A */
+  --negative: oklch(0.7501 0.123 13.5); /* #F18C97 */
+  --negative-background: oklch(0.2846 0.0334 0.8); /* #382329 */
+  --negative-border: oklch(0.4441 0.0623 14.1); /* #724549 */
+
+  --success: oklch(0.7492 0.1223 164.8); /* #55C69A */
+  --success-background: oklch(0.2834 0.0323 175.9); /* #172F29 */
+  --success-border: oklch(0.4417 0.0627 164.6); /* #2E5E4A */
+  --error: oklch(0.7501 0.123 13.5); /* #F18C97 */
+  --error-background: oklch(0.2846 0.0334 0.8); /* #382329 */
+  --error-border: oklch(0.4441 0.0623 14.1); /* #724549 */
+  --warning: oklch(0.8193 0.1071 81.5); /* #E7BD70 */
+  --warning-background: oklch(0.3019 0.025 79.6); /* #352D20 */
+  --warning-border: oklch(0.4707 0.0566 81.9); /* #6B5835 */
+  --information-background: oklch(0.2954 0.0263 260); /* #252D3A */
+
+  --series-benchmark: oklch(0.7118 0.0327 258.9); /* #96A3B7 */
+  --series-secondary: oklch(0.7525 0.1107 296.2); /* #B5A0ED */
+  --series-tertiary: oklch(0.7415 0.0943 202.3); /* #58BDC5 */
+}
+
+/* Responsive layout tokens. Breakpoints are constants, not tokens: CSS cannot read custom
+   properties inside media queries. Bands: 480, 768, 1024, 1440; header artwork switch at 581. */
+@media (width >= 768px) {
+  :root {
+    --layout-gutter: 1.5rem;
+    --layout-gap: 1rem;
+  }
+}
+
+@media (width >= 1024px) {
+  :root {
+    --layout-gutter: 2rem;
+    --layout-gap: 1.5rem;
+  }
+}
