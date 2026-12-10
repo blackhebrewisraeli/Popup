@@ -50,7 +50,7 @@ export function parseRecordedTime(value: string | number): ParsedRecordedTime | 
     minuteText,
     secondText,
     fraction,
-    zone,
+    ,
     sign,
     offsetHourText,
     offsetMinuteText,
