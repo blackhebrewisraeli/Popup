@@ -88,7 +88,8 @@ export function parseRecordedTime(value: string | number): ParsedRecordedTime | 
   )
     return null;
 
-  const offset = zone === 'Z' ? 0 : (sign === '+' ? 1 : -1) * (offsetHour * 60 + offsetMinute);
+  // A `Z` zone has no sign and parses both offset parts as 0.
+  const offset = (sign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute);
   const wholeSecondEpoch = localEpoch - offset * 60_000;
   const millisecond = Number((fraction ?? '').padEnd(3, '0').slice(0, 3));
   const date = new Date(wholeSecondEpoch + millisecond);
@@ -147,7 +148,7 @@ export function RecordedTime({
   const parsed = parseRecordedTime(value);
   if (!parsed) return <span>{fallback}</span>;
   const shown = localText(parsed.date, locale, timeZone, seconds);
-  const summaryName = `${label ? `${label}, ` : ''}${shown}, UTC equivalent`;
+  const summaryName = [label, shown, 'UTC equivalent'].filter(Boolean).join(', ');
   const fraction = /\.(\d+)Z$/.exec(parsed.utc)?.[1];
   const dateTime = !fraction || fraction.length <= 3 ? parsed.utc : undefined;
 

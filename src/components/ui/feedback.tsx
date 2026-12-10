@@ -20,7 +20,7 @@ const badgeVariants = cva('control-badge', {
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
-export function Badge({ tone, className, ...props }: BadgeProps) {
+export function Badge({ tone, className, ...props }: Readonly<BadgeProps>) {
   return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
@@ -39,19 +39,14 @@ export function Status({
   tone,
   children,
   className,
-  live = false,
 }: Readonly<{
   tone: StatusTone;
   children: React.ReactNode;
   className?: string;
-  live?: boolean;
 }>) {
   const Icon = statusIcon[tone];
   return (
-    <span
-      className={cn('control-status', `control-status--${tone}`, className)}
-      role={live ? 'status' : undefined}
-    >
+    <span className={cn('control-status', `control-status--${tone}`, className)}>
       <Icon aria-hidden="true" />
       {children}
     </span>

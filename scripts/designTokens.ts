@@ -301,15 +301,11 @@ export function auditDesignTokens(input: DesignTokenInputs): DesignTokenAudit {
         '--radius-3xl': '--radius-overlay',
         '--radius-4xl': '--radius-overlay',
       }[token];
-      const expected = role
-        ? `var(--${role})`
-        : line
-          ? `var(--type-${line}-line)`
-          : size
-            ? `var(--type-${size}-size)`
-            : radiusTarget
-              ? `var(${radiusTarget})`
-              : null;
+      let expected: string | null = null;
+      if (role) expected = `var(--${role})`;
+      else if (line) expected = `var(--type-${line}-line)`;
+      else if (size) expected = `var(--type-${size}-size)`;
+      else if (radiusTarget) expected = `var(${radiusTarget})`;
       const target = /^var\((--[\w-]+)\)$/.exec(expected ?? '')?.[1];
       if (expected !== value || (target && !defined.has(target)))
         fail(`@theme inline ${token}: ${value} is not a same-role alias of a defined token`);

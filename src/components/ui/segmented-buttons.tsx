@@ -23,12 +23,7 @@ export function SegmentedButtons<T extends string>({
   tour?: string;
 }>) {
   return (
-    <div
-      className={cn('control-segments', className)}
-      role="group"
-      aria-label={ariaLabel}
-      data-tour={tour}
-    >
+    <fieldset className={cn('control-segments', className)} aria-label={ariaLabel} data-tour={tour}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -41,6 +36,6 @@ export function SegmentedButtons<T extends string>({
           {option.label}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }
