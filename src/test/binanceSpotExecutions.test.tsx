@@ -408,7 +408,7 @@ describe('Binance Spot execution view with an explicit UTC range', () => {
     await answer(0, page([execution('1', 'ETHUSDT')], { range: DAY, symbols: ['ETHUSDT'] }));
     expect(coverage('Pairs')).toHaveTextContent('ETHUSDT');
     expect(coverage('Requested range')).toHaveTextContent(DAY_TEXT);
-    expect(coverage('Retrieved')).toHaveTextContent('2026-11-10 09:00:01 UTC');
+    expect(coverage('Retrieved')).toHaveTextContent('2026-11-10T09:00:01.000Z');
     expect(coverage('Continuation')).toHaveTextContent('None');
     expect(screen.getByRole('columnheader', { name: 'Local time' })).toBeVisible();
   });

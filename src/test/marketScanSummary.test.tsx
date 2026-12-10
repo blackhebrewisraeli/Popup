@@ -99,8 +99,8 @@ describe('MarketScanSummary', () => {
     );
 
     const panel = screen.getByRole('region', { name: 'Market scan' });
-    expect(within(panel).getByRole('tab', { name: /All evaluated/ })).toHaveAttribute(
-      'aria-selected',
+    expect(within(panel).getByRole('button', { name: /All evaluated/ })).toHaveAttribute(
+      'aria-pressed',
       'true',
     );
     expect(within(panel).queryByRole('region', { name: /^Candidates to review first/ })).toBeNull();
@@ -134,11 +134,11 @@ describe('MarketScanSummary', () => {
       detail: '4 in the Markets universe · 2 not scanned (1 equity, 1 forex)',
     });
     // The scan opens on every ranked asset; zero long setups is a full answer under its tab.
-    expect(within(panel).getByRole('tab', { name: /All ranked/ })).toHaveAttribute(
-      'aria-selected',
+    expect(within(panel).getByRole('button', { name: /All ranked/ })).toHaveAttribute(
+      'aria-pressed',
       'true',
     );
-    fireEvent.click(within(panel).getByRole('tab', { name: /Long setups/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /Long setups/ }));
     expect(
       within(panel).getByText('None — all 2 supported assets were evaluated.'),
     ).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('MarketScanSummary', () => {
       detail: '2 in the Markets universe · 1 failed',
     });
     for (const view of ['Long setups', 'Risk warnings']) {
-      fireEvent.click(within(panel).getByRole('tab', { name: new RegExp(view) }));
+      fireEvent.click(within(panel).getByRole('button', { name: new RegExp(view) }));
       expect(
         within(panel).getByText(
           "None among the 1 evaluated. This class's scan is incomplete, so this is not a full answer.",
@@ -233,7 +233,7 @@ describe('MarketScanSummary', () => {
 
   it('offers a Spot chart link alongside review controls', () => {
     const panel = renderScan([supported('BTC-USD')]);
-    fireEvent.click(within(panel).getByRole('tab', { name: /All ranked/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /All ranked/ }));
     fireEvent.click(within(panel).getByRole('button', { name: /^BTC-USD,/ }));
     const chart = within(screen.getByRole('dialog')).getByRole('link', {
       name: /BTCUSDT intraday chart/,
@@ -244,10 +244,10 @@ describe('MarketScanSummary', () => {
         expect(link).toHaveAccessibleName('Open BTCUSDT intraday chart on TradingView (new tab)');
       }
       for (const button of within(scope).queryAllByRole('button')) {
-        // A row, a candidate or Start review opens existing evidence; the rest are Close, Reset
-        // and Clear.
+        // Grouped scan filters, a row, a candidate or Start review open or narrow existing
+        // evidence; the remaining actions are Close, Reset and Clear.
         expect(button).toHaveAccessibleName(
-          /^(Close|Reset|Clear|BTC-USD, rank 1, score \d+|Open evidence: BTC-USD, rank 1 of 1, score \d+|Start review: #1 BTC-USD$)/,
+          /^(Long setups|Risk warnings|All ranked|Close|Reset|Clear|BTC-USD, rank 1, score \d+|Open evidence: BTC-USD, rank 1 of 1, score \d+|Start review: #1 BTC-USD$)/,
         );
       }
       expect(scope.textContent).not.toMatch(/trade now|buy now|place order|broker/i);
@@ -329,7 +329,7 @@ describe('MarketScanSummary as the TradingView development scan', () => {
     );
     expect(panel).toHaveTextContent('never merged into the browser’s daily model scan');
     expect(within(panel).queryByText('Stale')).not.toBeInTheDocument();
-    fireEvent.click(within(panel).getByRole('tab', { name: /All ranked/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /All ranked/ }));
     const rows = [...panel.querySelectorAll<HTMLElement>('.scan-row')];
     const evaluated = scan.results.filter((result) => result.status === 'EVALUATED');
     expect(rows).toHaveLength(evaluated.length);
@@ -350,7 +350,7 @@ describe('MarketScanSummary as the TradingView development scan', () => {
   it('says there are no qualifying setups as a full answer only when the scan is complete', () => {
     const { panel } = renderDev([equity('AAPL', wave)]);
     for (const view of ['Long setups', 'Risk warnings']) {
-      fireEvent.click(within(panel).getByRole('tab', { name: new RegExp(view) }));
+      fireEvent.click(within(panel).getByRole('button', { name: new RegExp(view) }));
       expect(
         within(panel).getByText('None — all 1 supported assets were evaluated.'),
       ).toBeInTheDocument();
@@ -360,7 +360,7 @@ describe('MarketScanSummary as the TradingView development scan', () => {
   it('explains a risk setup with the readings behind it', () => {
     // Labeled fixture: closes alternating 6% apart, so ATR/close sits far above the 4% band.
     const { panel } = renderDev([equity('AAPL', (i) => (i % 2 === 0 ? 100 : 106))]);
-    fireEvent.click(within(panel).getByRole('tab', { name: /Risk warnings/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /Risk warnings/ }));
     expect(panel).toHaveTextContent(
       'ZC RISK: high volatility (ATR ≥ 4.00% of price), a low score (≤ 28), or both',
     );
@@ -515,7 +515,7 @@ describe('Scan review: views, explanation and comparison', () => {
       name: devSource ? 'TradingView development scan' : 'Market scan',
     });
     const view = (name: string) =>
-      fireEvent.click(within(panel).getByRole('tab', { name: new RegExp(name) }));
+      fireEvent.click(within(panel).getByRole('button', { name: new RegExp(name) }));
     const rows = () => [...panel.querySelectorAll<HTMLElement>('.scan-row')];
     return { scan, panel, view, rows };
   }
@@ -525,7 +525,9 @@ describe('Scan review: views, explanation and comparison', () => {
     const evaluated = scan.results.filter((result) => result.status === 'EVALUATED');
     const risky = evaluated.filter((result) => result.setups?.risk);
     expect(risky.length).toBeGreaterThan(0);
-    expect(within(panel).getByRole('tab', { name: /All ranked/ })).toHaveTextContent('All ranked4');
+    expect(within(panel).getByRole('button', { name: /All ranked/ })).toHaveTextContent(
+      'All ranked4',
+    );
 
     view('Risk warnings');
     expect(rows().map((row) => row.querySelector('.market-scan-ticker')?.textContent)).toEqual(
@@ -703,7 +705,7 @@ describe('Scan review: views, explanation and comparison', () => {
     expect(fact(panel, 'Data as of').detail).toMatch(
       /Stale: latest candle closed \d+h \d\dm ago, past 48h/,
     );
-    fireEvent.click(within(panel).getByRole('tab', { name: /All ranked/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /All ranked/ }));
     fireEvent.click(within(panel).getByRole('button', { name: /^BTC-USD,/ }));
     expect(screen.getByRole('dialog')).toHaveTextContent(
       'This scan is incomplete: the rank is among 1 evaluated, not all 2 supported.',

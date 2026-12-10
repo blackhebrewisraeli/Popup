@@ -13,8 +13,10 @@ import { Check, Minus, X } from 'lucide-react';
 import { SpotChartLink } from '@/components/SpotChartLink';
 import { RecordSpotNoEntry } from '@/components/RecordSpotNoEntry';
 import { ScanChanges, type BaselineChoice } from '@/components/ScanChanges';
-import { Button } from '@/components/ui/button';
-import { Segmented } from '@/components/Segmented';
+import { Button, IconButton } from '@/components/ui/button';
+import { SearchField } from '@/components/ui/search-field';
+import { SegmentedButtons } from '@/components/ui/segmented-buttons';
+import { Select } from '@/components/ui/select';
 import { SpotScenario } from '@/components/SpotScenario';
 import {
   FLAT_MOMENTUM,
@@ -356,9 +358,9 @@ function Comparison({
           Compare {rows.length} of {MAX_COMPARE}{' '}
           <span className="market-scan-rule">{label} only, this scan</span>
         </h4>
-        <button type="button" className="portfolio-cash-btn" onClick={onClear}>
+        <Button type="button" variant="outline" size="compact" onClick={onClear}>
           Clear
-        </button>
+        </Button>
       </div>
       {rows.length < 2 ? (
         <p className="market-scan-empty">
@@ -381,14 +383,14 @@ function Comparison({
                     {source?.symbols[result.ticker] && (
                       <span className="market-scan-rank">{source.symbols[result.ticker]}</span>
                     )}
-                    <button
+                    <IconButton
                       type="button"
-                      className="scan-compare-remove"
+                      variant="outline"
                       aria-label={`Remove ${result.ticker} from comparison`}
                       onClick={() => onRemove(result.ticker)}
                     >
                       <X size={12} aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   </th>
                 ))}
               </tr>
@@ -486,9 +488,9 @@ function Candidate({
           ))}
         </ul>
       </details>
-      <button
+      <Button
         type="button"
-        className="portfolio-cash-btn scan-candidate-open"
+        className="scan-candidate-open"
         aria-label={`Open evidence: ${result.ticker}, rank ${result.rank} of ${evaluated}, score ${result.model.signal_score}, ${setupWords(result)}`}
         aria-describedby={statusId}
         aria-current={selected ? 'true' : undefined}
@@ -497,7 +499,7 @@ function Candidate({
         onClick={(event) => onSelect(result.ticker, event.currentTarget)}
       >
         Open evidence
-      </button>
+      </Button>
     </li>
   );
 }
@@ -622,7 +624,7 @@ function Candidates({
             <div className="scan-start">
               <Button
                 type="button"
-                size="sm"
+                size="compact"
                 aria-controls={wide ? evidenceId : undefined}
                 aria-haspopup={wide ? undefined : 'dialog'}
                 onClick={(event) => onSelect(first.ticker, event.currentTarget)}
@@ -758,13 +760,13 @@ function CohortResults({
       )}
       {compared.length > 0 && (
         <p className="market-scan-rule scan-view-rule">
-          <button
+          <Button
             type="button"
-            className="scan-link-button"
+            variant="link"
             onClick={() => document.getElementById(compareId)?.focus()}
           >
             Comparing {compared.length}: go to comparison
-          </button>
+          </Button>
         </p>
       )}
       {shown.length > 0 && (
@@ -802,9 +804,9 @@ function CohortResults({
           {inView.length > 0 ? (
             <>
               No {viewNoun} match these filters ({inView.length} hidden).{' '}
-              <button type="button" className="scan-link-button" onClick={onClearFilters}>
+              <Button type="button" variant="link" onClick={onClearFilters}>
                 Clear filters
-              </button>
+              </Button>
             </>
           ) : (
             empty
@@ -1364,7 +1366,7 @@ function ExplanationSheet({
       >
         <header className="asset-details-header">
           <EvidenceTitle selection={selection} scan={scan} />
-          <button
+          <IconButton
             ref={closeRef}
             type="button"
             className="asset-details-close"
@@ -1372,7 +1374,7 @@ function ExplanationSheet({
             aria-label="Close"
           >
             <X size={18} />
-          </button>
+          </IconButton>
         </header>
         <Evidence
           selection={selection}
@@ -1534,6 +1536,14 @@ export function ScanReview({
       (sum, cohort) => sum + viewResults(scan.results, cohort.assetClass, which).length,
       0,
     );
+  const filteredCount = cohorts.reduce(
+    (sum, cohort) =>
+      sum +
+      viewResults(scan.results, cohort.assetClass, view).filter((result) =>
+        matchesFilters(result, filters, source?.symbols[result.ticker]),
+      ).length,
+    0,
+  );
   const set = <K extends keyof ScanFilters>(key: K, value: ScanFilters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
 
@@ -1551,7 +1561,7 @@ export function ScanReview({
   return (
     <div className={cn('scan-review', reviewByTicker && 'scan-review-by-ticker')} ref={reviewRef}>
       <div className="scan-toolbar">
-        <Segmented
+        <SegmentedButtons
           value={view}
           ariaLabel="Scan view"
           className="scan-views"
@@ -1573,17 +1583,16 @@ export function ScanReview({
           }))}
         />
         <div className="scan-filters">
-          <input
-            className="portfolio-cash-input scan-search"
-            type="search"
+          <SearchField
+            className="scan-search"
             name="scan-query"
-            aria-label="Search ticker or symbol"
+            label="Search ticker or symbol"
             placeholder="Ticker or symbol"
             value={filters.query}
-            onChange={(event) => set('query', event.target.value)}
+            resultCount={filteredCount}
+            onValueChange={(value) => set('query', value)}
           />
-          <select
-            className="portfolio-cash-input"
+          <Select
             name="scan-regime"
             aria-label="Filter by regime"
             value={filters.regime}
@@ -1595,9 +1604,8 @@ export function ScanReview({
                 {name}
               </option>
             ))}
-          </select>
-          <select
-            className="portfolio-cash-input"
+          </Select>
+          <Select
             name="scan-momentum"
             aria-label="Filter by MACD momentum"
             value={filters.momentum}
@@ -1607,15 +1615,16 @@ export function ScanReview({
             <option value="Bullish">Bullish</option>
             <option value="Flat">Flat</option>
             <option value="Bearish">Bearish</option>
-          </select>
+          </Select>
           {filtersActive(filters) && (
-            <button
+            <Button
               type="button"
-              className="portfolio-cash-btn"
+              variant="outline"
+              size="compact"
               onClick={() => setFilters(NO_FILTERS)}
             >
               Reset
-            </button>
+            </Button>
           )}
         </div>
       </div>

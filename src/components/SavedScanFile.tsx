@@ -35,7 +35,7 @@ export function OpenSavedScanFile({
         ref={buttonRef}
         type="button"
         variant="outline"
-        size="sm"
+        size="compact"
         aria-describedby={noteId}
         onClick={() => input.current?.click()}
       >
@@ -124,7 +124,7 @@ export function SavedScanFileView({
           <strong>Historical file you opened</strong>, not a live scan: <code>{file.name}</code> ·{' '}
           {megabytes(file.size)}
         </p>
-        <Button type="button" variant="outline" size="sm" onClick={onClose}>
+        <Button type="button" variant="outline" size="compact" onClick={onClose}>
           <X aria-hidden="true" /> Close file
         </Button>
       </div>

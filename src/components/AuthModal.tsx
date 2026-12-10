@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button, IconButton } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { setRememberMe, supabase } from '@/lib/supabaseClient';
 import { cn, closeOnBackdrop } from '@/lib/utils';
 
@@ -170,30 +172,32 @@ export function AuthModal({
             <span className="auth-eyebrow">Popup Account</span>
             <h3 className="auth-title">Sign in</h3>
           </div>
-          <button type="button" className="auth-close" onClick={close} aria-label="Close">
+          <IconButton type="button" variant="ghost" onClick={close} aria-label="Close">
             <X size={18} />
-          </button>
+          </IconButton>
         </header>
 
         <div className="oauth-buttons">
-          <button
+          <Button
             type="button"
-            className="oauth-button"
+            variant="outline"
+            className="auth-oauth"
             onClick={() => handleOAuth('google')}
-            disabled={submitting}
+            loading={submitting}
           >
             <GoogleIcon />
             <span>Continue with Google</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="oauth-button"
+            variant="outline"
+            className="auth-oauth"
             onClick={() => handleOAuth('github')}
-            disabled={submitting}
+            loading={submitting}
           >
             <GitHubIcon />
             <span>Continue with GitHub</span>
-          </button>
+          </Button>
         </div>
 
         <div className="auth-divider" aria-hidden="true">
@@ -203,9 +207,8 @@ export function AuthModal({
         <div className="auth-body">
           <label className="auth-field">
             <span className="auth-label">Email</span>
-            <input
+            <Input
               ref={emailRef}
-              className="auth-input"
               name="email"
               type="email"
               autoComplete="email"
@@ -217,8 +220,7 @@ export function AuthModal({
           </label>
           <label className="auth-field">
             <span className="auth-label">Password</span>
-            <input
-              className="auth-input"
+            <Input
               name="password"
               type="password"
               autoComplete="current-password"
@@ -243,9 +245,9 @@ export function AuthModal({
               {error}
             </p>
           )}
-          <button type="submit" className="auth-submit" disabled={submitting}>
+          <Button type="submit" className="auth-submit-layout" loading={submitting}>
             {submitting ? 'Please wait…' : 'Sign in'}
-          </button>
+          </Button>
         </div>
       </motion.form>
     </div>,

@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type SubmitEvent } from 'react';
 import { SpotExperimentOwnerGate } from '@/components/RecordSpotExperiment';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { isDevAuthUser, useAuth } from '@/lib/authStore';
 import {
   MAX_STATEMENT,
@@ -75,9 +77,9 @@ function NoEntryForm({
     <form className="spot-record" onSubmit={(event) => void submit(event)}>
       <div className="spot-field">
         <label htmlFor={id}>Why did you choose to stay out?</label>
-        <textarea
+        <Textarea
           id={id}
-          className="portfolio-cash-input spot-textarea"
+          className="spot-textarea"
           dir="auto"
           value={reason}
           onChange={(event) => {
@@ -109,9 +111,9 @@ function NoEntryForm({
       )}
       {!recorded && (
         <div className="spot-record-actions">
-          <button type="submit" className="portfolio-cash-btn" disabled={outcome === 'saving'}>
+          <Button type="submit" loading={outcome === 'saving'}>
             {outcome === 'saving' ? 'Saving…' : uncertain ? 'Retry save' : 'Save no-entry decision'}
-          </button>
+          </Button>
         </div>
       )}
     </form>

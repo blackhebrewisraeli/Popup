@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from 'react';
 
 import appCss from '../styles.css?url';
+import { Button } from '../components/ui/button';
 import { Toaster } from '../components/ui/sonner';
 import { AuthProvider } from '../lib/authStore';
 import { ThemeProvider } from 'next-themes';
@@ -53,21 +54,17 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
+          <Button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-action-primary px-4 py-2 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
           >
             Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:border-action-primary"
-          >
-            Go home
-          </a>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/">Go home</Link>
+          </Button>
         </div>
       </div>
     </div>

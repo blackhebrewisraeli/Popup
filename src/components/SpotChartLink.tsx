@@ -1,9 +1,11 @@
+import { buttonVariants } from '@/components/ui/button';
+
 export function SpotChartLink({ symbol }: Readonly<{ symbol: string }>) {
   const query = new URLSearchParams({ symbol: `BINANCE:${symbol}`, interval: '15' });
 
   return (
     <a
-      className="portfolio-cash-btn"
+      className={buttonVariants({ variant: 'outline', size: 'compact' })}
       href={`https://www.tradingview.com/chart/?${query}`}
       target="_blank"
       rel="noreferrer"

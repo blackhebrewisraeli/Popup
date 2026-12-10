@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { History } from 'lucide-react';
 import { FillLinking, type FillLinkingView } from '@/components/LinkSpotFill';
+import { RecordedTime } from '@/components/RecordedTime';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import {
   readSpotExecutions,
   type SpotExecution,
@@ -153,7 +157,7 @@ function ExecutionResults({
         <div>
           <dt>Retrieved</dt>
           <dd>
-            <time dateTime={snapshot.retrievedAt}>{utcText(snapshot.retrievedAt)}</time>
+            <RecordedTime value={snapshot.retrievedAt} seconds />
           </dd>
         </div>
         <div>
@@ -225,9 +229,7 @@ function ExecutionResults({
               {snapshot.executions.map((execution: SpotExecution) => (
                 <tr key={`${execution.symbol}:${execution.tradeId}`}>
                   <td>
-                    <time dateTime={new Date(execution.time).toISOString()}>
-                      {new Date(execution.time).toLocaleString()}
-                    </time>
+                    <RecordedTime value={execution.time} provenance="binance" seconds />
                   </td>
                   <th scope="row">{execution.symbol}</th>
                   <td>{execution.side}</td>
@@ -273,9 +275,7 @@ function ExecutionResults({
                   <tr key={`${executionIdentity(variant)}:${index}`}>
                     <th scope="row">{index + 1}</th>
                     <td>
-                      <time dateTime={new Date(variant.time).toISOString()}>
-                        {new Date(variant.time).toLocaleString()}
-                      </time>
+                      <RecordedTime value={variant.time} provenance="binance" seconds />
                     </td>
                     <td>{variant.symbol}</td>
                     <td>{variant.side}</td>
@@ -299,14 +299,15 @@ function ExecutionResults({
         Commissions stay in the asset Binance recorded; Popup does not convert BNB or another fee
         asset into USDT or USD. Execution history alone cannot reconstruct all balances.
       </p>
-      <button
+      <Button
         type="button"
-        className="portfolio-cash-btn"
+        variant="outline"
+        size="compact"
         aria-disabled={busy !== null || !next}
         onClick={next ? () => onNextPage(next) : undefined}
       >
         {busy ?? (next ? 'Load next page' : 'No continuation')}
-      </button>
+      </Button>
     </>
   );
 }
@@ -423,7 +424,7 @@ export function BinanceSpotExecutions({
         <div className="spot-execution-controls">
           <label>
             <span>Pair</span>
-            <select
+            <Select
               name="binance-execution-symbol"
               value={selection.symbol}
               onChange={(event) =>
@@ -433,11 +434,11 @@ export function BinanceSpotExecutions({
               {SPOT_EXECUTION_SYMBOLS.map((value) => (
                 <option key={value}>{value}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             <span>Range</span>
-            <select
+            <Select
               name="binance-execution-range"
               value={selection.range}
               onChange={(event) => changeSelection({ range: event.target.value })}
@@ -448,13 +449,13 @@ export function BinanceSpotExecutions({
                 </option>
               ))}
               <option value={CUSTOM_RANGE}>Custom range (UTC)</option>
-            </select>
+            </Select>
           </label>
           {custom && (
             <>
               <label>
                 <span>Start (UTC)</span>
-                <input
+                <Input
                   type="datetime-local"
                   name="binance-execution-start"
                   value={selection.start}
@@ -464,7 +465,7 @@ export function BinanceSpotExecutions({
               </label>
               <label>
                 <span>End (UTC)</span>
-                <input
+                <Input
                   type="datetime-local"
                   name="binance-execution-end"
                   value={selection.end}
@@ -477,7 +478,7 @@ export function BinanceSpotExecutions({
           {linkFor && (
             <label>
               <span>Account label</span>
-              <input
+              <Input
                 type="text"
                 name="binance-execution-account-label"
                 value={selection.accountLabel}
@@ -489,14 +490,16 @@ export function BinanceSpotExecutions({
               />
             </label>
           )}
-          <button
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
+            size="compact"
+            loading={loading}
             aria-disabled={busy !== null}
             onClick={() => load(null)}
           >
             <History size={13} aria-hidden="true" /> {busy ?? 'Load executions'}
-          </button>
+          </Button>
         </div>
         {linkFor && (
           <p id={labelHintId} className="spot-note">

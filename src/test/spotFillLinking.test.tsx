@@ -399,7 +399,10 @@ describe('Link to experiment in the execution view', () => {
     expect(fact(region, 'Side')).toBe('Buy');
     expect(fact(region, 'Trade ID')).toBe('1');
     expect(fact(region, 'Order ID')).toBe('9000000000000000001');
-    expect(fact(region, 'Trade time')).toBe('2026-10-28 08:00:01.234 UTC');
+    expect(fact(region, 'Trade time')).toContain('2026-10-28T08:00:01.234Z');
+    // Binance reported this time, so its integer milliseconds are labelled as Binance's.
+    expect(fact(region, 'Trade time')).toContain('Binance milliseconds');
+    expect(fact(region, 'Trade time')).not.toContain('Derived by Popup');
     expect(fact(region, 'Quantity')).toBe('0.00100000');
     expect(fact(region, 'Price')).toBe('64000.12000000');
     expect(fact(region, 'Quote quantity')).toBe('64.00012000');

@@ -3,6 +3,9 @@
 // The session lives in this component's memory only; nothing here stores, orders or touches a
 // Popup ledger, and the arithmetic and evidence rules are the pure modules' own.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { RecordedTime } from '@/components/RecordedTime';
+import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import {
   readSpotAccount,
   readSpotExecutions,
@@ -256,10 +259,6 @@ function ResultView({
   );
 }
 
-const ReadTime = ({ at }: Readonly<{ at: string | number }>) => (
-  <time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleString()}</time>
-);
-
 const ACCESS_LOST =
   'Access to the Binance connection ended, so this reconciliation session was cleared.';
 
@@ -392,14 +391,22 @@ function RequestStatus({
   pausedUntil,
 }: Readonly<{ busy: Step | null; pausedUntil: number | null }>) {
   return (
-    <p className="spot-status" aria-live="polite">
+    <div className="spot-status" aria-live="polite">
       {busy && BUSY_TEXT[busy]}
       {pausedUntil !== null && (
         <>
-          Binance rate limit: requests here are paused until <ReadTime at={pausedUntil} />.
+          Binance rate limit: requests here are paused until{' '}
+          <RecordedTime
+            value={pausedUntil}
+            provenance={{
+              derived: `This browser's clock when Binance refused, plus its Retry-After wait (${DEFAULT_BACKOFF_SECONDS} s when Binance gave none)`,
+            }}
+            seconds
+          />
+          .
         </>
       )}
-    </p>
+    </div>
   );
 }
 
@@ -416,18 +423,28 @@ function SessionSummary({ session }: Readonly<{ session: Session }>) {
       </div>
       <div>
         <dt>Opening read</dt>
-        <dd>{opening ? <ReadTime at={opening.read.readAt} /> : 'Not captured'}</dd>
+        <dd>{opening ? <RecordedTime value={opening.read.readAt} seconds /> : 'Not captured'}</dd>
       </div>
       <div>
         <dt>Closing read</dt>
-        <dd>{closing ? <ReadTime at={closing.read.readAt} /> : 'Not captured'}</dd>
+        <dd>{closing ? <RecordedTime value={closing.read.readAt} seconds /> : 'Not captured'}</dd>
       </div>
       <div>
         <dt>Guarded execution window</dt>
         <dd>
           {guarded ? (
             <>
-              <ReadTime at={guarded.startTime} /> – <ReadTime at={guarded.endTime} />
+              <RecordedTime
+                value={guarded.startTime}
+                provenance={{ derived: `Opening read minus the ${GUARD_SECONDS} s guard` }}
+                seconds
+              />{' '}
+              –{' '}
+              <RecordedTime
+                value={guarded.endTime}
+                provenance={{ derived: `Closing read plus the ${GUARD_SECONDS} s guard` }}
+                seconds
+              />
             </>
           ) : (
             'Set by both reads'
@@ -541,7 +558,7 @@ export function BinanceSpotReconciliation({
         <div className="spot-execution-controls">
           <label>
             <span>Asset</span>
-            <select
+            <Select
               name="binance-reconcile-asset"
               value={subject}
               disabled={opening !== null || busy !== null}
@@ -552,44 +569,48 @@ export function BinanceSpotReconciliation({
                   {asset}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {/* aria-disabled, not disabled: a disabled button drops keyboard focus mid-read. */}
-          <button
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
+            size="compact"
             aria-disabled={!enabled.opening}
             onClick={when(enabled.opening, () => capture('opening'))}
           >
             Capture opening balance
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
+            size="compact"
             aria-disabled={!enabled.closing}
             onClick={when(enabled.closing, () => capture('closing'))}
           >
             Capture closing balance
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
+            size="compact"
             aria-disabled={!enabled.fresh}
             onClick={when(enabled.fresh, () => retrieve('fresh'))}
           >
             {evidence ? 'Retrieve again from the start' : 'Retrieve executions'}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
+            size="compact"
             aria-disabled={!enabled.next}
             onClick={when(enabled.next, () => retrieve('next'))}
           >
             Load next page
-          </button>
-          <button type="button" className="portfolio-cash-btn" onClick={() => reset(subject)}>
+          </Button>
+          <Button type="button" variant="ghost" size="compact" onClick={() => reset(subject)}>
             Reset
-          </button>
+          </Button>
         </div>
       </div>
 

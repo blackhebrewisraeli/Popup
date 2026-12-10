@@ -1,5 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { RecordedTime } from '@/components/RecordedTime';
+import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { isDevAuthUser } from '@/lib/authStore';
 import type { SpotExecution } from '@/lib/binanceSpotAccount';
 import {
@@ -193,10 +196,9 @@ function LinkPanel({
       )}
       <div className="spot-field">
         <label htmlFor={`${id}-experiment`}>Experiment</label>
-        <select
+        <Select
           id={`${id}-experiment`}
           name="link-experiment"
-          className="portfolio-cash-input"
           value={experimentId}
           aria-describedby={`${id}-experiment-note`}
           disabled={saving || done}
@@ -211,7 +213,7 @@ function LinkPanel({
               {experimentName(experiment)}
             </option>
           ))}
-        </select>
+        </Select>
         <span id={`${id}-experiment-note`} className="market-scan-fit">
           Only your experiments for {execution.symbol} under the label {accountLabel}: the database
           accepts a fill only into an experiment with the same pair and account label.
@@ -229,9 +231,7 @@ function LinkPanel({
         <Fact name="Order ID" value={<code>{execution.orderId}</code>} />
         <Fact
           name="Trade time"
-          value={
-            <time dateTime={new Date(execution.time).toISOString()}>{utcText(execution.time)}</time>
-          }
+          value={<RecordedTime value={execution.time} provenance="binance" seconds />}
         />
         <Fact name="Quantity" value={<code>{execution.quantity}</code>} />
         <Fact name="Price" value={<code>{execution.price}</code>} />
@@ -277,23 +277,23 @@ function LinkPanel({
         )}
       </ul>
       <div className="spot-record-actions">
-        <button
+        <Button
           type="button"
-          className="portfolio-cash-btn"
+          loading={saving}
           // aria-disabled, not disabled: a disabled button drops keyboard focus mid-save.
           aria-disabled={locked || undefined}
           onClick={locked ? undefined : confirm}
         >
           {confirmText}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="portfolio-cash-btn"
+          variant="outline"
           aria-disabled={saving || undefined}
           onClick={saving ? undefined : onClose}
         >
           {done ? 'Done' : 'Cancel'}
-        </button>
+        </Button>
       </div>
       <OutcomeText outcome={outcome} row={sent} experiments={experiments} />
     </section>
@@ -399,15 +399,16 @@ export function FillLinking({
       content = `No ${execution.symbol} experiment under ${accountLabel}`;
     } else {
       content = (
-        <button
+        <Button
           type="button"
-          className="spot-link-btn"
+          variant="outline"
+          size="compact"
           aria-label={`Link ${execution.side} ${execution.symbol} trade ${execution.tradeId} to an experiment`}
           aria-expanded={open !== null && sameExecution(open, execution)}
           onClick={() => setOpen(execution)}
         >
           Link to experiment
-        </button>
+        </Button>
       );
     }
     return (

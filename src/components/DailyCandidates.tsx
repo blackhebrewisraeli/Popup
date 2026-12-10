@@ -551,7 +551,7 @@ export function DailyCandidates() {
     return (
       <div role="alert" className="error-banner">
         <span>Couldn&rsquo;t check access to daily candidates ({owner.error.message}).</span>
-        <Button variant="outline" size="sm" onClick={() => void owner.refetch()}>
+        <Button variant="outline" size="compact" onClick={() => void owner.refetch()}>
           Check again
         </Button>
       </div>
@@ -579,7 +579,7 @@ export function DailyCandidates() {
         <span>
           Couldn&rsquo;t read daily batches ({feed.error.message}). Nothing is shown in their place.
         </span>
-        <Button variant="outline" size="sm" onClick={() => void feed.refetch()}>
+        <Button variant="outline" size="compact" onClick={() => void feed.refetch()}>
           Retry
         </Button>
       </div>

@@ -73,6 +73,66 @@ tap, keeps focus, and takes 44px under the touch rule. Its tests show a microsec
 with all six fractional digits, a millisecond value with three, a whole-second value with none, and
 the original source value as text in each case.
 
+**Implemented 2026-12-10 on `design/stage-2-canonical-controls`:**
+
+- `Button`/`IconButton`, fields (`Input`, `Select`, `Textarea`, `SearchField`), `Badge`, `Status`,
+  `Alert`, true tabs, grouped pressed buttons, and `RecordedTime` now form the canonical control
+  layer. Ordinary consumers use it, including root error actions, auth, Research controls, Journal
+  reads and forms, theme/sign-out actions, alerts, and timestamp disclosures. The old sliding
+  `Segmented` implementation and its runtime custom property were removed.
+- `RecordedTime` keeps the source fraction unchanged while converting the whole second to UTC,
+  handles `Z` and positive/negative offsets across date boundaries, preserves second, millisecond
+  and microsecond precision, and exposes the original selectable source. Its native disclosure is
+  never nested in phrasing content.
+- Provenance is explicit, never inferred from the value's type. A numeric time must name its origin:
+  `binance` labels the integer as "Binance milliseconds" (execution history, linked fills), and a
+  Popup-derived time shows "Derived by Popup" with its derivation (the reconciliation window bounds,
+  "opening read minus the 60 s guard" and "closing read plus the 60 s guard", and the rate-limit
+  resume time from this browser's clock plus Retry-After). A number without provenance does not
+  type-check. A visible label appears only where the surrounding text does not already name the
+  time, so "Last successful read", "Opening read" and the "Received" column no longer repeat it.
+- `Button` renders a native button or, with `asChild`, slots onto exactly one child through Radix
+  Slot. `loading` and `disabled` are typed for the native button only; a slotted child (the root
+  error page's router `Link`) owns those semantics. A loading button keeps its label and focus,
+  exposes busy/disabled state, and cancels activation, so a loading submit button submits nothing by
+  click or Enter. Regression tests render `asChild` and drive the root error page's Try again and
+  Go home actions.
+- Visible change: a collapsed no-entry record now shows only its pair. Its recorded time moved into
+  the expanded record as a `RecordedTime` disclosure, because a disclosure inside a `<summary>` is
+  nested interactive content. Expanding the record shows the time with its exact UTC source.
+- The production checks used only labeled synthetic fixtures with non-local page requests aborted.
+  Chromium captured 52 representative scenes and 96 width/theme sweeps at 320–2560px with zero
+  overflow, clipping, undersized canonical controls, rendered text/non-text contrast failures, or
+  harness accessibility findings. Reflow equivalents for 100%, 200%, and 400%, mouse/coarse
+  pointer contexts, and reduced motion also passed. Keyboard runs retained visible focus and the
+  tab/group semantics have direct tests.
+- Evidence limits. The 100%, 200% and 400% results are effective-viewport reflow equivalents in
+  headless Chromium at a 1440px reference, not browser zoom, text-only resizing, another engine or
+  a real device. The archived "before" captures and baseline report come from the frozen
+  pre-Stage-1 interface (DM Sans, Coral), so before/after images compare Stages 1 and 2 together
+  and do not isolate Stage 2's visual change. The archive (SHA-256 `d3122e5f…878a3`) predates the
+  `asChild`, provenance and label fixes above; those were verified by component tests, not by
+  regenerating the package.
+- Financial presentation. Display strings differ between the baseline and Stage 2, so they are not
+  byte-identical. Comparing all 1,698 recorded financial strings in the 52 archived scenes (2,474
+  numeric tokens): 966 identical; 600 differ only in letter case (the old CSS uppercased "Open
+  chart"); 56 only in timestamp format; 76 only in labels (72 "Received" labels, removed by the fix
+  above, and 4 added "Balances unavailable." alert titles). No numeric value, sign, unit, decimal
+  precision, row count or row order changed. All 128 reformatted timestamps show the same instant;
+  the balance read and alert received times now show minutes rather than seconds in the summary,
+  with the exact source in the disclosure. The read-only marker is unchanged in all 52 scenes. No
+  financial calculation, data policy, authorization or execution module changed, and the write-path
+  tests still assert a single insert per confirmed save.
+- Verification: 1,473 application tests (91 files) and 1,084 script tests (47 files) pass (2,557
+  total), along with typecheck, full lint, formatting, design-token audit, and production build in
+  a clean checkout. The script tests that open loopback/IPC sockets ran outside the managed sandbox
+  after the sandbox correctly refused those sockets.
+
+Strict deferrals remain: native checkboxes and the hidden native file input are not competing text
+fields; selectable scan/evidence row buttons keep their specialized behavior for Stage 5; auth
+focus containment/return and overlay architecture remain Stage 3; the full shell layout remains
+Stage 4; remaining Research and Journal timestamp/layout redesign work remains Stages 5 and 6.
+
 ## Stage 3 — Shared overlays and state patterns
 
 - Unify Dialog, Sheet, Popover, and Tooltip behavior using existing dependencies.
@@ -172,9 +232,9 @@ the adoption PR implements nothing.
 
 ## Pending acceptance gates
 
-None has been performed. The review prototype's Chromium results are supporting evidence, not proof
-that the production redesign passes. A gate closes only on the production implementation, with
-browser, device and version recorded; an unavailable check is reported, never implied.
+The Stage 1 and Stage 2 Chromium checks below are production-implementation evidence, not proof for
+other engines or real devices. A gate closes only on the production implementation, with browser,
+device and version recorded; an unavailable check is reported, never implied.
 
 | Gate                                                 | Closed in                           | Notes                                                                                              |
 | ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |

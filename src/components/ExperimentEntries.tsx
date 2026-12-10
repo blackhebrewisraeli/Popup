@@ -1,4 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import {
   afterClose,
   checkCloseDraft,
@@ -229,9 +233,9 @@ function Actions({
     return (
       <>
         {onAddAnother && (
-          <button type="button" className="portfolio-cash-btn" onClick={onAddAnother}>
+          <Button type="button" variant="secondary" onClick={onAddAnother}>
             Add another {noun}
-          </button>
+          </Button>
         )}
         <SaveOutcome state={state} noun={noun} refreshState={refreshState} />
       </>
@@ -242,12 +246,22 @@ function Actions({
   return (
     <>
       <div className="spot-record-actions">
-        <button type="button" className="portfolio-cash-btn" disabled={locked} onClick={onConfirm}>
+        <Button
+          type="button"
+          loading={state === 'saving'}
+          aria-disabled={locked}
+          onClick={locked ? undefined : onConfirm}
+        >
           {state === 'saving' ? 'Saving…' : `Confirm and save ${noun}`}
-        </button>
-        <button type="button" className="portfolio-cash-btn" disabled={editLocked} onClick={onEdit}>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          aria-disabled={editLocked}
+          onClick={editLocked ? undefined : onEdit}
+        >
           Edit
-        </button>
+        </Button>
       </div>
       <SaveOutcome state={state} noun={noun} refreshState={refreshState} />
     </>
@@ -407,9 +421,8 @@ function RuleComposer({
     <form className="spot-inputs" noValidate onSubmit={submit}>
       <label className="spot-field" htmlFor={`${id}-rule`}>
         <span>Rule</span>
-        <select
+        <Select
           id={`${id}-rule`}
-          className="portfolio-cash-input"
           value={draft.rule}
           onChange={(event) => {
             setDraft((value) => ({ ...value, rule: event.target.value as RuleName }));
@@ -421,14 +434,13 @@ function RuleComposer({
               {RULE_NAME[rule]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {draft.rule === 'other' && versions.other.length > 0 && (
         <label className="spot-field" htmlFor={`${id}-line`}>
           <span>Rule line</span>
-          <select
+          <Select
             id={`${id}-line`}
-            className="portfolio-cash-input"
             value={otherLine}
             onChange={(event) => setOtherLine(event.target.value)}
           >
@@ -438,14 +450,13 @@ function RuleComposer({
                 {entry.statement}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       <label className="spot-field" htmlFor={`${id}-status`}>
         <span>Status</span>
-        <select
+        <Select
           id={`${id}-status`}
-          className="portfolio-cash-input"
           value={draft.status}
           onChange={(event) =>
             setDraft((value) => ({ ...value, status: event.target.value as RuleDraft['status'] }))
@@ -454,14 +465,14 @@ function RuleComposer({
           <option value="proposed">Proposed</option>
           <option value="approved">Approved</option>
           <option value="withdrawn">Withdrawn</option>
-        </select>
+        </Select>
       </label>
       <label className="spot-field" htmlFor={`${id}-statement`}>
         <span>Rule statement</span>
-        <textarea
+        <Textarea
           id={`${id}-statement`}
           aria-label="Rule statement"
-          className="portfolio-cash-input spot-textarea"
+          className="spot-textarea"
           rows={3}
           value={draft.statement}
           aria-invalid={errors.statement ? true : undefined}
@@ -471,10 +482,9 @@ function RuleComposer({
       </label>
       <label className="spot-field" htmlFor={`${id}-time`}>
         <span>Rule stated time (UTC, optional)</span>
-        <input
+        <Input
           id={`${id}-time`}
           aria-label="Rule stated time (UTC, optional)"
-          className="portfolio-cash-input"
           type="datetime-local"
           value={draft.statedAt}
           aria-invalid={errors.statedAt ? true : undefined}
@@ -487,9 +497,7 @@ function RuleComposer({
           {errors.form}
         </p>
       )}
-      <button type="submit" className="portfolio-cash-btn">
-        Review rule
-      </button>
+      <Button type="submit">Review rule</Button>
     </form>
   );
 }
@@ -577,9 +585,8 @@ function ObservationComposer({
     <form className="spot-inputs" noValidate onSubmit={submit}>
       <label className="spot-field" htmlFor={`${id}-place`}>
         <span>Observed in</span>
-        <select
+        <Select
           id={`${id}-place`}
-          className="portfolio-cash-input"
           value={draft.observedIn}
           onChange={(event) =>
             setDraft((value) => ({
@@ -590,14 +597,14 @@ function ObservationComposer({
         >
           <option value="binance_interface">Binance interface</option>
           <option value="elsewhere">Elsewhere</option>
-        </select>
+        </Select>
       </label>
       <label className="spot-field" htmlFor={`${id}-statement`}>
         <span>Observation</span>
-        <textarea
+        <Textarea
           id={`${id}-statement`}
           aria-label="Observation"
-          className="portfolio-cash-input spot-textarea"
+          className="spot-textarea"
           rows={3}
           value={draft.statement}
           aria-invalid={errors.statement ? true : undefined}
@@ -607,10 +614,9 @@ function ObservationComposer({
       </label>
       <label className="spot-field" htmlFor={`${id}-time`}>
         <span>Observed at (UTC)</span>
-        <input
+        <Input
           id={`${id}-time`}
           aria-label="Observed at (UTC)"
-          className="portfolio-cash-input"
           type="datetime-local"
           value={draft.statedAt}
           aria-invalid={errors.statedAt ? true : undefined}
@@ -618,9 +624,7 @@ function ObservationComposer({
         />
         {errors.statedAt && <span className="spot-field-error">{errors.statedAt}</span>}
       </label>
-      <button type="submit" className="portfolio-cash-btn">
-        Review observation
-      </button>
+      <Button type="submit">Review observation</Button>
     </form>
   );
 }
@@ -730,10 +734,10 @@ export function CloseComposer({
         <form className="spot-inputs" noValidate onSubmit={submit}>
           <label className="spot-field" htmlFor={`${id}-reason`}>
             <span>Reason for closing</span>
-            <textarea
+            <Textarea
               id={`${id}-reason`}
               aria-label="Reason for closing"
-              className="portfolio-cash-input spot-textarea"
+              className="spot-textarea"
               rows={3}
               value={draft.statement}
               aria-invalid={errors.statement ? true : undefined}
@@ -745,10 +749,9 @@ export function CloseComposer({
           </label>
           <label className="spot-field" htmlFor={`${id}-time`}>
             <span>Close stated time (UTC, optional)</span>
-            <input
+            <Input
               id={`${id}-time`}
               aria-label="Close stated time (UTC, optional)"
-              className="portfolio-cash-input"
               type="datetime-local"
               value={draft.statedAt}
               aria-invalid={errors.statedAt ? true : undefined}
@@ -761,9 +764,7 @@ export function CloseComposer({
           <p className="market-scan-fit">
             Closing places no order and does not show that the Binance position is closed.
           </p>
-          <button type="submit" className="portfolio-cash-btn">
-            Review close
-          </button>
+          <Button type="submit">Review close</Button>
         </form>
       )}
     </details>
