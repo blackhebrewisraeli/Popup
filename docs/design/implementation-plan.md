@@ -143,6 +143,105 @@ Stage 4; remaining Research and Journal timestamp/layout redesign work remains S
 Gate: focus trap/return, Escape, outside-interaction policy, scroll lock, screen-reader labeling,
 and async status announcements pass.
 
+**Implemented 2026-12-10 on `design/stage-3-overlays-states` (local, awaiting owner review):**
+
+- One modal primitive, `ModalDialog` (`src/components/ui/modal-dialog.tsx`), on the native
+  `<dialog>` opened with `showModal()`; no dependency added. Each use must name the dialog
+  (`label` or `labelledBy`, enforced by its type) and state `dismissOnOutside`. It focuses the
+  requested control (otherwise the first tabbable one), wraps Tab, and handles Escape. The browser's
+  own close request is turned into the same dismissal. Focus returns to the opener if it is still
+  connected and focusable. The scroll lock is reference-counted, and only the innermost of nested
+  dialogs responds. A scrim press dismisses only if the press both starts and ends on the scrim,
+  and never while anything inside is `aria-busy`. Dismissal only closes; it never submits, confirms
+  or records. Visuals follow §2.6/§5: 6px overlay radius, elevated surface, overlay shadow, no
+  border, scrim, no z-index, 200 ms entrance, instant exit, no animation under reduced motion.
+- AuthModal and the narrow-screen evidence sheet use it. framer-motion, `closeOnBackdrop`, the
+  bespoke overlay CSS and the sheet's own Tab handling are gone. The sign-in dialog is named by its
+  "Sign in" heading (was "Popup account"). A failed sign-in is an alert both fields reference.
+  Authentication calls, session handling and owner checks are unchanged. The sheet keeps its
+  selection, search, tab, scroll position, return-to-row focus and its content, and gains a
+  description (its place in the scan).
+- Popover and Tooltip: no consumer exists, so nothing was built. Four hover-only `title` values that
+  hold information found nowhere else are deferred to the stages that own their surfaces: exact
+  quote volume (5), "Applied weight" (5), why Compare is disabled (5), and the full file SHA-256
+  (5 and 6).
+- States: `Alert` gains `id` and `announce` (`role=note` for a standing notice). `LoadingState`
+  (a polite `<output>`, never busy itself) and `TableSkeleton` (static, `aria-hidden` rows at table
+  row height) are new. They replace the error banners, Daily notices, `spot-failed` and
+  reload-failed paragraphs, busy outputs and the pulse skeleton, with every message's words
+  unchanged. Verification failures stay assertive alerts and are never shown as empty states.
+  Stale and partial notices stay `role=note`. The balances readout is no longer a live region: on
+  main it was re-announced on every automatic minute read. Its failures are still alerts.
+- Two defects found only in the browser were fixed, each with a test that fails without the fix:
+  (1) in development React runs the effect twice, and the first close event arrived after the
+  dialog had reopened, closing it again at once; (2) the base `dialog` reset for non-modal panels
+  removed the browser's modal centering, which `.overlay` now restores.
+- Evidence (synthetic fixtures; non-local requests intercepted or aborted; Chromium 151.0.7922.34,
+  Playwright 1.66.0-alpha, headless; Node 26.12.1, not CI's 22, which is not installed). Baseline:
+  merged Stage 2 `main` `c855054`, captured before any Stage 3 change.
+  - Sign-in dialog in both themes:
+    - Before: Tab and Shift+Tab left the dialog; Escape, scrim and Close left focus on `body`; a
+      drag out of a field closed it; reduced motion was ignored; the exit took 252–272 ms; with a
+      long error the box sat at y=−44 at 320×568 and y=−122 at 667×375.
+    - After: Tab and Shift+Tab stay inside with a visible ring; Escape, scrim and Close return focus
+      to Sign in; a drag out keeps it open; the background is inert and the page does not scroll.
+      A busy sign-in sends one token request and ignores the scrim. Switching themes while it is
+      open keeps it open and keeps focus.
+    - It fits, scrolls inside and clips nothing at 320, 375, 390, 480, 768, 1024, 1440, 1920 and
+      2560, at 667×375, 568×320 and 844×390 landscape, and with fine and coarse pointers.
+    - 200% text (a 32px root size, not browser zoom) at 1440 and 390: no clipping or overflow.
+  - Evidence sheet: checked at 320, 375, 390, 768 and 667×375 in both themes with the same
+    contract. Crossing 1024px still hands the selection to the panel. At 320 the page is 327px
+    wide with or without the sheet, as on `main`; the signed-in header causes this (Stage 4).
+  - Announcements, over 70 s simulated idle in 7 scenes: unprompted balance announcements went
+    from 2 per scene to 0, and duplicates from 1 to 0. The refused batch and the rate-limit error
+    are still announced as alerts. There are no busy live regions (main had one busy `div` named
+    by `aria-label`).
+  - Phone layout shift (median of 3; synthetic data arrives once):
+
+    | View                  | Before | After  |
+    | --------------------- | ------ | ------ |
+    | Research 390×844      | 0.3227 | 0.0635 |
+    | Research 375×667      | 0.3144 | 0.0518 |
+    | Research 320×568      | 0.3060 | 0.0417 |
+    | Research 1440×900     | 0.0544 | 0.0483 |
+    | Journal 390×844       | 0.1000 | 0.1000 |
+    | Journal 375×667       | 0.0994 | 0.0994 |
+    | Journal 320×568       | 0.0856 | 0.0856 |
+    | Model scan (390/1440) | 0      | 0      |
+
+    These are layout-shift totals for one fixture timing on one engine, not field CLS. Most of what
+    remains on Research is the Spot card growing (0.04–0.05; Stage 5 moves it). Journal is
+    unchanged because its balances card stays hidden until access is known, so no space can be
+    reserved without showing a placeholder to non-owners (Stages 6 and 7). Loading states do not
+    remove all layout shift.
+
+  - Screens harness: 52 scenes (13 views, 2 themes, 2 viewports) show no overflow, rendered contrast
+    failures or undersized controls, before or after. Every table row (936) and definition-list
+    entry (686) is identical to `main`; the balance readout text is identical in all three dated
+    scenarios. The completed width sweep covers 96 captures (Research, Model scan, Journal and
+    signed out; 12 widths from 320 to 2560; both themes). Ninety have no document overflow; the six
+    signed-in 320px captures have the same 7px header overflow already present on `main`, with no
+    clipping or undersized controls, and are deferred to Stage 4. System theme changes live,
+    explicit choices synchronize across tabs without losing the route, tab, search or selection,
+    and the three first-paint checks show no flash. Root error page: Try again and Go home recover
+    in both themes.
+- Not done: real screen readers (all announcement evidence is automated), Firefox, WebKit, real
+  Safari, real devices, browser zoom, forced colours, and SonarCloud (it runs only on a PR). The
+  native "Keep me signed in" checkbox is still 15×15, but its whole 44px label row toggles it.
+- Sonar S6819, the two findings kept from Stage 2: the balances readout no longer has the role,
+  because it should not be live, not to satisfy Sonar. `Alert` keeps `div role=alert|status|note`
+  because it holds blocks and actions, and `<output>` takes phrasing content only; this exemption is
+  written beside it. The Workspace loading lines are now `<output>`, which is phrasing only.
+- Verification on Node 26.12.1 and npm 11.20.0: typecheck and the production build pass; 139 test
+  files / 2,576 tests pass; the standalone design-token audit passes 15 tests. Full source lint
+  passes for every existing tracked JavaScript/TypeScript file plus the three new Stage 3 files.
+  The repository-wide `eslint .` entry point additionally traverses preserved, non-product
+  `.agents/skills/impeccable` and `.claude/scratch` artifacts and reports their existing Prettier
+  findings; those artifacts were neither reformatted nor changed. Prettier was run on every Stage 3
+  implementation, test and documentation file. The build retains its pre-existing Vite
+  `vite-tsconfig-paths` migration notice and large-chunk warning.
+
 ## Stage 4 — App shell and responsive templates
 
 - Implement horizontal desktop/tablet navigation and mobile bottom navigation (portrait phones only).
@@ -243,7 +342,7 @@ device and version recorded; an unavailable check is reported, never implied.
 | Firefox, WebKit and real Safari                      | Stage 7                             | Real Safari listed separately from WebKit                                                          |
 | 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | No clipped values or actions                                                                       |
 | Forced colours                                       | Stage 7                             | No forced-colours rule exists yet; controls, focus, selection and status must stay distinguishable |
-| Screen readers and other assistive technology        | Stage 3; complete in Stage 7        | Route and region names, status announcements, tables, dialogs, time disclosures                    |
+| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Route and region names, status announcements, tables, dialogs, time disclosures                    |
 | Real phone and tablet touch, rotation and safe areas | Stage 4                             | Emulation does not count as a real-device result                                                   |
 | Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | An explicit choice made in one tab reaches the others without losing state                         |
 | Real-browser favicon checks                          | Stage 8 at the latest               | Owner-run, [BRAND.md](../branding/BRAND.md) §10; already open for the shipped R3 favicon           |

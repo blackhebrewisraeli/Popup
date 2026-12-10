@@ -395,6 +395,10 @@ describe('Candidates to review first', () => {
     fireEvent.click(candidate('CALM-USDT'));
     const sheet = screen.getByRole('dialog', { name: 'CALM-USDT explanation' });
     expect(sheet).toHaveTextContent('#3 of 7');
+    // A native modal dialog, described by the asset's place in the scan.
+    expect(sheet.tagName).toBe('DIALOG');
+    expect(sheet).toHaveAccessibleDescription(/#3 of 7$/);
+    expect(within(sheet).getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(candidate('CALM-USDT')).toHaveFocus();

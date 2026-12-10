@@ -303,11 +303,9 @@ describe('Binance Spot execution view', () => {
 
     fireEvent.click(load);
     await answer(2, { state: 'error', error: 'timeout' });
-    expect(
-      screen.getByText(
-        'Refresh failed. Retaining the previous result below unchanged. Binance did not answer in time.',
-      ),
-    ).toHaveAttribute('role', 'alert');
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain(
+      'Refresh failed. Retaining the previous result below unchanged. Binance did not answer in time.',
+    );
     expect(screen.getByRole('table')).toBeVisible();
     expect(screen.getByText('Requested coverage').parentElement).toHaveTextContent('Incomplete');
   });

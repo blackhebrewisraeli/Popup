@@ -2,6 +2,7 @@ import { FileUp, X } from 'lucide-react';
 import { useId, useRef, type RefObject } from 'react';
 import { MarketScanSummary } from '@/components/MarketScanSummary';
 import { Button } from '@/components/ui/button';
+import { Alert, LoadingState } from '@/components/ui/feedback';
 import type { OpenedFile } from '@/hooks/useSavedScanFile';
 import {
   megabytes,
@@ -73,7 +74,7 @@ const REFUSED: Record<SavedScanFileRefusal, string> = {
 function Refused({ file, check }: Readonly<{ file: OpenedFile; check: SavedScanFileCheck }>) {
   if (check.state === 'VERIFIED') return null;
   return (
-    <p className="devscan-reload-failed" role="alert">
+    <Alert tone="error" className="devscan-reload-failed">
       <code>{file.name}</code> {REFUSED[check.state]}
       {check.scanId && (
         <>
@@ -82,7 +83,7 @@ function Refused({ file, check }: Readonly<{ file: OpenedFile; check: SavedScanF
         </>
       )}
       : {check.reason}. Nothing from it is shown, and nothing can be recorded from it.
-    </p>
+    </Alert>
   );
 }
 
@@ -92,15 +93,15 @@ export function SavedScanFileCheckState({ file }: Readonly<{ file: OpenedFile }>
   return (
     <>
       {file.phase === 'checking' && (
-        <output className="saved-file-state" aria-busy="true">
+        <LoadingState className="saved-file-state">
           Checking in this browser: hashing the file&rsquo;s bytes and reproducing the scan from its
           own inputs. Nothing is uploaded, fetched or saved.
-        </output>
+        </LoadingState>
       )}
       {file.phase === 'failed' && (
-        <p className="devscan-reload-failed" role="alert">
+        <Alert tone="error" className="devscan-reload-failed">
           <code>{file.name}</code> could not be checked ({file.message}). Nothing from it is shown.
-        </p>
+        </Alert>
       )}
       {check && <Refused file={file} check={check} />}
     </>

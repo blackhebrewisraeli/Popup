@@ -4,7 +4,7 @@ import { RefreshCw } from 'lucide-react';
 import { RefreshBalancesButton, SpotBalanceReadout } from '@/components/BinanceSpotBalances';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge } from '@/components/ui/feedback';
+import { Alert, Badge, TableSkeleton } from '@/components/ui/feedback';
 import { readSpotAccount, type SpotRead } from '@/lib/binanceSpotAccount';
 import {
   fetchReceivedAlerts,
@@ -100,6 +100,9 @@ function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
             : 'No alert history is shown until the read succeeds.'}
         </Alert>
       )}
+
+      {/* The first read: hold room for the list, so the page below does not jump. */}
+      {alerts.isPending && <TableSkeleton rows={3} />}
 
       {rows &&
         (rows.length === 0 ? (

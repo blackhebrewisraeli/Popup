@@ -375,6 +375,7 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .control-alert__actions {
   display: flex;
@@ -403,6 +404,96 @@
 .control-alert--unavailable {
   background: var(--unavailable-background);
   color: var(--text-secondary);
+}
+
+/* ===== Shared state: loading ===== */
+.state-loading {
+  display: block;
+  font-size: var(--type-compact-size);
+  line-height: var(--type-compact-line);
+  color: var(--text-secondary);
+}
+/* Static rows the size of the table they stand for; no pulse, so nothing moves while waiting. */
+.state-skeleton {
+  display: grid;
+}
+.state-skeleton__header,
+.state-skeleton__row {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-table-row);
+}
+.state-skeleton__header {
+  min-height: var(--size-table-header);
+}
+.state-skeleton__row {
+  border-top: var(--size-border) solid var(--border-subtle);
+}
+.state-skeleton__header::before,
+.state-skeleton__row::before {
+  content: '';
+  width: 100%;
+  height: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-secondary);
+}
+.state-skeleton__header::before {
+  width: 40%;
+}
+
+/* ===== Shared overlay: dialogs and sheets (native <dialog>, top layer) =====
+   Level 2 elevation is --surface-elevated + --shadow-overlay, never a border. The top layer
+   orders open overlays, so none needs a z-index. Entrances use --duration-overlay; exits are
+   instant (the dialog unmounts). */
+.overlay {
+  /* The base dialog reset (for non-modal panels) drops the browser's modal centering; restore it. */
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  height: fit-content;
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--radius-overlay);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-overlay);
+  animation: overlay-in var(--duration-overlay) var(--ease-out);
+}
+.overlay:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}
+.overlay::backdrop {
+  background: var(--scrim);
+  animation: overlay-scrim-in var(--duration-overlay) var(--ease-out);
+}
+.overlay--dialog {
+  width: min(var(--layout-auth-max), calc(100% - 2 * var(--space-4)));
+}
+.overlay--sheet {
+  width: min(var(--layout-form-max), calc(100% - 2 * var(--space-4)));
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+@keyframes overlay-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlay::backdrop {
+    animation: none;
+  }
 }
 
 .control-tabs {
@@ -528,6 +619,15 @@
   .recorded-time > summary,
   details > summary {
     min-height: var(--size-touch-target);
+  }
+  .auth-remember {
+    min-height: var(--size-touch-target);
+  }
+  .state-skeleton__header {
+    min-height: var(--size-table-header-touch);
+  }
+  .state-skeleton__row {
+    min-height: var(--size-table-row-touch);
   }
   .terminal-header a {
     display: inline-flex;
@@ -934,12 +1034,6 @@ body {
 }
 .devscan-reload-failed {
   flex: 1 1 100%;
-  padding: 10px 12px;
-  overflow-wrap: anywhere;
-  border-radius: 10px;
-  color: var(--error);
-  background: var(--error-background);
-  border: 1px solid var(--error-border);
 }
 .market-scan-tag {
   font-size: var(--type-compact-size);
@@ -1529,36 +1623,9 @@ body {
 .daily-attempt-failed {
   color: var(--error);
 }
-/* Warnings: full text, tinted by their own hue; failures and refusals in the destructive hue. */
+/* Batch warnings and refusals stay in full view above the list, never inside a disclosure. */
 .daily-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid;
-  border-radius: 8px;
-  font-size: var(--type-compact-size);
-  line-height: 1.45;
-}
-.daily-notice > svg {
-  flex: none;
-  margin-top: 1px;
-}
-.daily-notice > p {
-  max-width: 96ch;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.daily-notice.is-warn {
-  color: var(--warning);
-  background: var(--warning-background);
-  border-color: var(--warning-border);
-}
-.daily-notice.is-fail {
-  color: var(--error);
-  background: var(--error-background);
-  border-color: var(--error-border);
+  margin-top: var(--space-3);
 }
 .daily-empty {
   display: block;
@@ -1831,9 +1898,6 @@ td.discovery-number {
 }
 .scan-compare-remove:hover {
   color: var(--text-primary);
-}
-.asset-details-sheet.scan-explain {
-  width: min(640px, 100%);
 }
 .scan-explain > .asset-details-header {
   position: sticky;
@@ -2182,31 +2246,6 @@ td.discovery-number {
     grid-template-columns: 1fr;
   }
 }
-.error-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 14px 16px;
-  margin-bottom: 20px;
-  font-size: var(--type-caption-size);
-  border-radius: 12px;
-  color: var(--error);
-  background: var(--error-background);
-  border: 1px solid var(--error-border);
-}
-.skeleton {
-  background: var(--surface-secondary);
-  border-radius: 8px;
-  animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
 @media (max-width: 760px) {
   .page-width {
     padding-inline: 20px;
@@ -2487,16 +2526,6 @@ td.discovery-number {
 .spot-status:empty {
   display: none;
 }
-.spot-failed {
-  padding: 10px 12px;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--error-border);
-  border-radius: 10px;
-  background: var(--error-background);
-  color: var(--error);
-  font-size: var(--type-compact-size);
-  line-height: 1.5;
-}
 .spot-table {
   width: 100%;
   border-collapse: collapse;
@@ -2659,27 +2688,6 @@ td.discovery-number {
 }
 
 /* ===== Authentication modal ===== */
-.auth-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: var(--scrim);
-  animation: auth-overlay-in 220ms ease-out both;
-}
-.auth-overlay.is-closing {
-  animation: auth-overlay-out 200ms ease-in forwards;
-}
-.auth-sheet {
-  width: min(400px, 100%);
-  border: 1px solid var(--border-subtle);
-  border-radius: 20px;
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-overlay);
-}
 .auth-header {
   display: flex;
   align-items: flex-start;
@@ -2730,37 +2738,10 @@ td.discovery-number {
   accent-color: var(--action-primary);
   cursor: pointer;
 }
-.auth-error {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--error-border);
-  border-radius: 10px;
-  background: var(--error-background);
-  color: var(--error);
-  font-size: var(--type-compact-size);
-  line-height: 1.45;
-}
 .auth-submit-layout {
   width: 100%;
   margin-top: 2px;
 }
-@keyframes auth-overlay-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes auth-overlay-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 @keyframes price-flash-up {
   0% {
     background-color: var(--positive-background);
@@ -2845,36 +2826,7 @@ td.discovery-number {
   filter: grayscale(100%) opacity(0.85) contrast(120%) brightness(1.12);
 }
 
-/* ===== Asset details modal ===== */
-.asset-details-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: var(--scrim);
-  animation: asset-details-overlay-in 220ms ease-out both;
-}
-.asset-details-overlay.is-closing {
-  animation: asset-details-overlay-out 200ms ease-in forwards;
-}
-.asset-details-sheet {
-  width: min(560px, 100%);
-  /* Taller than a phone screen: scroll inside the sheet instead of clipping both ends. */
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--border-subtle);
-  border-radius: 24px;
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-overlay);
-  animation: asset-details-sheet-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.asset-details-sheet.is-closing {
-  animation: asset-details-sheet-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
+/* ===== Evidence title: the panel and the sheet ===== */
 .asset-details-header {
   display: flex;
   align-items: flex-start;
@@ -2892,30 +2844,6 @@ td.discovery-number {
   margin-top: 3px;
   font: 600 var(--type-page-size) var(--font-sans);
   letter-spacing: -0.02em;
-}
-.asset-details-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition:
-    color 0.15s ease-out,
-    background 0.15s ease-out,
-    transform 0.15s ease-out;
-}
-.asset-details-close:hover {
-  color: var(--text-primary);
-  background: var(--surface-secondary);
-}
-.asset-details-close:active {
-  transform: scale(0.92);
 }
 .quant-breakdown-title {
   margin-right: auto;
@@ -2977,43 +2905,6 @@ td.discovery-number {
     grid-column: 1 / -1;
   }
 }
-@keyframes asset-details-overlay-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes asset-details-overlay-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes asset-details-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes asset-details-sheet-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-}
-
 /* ===== OAuth buttons ===== */
 .oauth-buttons {
   display: flex;

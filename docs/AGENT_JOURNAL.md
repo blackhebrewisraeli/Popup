@@ -21,6 +21,69 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-10 · Stage 3: shared overlays and state patterns · Branch
+  `design/stage-3-overlays-states`, from `c855054` (Stage 2, PR #252, merged). Local
+  implementation and review package only. Nothing staged, committed, pushed or deployed;
+  waiting for owner review before a PR.**
+  - **Change:** `ModalDialog` is the one modal primitive, built on the native `<dialog>` with no
+    new dependency. Every use must name the dialog and state its outside-press policy. It provides
+    initial focus, Tab wrap, Escape and the browser's own close request, focus return to a
+    still-connected opener, a reference-counted scroll lock and innermost-first nesting. A scrim
+    press closes it only when it starts and ends on the scrim, and never while anything inside is
+    busy. Look: 6px overlay radius, elevated surface and shadow, no border, 200 ms entrance,
+    instant exit, no animation under reduced motion. The sign-in dialog and the narrow evidence
+    sheet use it. Popover and Tooltip have no consumer, so none was built.
+  - **Sign-in focus defect fixed:** on main, Tab escaped the dialog and Escape, scrim and Close left
+    focus on `body`. Now focus stays in and returns to Sign in, and a long error scrolls inside the
+    dialog instead of being cut off. The dialog is named by its "Sign in" heading (was "Popup
+    account"), and a failed sign-in is an alert both fields reference. Authentication logic,
+    sessions and owner checks are unchanged.
+  - **States:** `Alert` (with `id` and `announce`), `LoadingState` (`<output>`, never busy itself)
+    and `TableSkeleton` (static rows, `aria-hidden`) replace the bespoke banners, notices, busy
+    outputs and pulse skeleton, keeping every message's words. Verification failures stay alerts,
+    and stale or partial notes stay `role=note`. The balances readout is no longer a live region;
+    on main it re-announced on every automatic minute read. Its failures still alert.
+  - **Browser-only defects fixed, each with a test that fails without the fix:** (1) React's
+    development double effect let a late close event shut the dialog as it opened; (2) the base
+    `dialog` reset for non-modal panels removed the browser's modal centering.
+  - **Financial boundaries:** a dismissal never submits, confirms or records. In the narrow
+    evidence sheet, a scrim press before "Confirm and record" closes the sheet with nothing
+    inserted. During the save the sheet stays open and exactly one insert exists; that test fails
+    without the busy guard.
+  - **Evidence:** synthetic fixtures only; non-local requests intercepted or aborted. Chromium
+    151.0.7922.34, headless; Node 26.12.1 (CI uses 22, which is not installed here). Baseline:
+    merged `c855054`, captured before any change.
+    - The sign-in dialog fits, scrolls and clips nothing at 9 widths from 320 to 2560 and 3
+      landscape sizes, with fine and coarse pointers, in both themes, and at 200% text.
+    - Phone layout shift on Research fell from 0.31–0.32 to 0.04–0.06. Journal is unchanged
+      (0.086–0.100): its card stays hidden until access is known (Stages 6 and 7).
+    - Idle balance announcements went from 2 per scene to 0 in 7 scenes.
+    - 52 scenes are clean before and after. Every table row and definition entry is identical to
+      main, and so is the balance readout text.
+    - The root error page's Try again and Go home recover in both themes.
+    - The completed width sweep covers 96 captures: four views, 12 widths from 320 to 2560 and both
+      themes. Ninety have no document overflow. The six signed-in 320px captures retain the same
+      7px header overflow as `main`, with no clipping or undersized controls; Stage 4 owns it.
+      System theme changes live, explicit choices synchronize across tabs without losing state,
+      and three first-paint checks show no flash.
+  - **Checks:** Node 26.12.1, npm 11.20.0: typecheck and production build pass; 139 test files /
+    2,576 tests pass; the standalone design-token audit passes 15 tests. Full source lint passes
+    over every existing tracked JS/TS file and the three new Stage 3 files. The raw `eslint .`
+    entry point also traverses preserved `.agents/skills/impeccable` and `.claude/scratch`
+    artifacts and reports their existing Prettier findings; those non-product artifacts were not
+    reformatted or changed. Every Stage 3 implementation, test and documentation file was formatted.
+  - **Not done / deferred:**
+    - Not done: real screen readers, Firefox, WebKit, real Safari, devices, browser zoom, forced
+      colours and SonarCloud (PR only).
+    - The 320px header overflow (7px, also on main) is Stage 4.
+    - Hover-only `title` values (exact quote volume, applied weight, Compare reason, full
+      SHA-256) are Stages 5 and 6.
+    - The Spot card shift on Research is Stage 5; the Journal shift is Stages 6 and 7.
+    - framer-motion is now unused but still installed (Stage 7). The native checkbox is still
+      15×15 inside its 44px label row.
+  - **Next:** owner review of the package. Do not open the PR, merge, deploy or begin Stage 4 from
+    this handoff.
+
 - **2026-12-10 · Stage 2: canonical controls and exact timestamp disclosures · Branch
   `design/stage-2-canonical-controls`, from `da94787`. Review package accepted; two review findings
   fixed; opened as a non-draft PR for independent review, not merged or deployed.**

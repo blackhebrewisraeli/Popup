@@ -38,6 +38,13 @@ function deferredReads() {
 
 const refreshButton = () => screen.getByRole('button', { name: /refresh balances|reading/i });
 
+/** The balance readout line. It is shown in place and never announced: not a live region. */
+function readout() {
+  const line = document.querySelector<HTMLElement>('.spot-status');
+  if (!line) throw new Error('No balance readout');
+  return line;
+}
+
 afterEach(() => {
   // The read is shared for the session; each test starts signed out of it.
   clearSpotBalanceSession();
@@ -69,7 +76,7 @@ describe('Binance Spot balance view', () => {
     const { read, answer } = deferredReads();
     render(<BinanceSpotBalances accountContext="owner-a" read={read} />);
     await answer(0, { state: 'not_configured' });
-    expect(screen.getByRole('status')).toHaveTextContent(/^Not configured\./);
+    expect(readout()).toHaveTextContent(/^Not configured\./);
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -93,10 +100,10 @@ describe('Binance Spot balance view', () => {
       ['BTC', '0.00000001', '0.00000000'],
       ['USDT', '4723846.89208129', '30.00000000'],
     ]);
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(readout()).toHaveTextContent(
       /Connected\. Key verified read-only\. Last successful read/,
     );
-    expect(screen.getByRole('status')).not.toHaveTextContent('Stale');
+    expect(readout()).not.toHaveTextContent('Stale');
     // No valuation, total or P&L is derived from the balances.
     expect(document.body.textContent).not.toMatch(/\$|USD\b|total|P&L|value/i);
   });
@@ -106,7 +113,7 @@ describe('Binance Spot balance view', () => {
     render(<BinanceSpotBalances accountContext="owner-a" read={read} />);
     await answer(0, connected(new Date().toISOString(), []));
     expect(screen.getByText('Binance reports no non-zero Spot balances.')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent(/Connected\./);
+    expect(readout()).toHaveTextContent(/Connected\./);
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -128,7 +135,7 @@ describe('Binance Spot balance view', () => {
     render(<BinanceSpotBalances accountContext="owner-a" read={read} />);
     await answer(0, failed(error, extra));
     expect(screen.getByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByRole('status')).not.toHaveTextContent(/Connected|verified/);
+    expect(readout()).not.toHaveTextContent(/Connected|verified/);
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -138,21 +145,16 @@ describe('Binance Spot balance view', () => {
     await answer(0, connected('2026-11-10T08:00:00.000Z'));
     fireEvent.click(refreshButton());
     expect(refreshButton()).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('status')).toHaveTextContent('Reading balances from Binance…');
+    expect(readout()).toHaveTextContent('Reading balances from Binance…');
     await answer(1, failed('timeout'));
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Refresh failed. Binance did not answer in time.',
     );
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /^Not current\. Showing the last successful read, from/,
-    );
-    expect(screen.getByRole('status')).not.toHaveTextContent('Connected');
+    expect(readout()).toHaveTextContent(/^Not current\. Showing the last successful read, from/);
+    expect(readout()).not.toHaveTextContent('Connected');
     expect(within(screen.getByRole('table')).getByText('0.50000000')).toBeVisible();
-    expect(screen.getByRole('status').querySelector('time')).toHaveAttribute(
-      'datetime',
-      '2026-11-10T08:00:00.000Z',
-    );
+    expect(readout().querySelector('time')).toHaveAttribute('datetime', '2026-11-10T08:00:00.000Z');
     expect(refreshButton()).toHaveAttribute('aria-disabled', 'false');
 
     // A later success clears the failure.
@@ -166,19 +168,17 @@ describe('Binance Spot balance view', () => {
     const { read, answer } = deferredReads();
     render(<BinanceSpotBalances accountContext="owner-a" read={read} />);
     await answer(0, connected('2026-11-10T08:00:00.000Z'));
-    expect(screen.getByRole('status')).not.toHaveTextContent('Stale');
+    expect(readout()).not.toHaveTextContent('Stale');
     for (let minute = 1; minute <= 5; minute += 1) {
       await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
       expect(read).toHaveBeenCalledTimes(minute + 1);
       await answer(minute, failed('timeout'));
     }
-    expect(screen.getByRole('status')).not.toHaveTextContent('Stale');
+    expect(readout()).not.toHaveTextContent('Stale');
     await act(async () =>
       vi.advanceTimersByTime(SPOT_STALE_AFTER_MS + 5_000 - 5 * SPOT_REFRESH_MS),
     );
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /^Not current\..*Stale Read more than 5 minutes ago\.$/,
-    );
+    expect(readout()).toHaveTextContent(/^Not current\..*Stale Read more than 5 minutes ago\.$/);
     expect(within(screen.getByRole('table')).getByText('0.50000000')).toBeVisible();
   });
 
@@ -247,7 +247,7 @@ describe('Binance Spot balance view', () => {
     expect(container).toBeEmptyDOMElement();
     expect(second.read).toHaveBeenCalledTimes(1);
     await second.answer(0, { state: 'not_configured' });
-    expect(screen.getByRole('status')).toHaveTextContent(/^Not configured\./);
+    expect(readout()).toHaveTextContent(/^Not configured\./);
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -409,5 +409,28 @@ describe('separation from Popup ledgers', () => {
       expect(imports.join(' ')).not.toMatch(/portfolio|ledger|\/db|paper|broker|alerts|hydration/i);
       expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|useQuery|VITE_/);
     }
+  });
+});
+
+describe('Binance Spot balance announcements', () => {
+  it('keeps the readout out of the live regions, so the minute refresh announces nothing', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-11-10T08:00:00.000Z') });
+    const { read, answer } = deferredReads();
+    render(<BinanceSpotBalances accountContext="owner-a" read={read} />);
+    await answer(0, connected('2026-11-10T08:00:00.000Z'));
+    expect(readout()).toHaveTextContent(/^Connected\./);
+    expect(screen.queryByRole('status')).toBeNull();
+
+    await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(readout()).toHaveTextContent('Reading balances from Binance…');
+    await answer(1, connected('2026-11-10T08:01:00.000Z'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // A failed refresh is still announced, by its alert.
+    await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
+    await answer(2, failed('timeout'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Refresh failed.');
   });
 });

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { Select } from '@/components/ui/select';
 import { isDevAuthUser } from '@/lib/authStore';
 import type { SpotExecution } from '@/lib/binanceSpotAccount';
@@ -347,11 +348,7 @@ export function FillLinking({
 
   const note = (text: string, alert = false) =>
     children({
-      linkArea: (
-        <p className={alert ? 'spot-failed' : 'spot-note'} role={alert ? 'alert' : undefined}>
-          {text}
-        </p>
-      ),
+      linkArea: alert ? <Alert tone="error">{text}</Alert> : <p className="spot-note">{text}</p>,
     });
 
   if (devAuth) return note('The ?devAuth preview has no session, so no fill can be linked.');

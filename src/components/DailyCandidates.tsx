@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, OctagonAlert, TriangleAlert } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Alert, LoadingState, TableSkeleton } from '@/components/ui/feedback';
 import { Fact } from '@/components/MarketScanSummary';
 import { useAuth } from '@/lib/authStore';
 import {
@@ -254,21 +255,6 @@ function Exclusions({ result }: Readonly<{ result: DiscoveryResult }>) {
   );
 }
 
-/** A warning that stays in full view above the list; it is never folded into a disclosure. */
-function Notice({
-  tone,
-  role = 'note',
-  children,
-}: Readonly<{ tone: 'warn' | 'fail'; role?: 'note' | 'alert'; children: ReactNode }>) {
-  const Icon = tone === 'fail' ? OctagonAlert : TriangleAlert;
-  return (
-    <div role={role} className={cn('daily-notice', tone === 'fail' ? 'is-fail' : 'is-warn')}>
-      <Icon aria-hidden="true" size={16} />
-      <p>{children}</p>
-    </div>
-  );
-}
-
 function BatchNotes({ evidence }: Readonly<{ evidence: DiscoveryEvidence }>) {
   const { status, coverage } = evidence.result;
   if (status === 'EMPTY') {
@@ -281,14 +267,14 @@ function BatchNotes({ evidence }: Readonly<{ evidence: DiscoveryEvidence }>) {
   }
   if (status === 'PARTIAL') {
     return (
-      <Notice tone="warn">
+      <Alert tone="warning" announce={false} className="daily-notice">
         Partial batch: {coverage.invalid} eligible{' '}
         {coverage.invalid === 1 ? 'pair has' : 'pairs have'} no valid 24h figure
         {coverage.malformed > 0 &&
           ` and ${coverage.malformed} exchangeInfo entries were unreadable`}
         . They are not ranked and nothing stands in for them, so a pair among them may belong in the
         list.
-      </Notice>
+      </Alert>
     );
   }
   return null;
@@ -476,15 +462,19 @@ function Board({
         {LEDE}
       </header>
       {refused && (
-        <Notice tone="fail" role="alert">
+        <Alert tone="error" className="daily-notice">
           The {feed.batchDate} batch failed verification: {refused}. Its candidates are not shown,
           and no earlier batch is shown in its place.
-        </Notice>
+        </Alert>
       )}
       {!refused && state !== 'current' && (
-        <Notice tone={FEED_TONE[state] === 'market-scan-failed' ? 'fail' : 'warn'}>
+        <Alert
+          tone={FEED_TONE[state] === 'market-scan-failed' ? 'error' : 'warning'}
+          announce={false}
+          className="daily-notice"
+        >
           {FEED_DETAIL[state]}
-        </Notice>
+        </Alert>
       )}
       <dl className="daily-summary">
         <Fact
@@ -542,19 +532,23 @@ export function DailyCandidates() {
   });
   if (userId === null || owner.isPending) {
     return (
-      <output className="market-scan-fit" aria-busy="true">
+      <LoadingState className="market-scan-fit">
         Checking whether this sign-in may read daily candidates…
-      </output>
+      </LoadingState>
     );
   }
   if (owner.isError) {
     return (
-      <div role="alert" className="error-banner">
-        <span>Couldn&rsquo;t check access to daily candidates ({owner.error.message}).</span>
-        <Button variant="outline" size="compact" onClick={() => void owner.refetch()}>
-          Check again
-        </Button>
-      </div>
+      <Alert
+        tone="error"
+        actions={
+          <Button variant="outline" size="compact" onClick={() => void owner.refetch()}>
+            Check again
+          </Button>
+        }
+      >
+        Couldn&rsquo;t check access to daily candidates ({owner.error.message}).
+      </Alert>
     );
   }
   if (!owner.data) {
@@ -571,18 +565,25 @@ export function DailyCandidates() {
     );
   }
   if (feed.isPending) {
-    return <div aria-busy="true" aria-label="Loading daily candidates" className="skeleton h-64" />;
+    return (
+      <div className="daily-candidates">
+        <LoadingState>Loading daily candidates…</LoadingState>
+        <TableSkeleton rows={5} />
+      </div>
+    );
   }
   if (feed.isError) {
     return (
-      <div role="alert" className="error-banner">
-        <span>
-          Couldn&rsquo;t read daily batches ({feed.error.message}). Nothing is shown in their place.
-        </span>
-        <Button variant="outline" size="compact" onClick={() => void feed.refetch()}>
-          Retry
-        </Button>
-      </div>
+      <Alert
+        tone="error"
+        actions={
+          <Button variant="outline" size="compact" onClick={() => void feed.refetch()}>
+            Retry
+          </Button>
+        }
+      >
+        Couldn&rsquo;t read daily batches ({feed.error.message}). Nothing is shown in their place.
+      </Alert>
     );
   }
   return <Board feed={feed.data} />;
