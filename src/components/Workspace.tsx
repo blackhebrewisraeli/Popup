@@ -149,8 +149,8 @@ function SignIn() {
   return (
     <main className="page-width mx-auto flex min-h-screen flex-col items-start justify-center gap-5">
       <BrandLogo />
-      <h1 className="text-3xl font-semibold">Private Spot workspace</h1>
-      <p className="text-muted-foreground">
+      <h1 className="text-page font-semibold">Private Spot workspace</h1>
+      <p className="text-text-secondary">
         Review Binance Spot candidates, inspect the chart and record your decisions.
       </p>
       <Button onClick={() => setOpen(true)}>Sign in</Button>
@@ -177,12 +177,12 @@ function PrivateWorkspace({ userId, signOut }: Readonly<{ userId: string; signOu
   }, [queryClient, lostAccess]);
   const linkClass = (active: boolean) =>
     cn(
-      'rounded-md px-3 py-2 text-sm font-medium hover:bg-muted',
-      active ? 'bg-muted text-foreground' : 'text-muted-foreground',
+      'rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-secondary',
+      active ? 'bg-surface-secondary text-text-primary' : 'text-text-secondary',
     );
 
   return (
-    <div className="min-h-screen text-foreground">
+    <div className="min-h-screen text-text-primary">
       <header className="terminal-header">
         <div className="page-width flex h-full items-center justify-between gap-2">
           <Link to="/" className="shrink-0" aria-label="Popup home">

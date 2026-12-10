@@ -17,9 +17,10 @@ artwork.
    `docs/design-system-adoption`), together with the
    [timestamp precision decision](#timestamp-precision-decision).
 3. Capture current Light/Dark desktop/mobile screenshots with synthetic fixtures and blocked
-   non-local network requests. **Not done yet;** due before the first Stage 1 code change.
+   non-local network requests. **Done 2026-12-10,** before the first Stage 1 code change; kept
+   outside the repository in the owner's Stage 1 review archive.
 4. Record accessibility and behavioural baselines for Research, Journal, authentication, dialogs,
-   tables, and theme changes. **Not done yet;** due before the first Stage 1 code change.
+   tables, and theme changes. **Done 2026-12-10,** with the screenshots.
 
 Gate: owner approval, tracked `DESIGN.md` merged, clean baseline, exact scope, and no unresolved
 semantic-token ambiguity.
@@ -39,6 +40,18 @@ semantic-token ambiguity.
 
 Gate: both themes render without semantic drift; current financial meanings remain unchanged;
 browser-rendered contrast and font loading verified.
+
+Stage 1 kept these baseline findings unchanged; each belongs to the stage named:
+
+| Finding (present before Stage 1)                                         | Stage                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Sign-in dialog neither traps focus nor returns it                        | 3: AuthModal moves to the shared focus contract                    |
+| Research has no `h1`                                                     | 4                                                                  |
+| A very long ticker overlaps the Setup column                             | 5: candidate rows and table overflow                               |
+| Long balances wrap inside their cells, and "Action" breaks at 320px      | 6: Journal tables (Stage 5 moves the account card off Research)    |
+| Phone layout shift of about 0.24–0.30 as data arrives                    | 3: loading states; Stage 5 removes the Spot card; re-measured in 7 |
+| Radius, spacing, line-height and letter-spacing literals; button shadows | 2                                                                  |
+| Overshooting sheet curves and the segmented thumb's slide                | 7                                                                  |
 
 ## Stage 2 — Canonical controls
 

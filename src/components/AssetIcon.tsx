@@ -46,7 +46,7 @@ export function AssetIcon({ symbol, name, src, size = 'md', className }: Readonl
   return (
     <span
       className={cn(
-        'asset-icon border border-border bg-muted/30 text-muted-foreground',
+        'asset-icon border border-border-subtle bg-surface-secondary text-text-secondary',
         SIZES[size],
         className,
       )}

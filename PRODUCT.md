@@ -98,7 +98,7 @@ local snapshot workflow, webhook alerts), Supabase (auth, storage, scheduled col
 | Research › Saved scan       | Open a local TradingView crypto snapshot file (up to 4 MB), checked in the browser. Nothing is uploaded. Plan a hypothetical Spot scenario from it.                                                                                                                                                                               | `SavedScanFile.tsx`, `SpotScenario.tsx`                                                                      |
 | Decisions                   | Record a Manual Spot experiment or a no-entry decision, only from a reproduced saved scan.                                                                                                                                                                                                                                        | `RecordSpotExperiment.tsx`, `RecordSpotNoEntry.tsx`                                                          |
 | Journal                     | Experiments with copied evidence, rules, observations, linked fills and closing. No-entry history. Balances. Executions for one pair: last 24 hours or a custom UTC range of up to 24 hours, 100 fills per page. Manual quantity reconciliation, which stays Indeterminate while commission coverage is unverified.               | `SpotExperiments.tsx`, `ExperimentEntries.tsx`, `BinanceSpotExecutions.tsx`, `BinanceSpotReconciliation.tsx` |
-| Theme                       | Light and Dark toggle. Dark is the default; the system preference is not followed.                                                                                                                                                                                                                                                | `__root.tsx`, `ThemeToggle.tsx`                                                                              |
+| Theme                       | System, Light and Dark. System follows the device and is the default when no choice is stored; a stored Light or Dark choice is kept. The header button cycles the choice.                                                                                                                                                        | `__root.tsx`, `ThemeToggle.tsx`                                                                              |
 | Responsive                  | Layouts adapt down to phone width. The evidence panel becomes a sheet below 1024 px.                                                                                                                                                                                                                                              | `styles.css`, `ScanReview.tsx`                                                                               |
 
 Outside the web workspace, the repository also contains research CLIs, scheduled collectors and
@@ -265,7 +265,9 @@ Target WCAG 2.2 AA in both themes:
 - Correct heading structure per route.
 - Targets of at least 24 px everywhere, and at least 44 px for primary actions on phones.
 
-Phase 01 found light-theme contrast failures and a missing `h1` on Research; these remain open.
+Phase 01 found light-theme contrast failures and a missing `h1` on Research. Stage 1 (2026-12-10)
+measured no rendered contrast failure in either theme on synthetic Research, Journal and sign-in
+screens in Chromium; other browsers are not yet checked. The missing `h1` remains open.
 
 ## Open Decisions
 

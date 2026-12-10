@@ -21,6 +21,43 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-10 · Stage 1: semantic tokens and self-hosted typography · Branch
+  `design/stage-1-tokens-typography`, from `bf7f8d9`. Review package approved by the owner; PR
+  opened for independent review, not merged or deployed.**
+  - **Change:** `src/tokens.css` is the production copy of the approved tokens (0.10.2), imported
+    by `src/styles.css`. Sapphire replaces Coral. Every legacy shadcn and Coral variable was mapped
+    by purpose and then removed; [token-migration-baseline.md](design/token-migration-baseline.md)
+    records the mapping, the few allowed exceptions and the deferred work. The R3 logo tokens are
+    unchanged. Geist and Geist Mono v1.9.2 are self-hosted as variable WOFF2 files (sources and
+    checksums in [BRAND.md](branding/BRAND.md) §11), and the Google Fonts request is gone. Font
+    sizes follow the type scale, with 12 px as the floor. Theme: System, Light and Dark; System
+    is the default when nothing is stored; a stored Light or Dark choice is kept; the effective
+    theme is `<html data-theme>`. The existing button cycles the choice; the menu is Stage 4.
+  - **Checks:** `scripts/designTokens.ts` runs in `npm test`. It fails on drift from the
+    reference, undocumented tokens, wrong Tailwind aliases, merged financial, system or
+    destructive roles, raw colours, removed utilities, and contrast pairs below WCAG AA (136
+    pairs). `scripts/renderedContrast.ts` measures painted contrast in a browser. It is not run in
+    CI.
+  - **Evidence:** synthetic fixtures only, non-local requests blocked, Chromium 151 headless. The
+    Stage 0 baseline was captured before any code change, and the same runs were repeated after:
+    52 scenes and a sweep of 96 captures (12 widths from 320 to 2560 px, both themes). After:
+    no rendered contrast failures (baseline: placeholders, the Coral count tag and field borders
+    in light), no text under 12 px (baseline: up to 118 nodes per screen), no overflow or clipping
+    at any width (same as baseline), financial text identical to the baseline in all 148
+    captures, and keyboard behaviour unchanged. Chromium reports Geist and Geist Mono as the
+    rendered web fonts. Theme: System follows the OS live, with no first-paint flash, cross-tab
+    sync, and route and selection kept. Typecheck, lint, build and 2,528 tests pass. The audit
+    was checked against 14 broken in-memory copies and one broken copy of the repository. CSS
+    −3.6 KB, JS +0.9 KB, fonts +140.7 KB.
+  - **Pre-existing, not fixed:** the auth dialog neither traps focus nor returns it (Stage 3);
+    Research has no `h1` (Stage 4); a very long ticker overlaps the Setup column (Stage 5); long
+    balances wrap inside their cells on phones (Stage 6); phone layout shift of 0.24–0.30 when
+    data arrives (Stages 3 and 5, re-measured in 7). The
+    [implementation plan](design/implementation-plan.md#stage-1--tokens-and-self-hosted-typography)
+    lists them with the deferred geometry and motion work.
+  - **Open gates:** Firefox, WebKit and real Safari; 200% text and 400% reflow; forced colours;
+    screen readers; real devices; rendered contrast on production data.
+  - **Next:** independent PR review. Stage 2 waits for its own authorization.
 - **2026-12-09 · Design system adopted (Stage 0) · Docs-only PR, branch
   `docs/design-system-adoption`, from `f63f4be`.**
   - **Decision:** the Phase 04 and Phase 05 design proposal is complete. An independent reviewer
