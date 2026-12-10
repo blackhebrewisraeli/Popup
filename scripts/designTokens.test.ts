@@ -1,6 +1,6 @@
 import { auditDesignTokens, readDesignTokenInputs, type DesignTokenInputs } from './designTokens';
 
-const repo = readDesignTokenInputs('.');
+const repo = readDesignTokenInputs();
 
 /** Replaces `from` with `to` in both copies of the tokens, so the change is not also drift. */
 const bothTokens = (from: string, to: string) => (i: DesignTokenInputs) => ({

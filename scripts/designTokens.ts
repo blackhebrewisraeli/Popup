@@ -409,7 +409,9 @@ export function auditDesignTokens(input: DesignTokenInputs): DesignTokenAudit {
   };
 }
 
-export function readDesignTokenInputs(root: string): DesignTokenInputs {
+/** Reads the repository this script belongs to; it takes no path, so it cannot be pointed elsewhere. */
+export function readDesignTokenInputs(): DesignTokenInputs {
+  const root = join(import.meta.dirname, '..');
   const read = (path: string) => readFileSync(join(root, path), 'utf8');
   const sources: Record<string, string> = {};
   for (const entry of readdirSync(join(root, 'src'), { recursive: true }).map(String)) {
@@ -430,7 +432,7 @@ export function readDesignTokenInputs(root: string): DesignTokenInputs {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = auditDesignTokens(readDesignTokenInputs(process.argv[2] ?? '.'));
+  const result = auditDesignTokens(readDesignTokenInputs());
   console.log(
     `Tokens ${result.tokens}, documented ${result.documented}, hex comments ${result.hexChecked}, contrast pairs ${result.contrast.length}`,
   );
