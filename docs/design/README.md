@@ -3,14 +3,15 @@
 The approved specification is [DESIGN.md](../../DESIGN.md). This folder holds its reference files.
 None of them changes production behaviour.
 
-| File                                                                     | What it is                                                                                                           |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| [tokens.css](tokens.css)                                                 | Semantic light and dark tokens in OKLCH. Reference specification only: no application style imports it until Stage 1 |
-| [token-reference.md](token-reference.md)                                 | Every token's role, light and dark value, and review-prototype consumers                                             |
-| [component-state-matrix.md](component-state-matrix.md)                   | Components, variants, states, state tokens, keyboard and responsive rules                                            |
-| [responsive-accessibility-matrix.md](responsive-accessibility-matrix.md) | Acceptance matrix for the implementation, with the review prototype's status                                         |
-| [legacy-role-map.md](legacy-role-map.md)                                 | Map from today's visual roles to the approved ones                                                                   |
-| [implementation-plan.md](implementation-plan.md)                         | Staged redesign plan, the timestamp precision decision and the pending acceptance gates                              |
+| File                                                                     | What it is                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| [tokens.css](tokens.css)                                                 | Semantic light and dark tokens in OKLCH: the approved reference. `src/tokens.css` is its production copy |
+| [token-migration-baseline.md](token-migration-baseline.md)               | What the token audit allows beyond the approved tokens, the removed legacy tokens, deferred work         |
+| [token-reference.md](token-reference.md)                                 | Every token's role, light and dark value, and review-prototype consumers                                 |
+| [component-state-matrix.md](component-state-matrix.md)                   | Components, variants, states, state tokens, keyboard and responsive rules                                |
+| [responsive-accessibility-matrix.md](responsive-accessibility-matrix.md) | Acceptance matrix for the implementation, with the review prototype's status                             |
+| [legacy-role-map.md](legacy-role-map.md)                                 | Map from today's visual roles to the approved ones                                                       |
+| [implementation-plan.md](implementation-plan.md)                         | Staged redesign plan, the timestamp precision decision and the pending acceptance gates                  |
 
 ## Provenance
 

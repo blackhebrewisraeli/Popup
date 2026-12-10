@@ -17,19 +17,19 @@ import { ThemeProvider } from 'next-themes';
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-semibold tracking-tighter text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-display font-semibold text-text-primary">404</h1>
+        <h2 className="mt-4 text-section font-semibold tracking-tight text-text-primary">
           Page not found
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-text-secondary">
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-md bg-action-primary px-4 py-2 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
           >
             Go home
           </Link>
@@ -44,12 +44,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-page font-semibold tracking-tight text-text-primary">
           This page didn't load
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-text-secondary">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -58,13 +58,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-md bg-action-primary px-4 py-2 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
           >
             Try again
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:border-action-primary"
           >
             Go home
           </a>
@@ -92,10 +92,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap',
-      },
-      {
-        rel: 'stylesheet',
         href: appCss,
       },
       // Approved R3 icons (docs/branding/BRAND.md §8). The ICO (16, 32, 48 px, dark tile) is the
@@ -116,10 +112,13 @@ function RootShell({ children }: Readonly<{ children: ReactNode }>) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Before first paint: localStorage `theme` holds the preference (light, dark, or system
+            when absent); the effective theme goes on <html data-theme>. next-themes takes over
+            after hydration and follows the OS while the preference is System. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('theme');var d=t==='light'?'light':'dark';var r=document.documentElement;r.classList.add(d);r.style.colorScheme=d;}catch(e){}})();",
+              "(function(){var r=document.documentElement,d;try{var p=localStorage.getItem('theme');d=p==='light'||p==='dark'?p:null;}catch(e){}if(!d)d=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.setAttribute('data-theme',d);r.style.colorScheme=d;})();",
           }}
         />
       </head>
@@ -135,7 +134,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+    <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <Outlet />

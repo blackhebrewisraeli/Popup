@@ -246,7 +246,7 @@ function ResultRow({
       >
         {showModelRank && <span className="market-scan-rank">#{result.rank}</span>}
         <span className="scan-row-asset">
-          <span className="market-scan-ticker underline decoration-muted-foreground underline-offset-4">
+          <span className="market-scan-ticker underline decoration-text-muted underline-offset-4">
             {result.ticker}
           </span>
           {symbol && <span className="scan-row-symbol">{symbol}</span>}

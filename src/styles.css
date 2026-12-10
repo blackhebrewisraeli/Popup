@@ -1,29 +1,41 @@
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
+@import './tokens.css';
 @source "../src";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * Design system definition.
+ * Design system. Every colour, type, spacing and size value comes from src/tokens.css, the
+ * production copy of docs/design/tokens.css (DESIGN.md; roles in docs/design/token-reference.md).
+ * Components choose a token by role, never by value, and never branch on theme to choose meaning.
+ * A colour literal in this file fails the token audit (scripts/designTokens.ts) unless
+ * docs/design/token-migration-baseline.md records it.
  *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
+ * The @theme inline block exposes semantic colour tokens to Tailwind utilities under their own
+ * names (--color-<token>: var(--<token>) -> bg-<token>, text-<token>, border-<token>).
  *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- *
- * Color roles:
- * - --brand-blue: Popup brand actions, navigation, active states, glows (Signal Coral).
- * - --brand-logo-ink / --brand-logo-accent: the approved logo artwork ONLY (BRAND.md §5:
- *   wordmark neutral and Sapphire). Not for interface roles until DESIGN.md defines them.
- * - --signal-green / --signal-yellow / --signal-red: semantic financial
- *   indicators ONLY (positive P/L, upward ticks, bullish signals).
+ * --brand-logo-ink / --brand-logo-accent colour the approved R3 logo artwork only (BRAND.md §5).
+ * They are never remapped to interface roles.
  */
+
+/* Geist and Geist Mono v1.9.2, self-hosted (BRAND.md §11; OFL in public/fonts/geist/OFL.txt).
+   One variable WOFF2 per family, limited to the approved weights 400–600. */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist/Geist-Variable.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -33,177 +45,55 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-brand-blue: var(--brand-blue);
-  --color-brand-blue-soft: var(--brand-blue-soft);
-  --color-accent-violet: var(--accent-violet);
-  --color-accent-violet-soft: var(--accent-violet-soft);
-  --color-accent-amber: var(--accent-amber);
-  --color-accent-amber-soft: var(--accent-amber-soft);
-  --color-signal-green: var(--signal-green);
-  --color-signal-green-soft: var(--signal-green-soft);
-  --color-signal-red: var(--signal-red);
-  --color-signal-red-soft: var(--signal-red-soft);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-action-primary: var(--action-primary);
+  --color-action-hover: var(--action-hover);
+  --color-action-foreground: var(--action-foreground);
+  --color-selection-background: var(--selection-background);
+  --color-selection-foreground: var(--selection-foreground);
+  --color-link: var(--link);
+  --color-focus-ring: var(--focus-ring);
+  --color-action-destructive: var(--action-destructive);
+  --color-action-destructive-hover: var(--action-destructive-hover);
+  --color-action-destructive-foreground: var(--action-destructive-foreground);
+  --text-display: var(--type-display-size);
+  --text-display--line-height: var(--type-display-line);
+  --text-page: var(--type-page-size);
+  --text-page--line-height: var(--type-page-line);
+  --text-section: var(--type-section-size);
+  --text-section--line-height: var(--type-section-line);
 }
 
+/* Production-only tokens, recorded in docs/design/token-migration-baseline.md. --radius feeds the
+   Tailwind radius scale until Stage 2 moves controls to the 0/2/4/6px geometry tokens. */
 :root {
   --radius: 0.5rem;
-  /* Zinc neutrals: zinc-50 canvas, white cards, zinc-200 hairlines, zinc-900 / zinc-500 text.
-     Shadows are zinc-900 tinted: a 1px contact edge plus one wide, faint ambient drop. */
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.21 0.006 285.885);
-  --card: #ffffff;
-  --card-foreground: var(--foreground);
-  /* Panels that sit straight on the canvas: white here, one step above the card in dark. */
-  --surface-raised: var(--card);
-  --card-shadow:
-    0 1px 2px oklch(0.21 0.006 285.885 / 0.04), 0 8px 24px -12px oklch(0.21 0.006 285.885 / 0.08);
-  --overlay-shadow:
-    0 1px 2px oklch(0.21 0.006 285.885 / 0.05), 0 24px 48px -16px oklch(0.21 0.006 285.885 / 0.16);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.65 0.19 35);
-  --primary-foreground: oklch(0.16 0.02 35);
-  --brand-blue: oklch(0.62 0.21 32);
-  --brand-blue-soft: oklch(0.95 0.035 35);
-  --brand-blue-border: oklch(0.81 0.08 35);
   --brand-logo-ink: oklch(0.296 0.044 260.6);
   --brand-logo-accent: oklch(0.509 0.16 263.7);
-  --accent-violet: oklch(0.53 0.21 285);
-  --accent-violet-soft: oklch(0.95 0.028 285);
-  --accent-violet-border: oklch(0.82 0.065 285);
-  --accent-amber: oklch(0.6 0.16 75);
-  --accent-amber-soft: oklch(0.96 0.035 75);
-  --accent-amber-border: oklch(0.84 0.07 75);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: var(--border);
-  --ring: var(--primary);
-  --signal-green: oklch(0.57 0.18 150);
-  --signal-green-soft: oklch(0.95 0.035 150);
-  --signal-green-border: oklch(0.82 0.065 150);
-  --signal-yellow: oklch(0.72 0.15 90);
-  --signal-red: oklch(0.58 0.21 25);
-  --signal-red-soft: oklch(0.95 0.035 25);
-  --signal-red-border: oklch(0.83 0.07 25);
-  --crypto-ink: oklch(0.55 0.12 290);
-  --equity-ink: oklch(0.55 0.12 230);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
 }
 
-.dark {
-  /* Zinc neutrals: zinc-950 canvas, a barely lifted card, zinc-100 / zinc-400 text. */
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.967 0.001 286.375);
-  --card: oklch(0.17 0.005 286);
-  --card-foreground: var(--foreground);
-  --surface-raised: var(--secondary);
-  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --overlay-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 48px -16px rgb(0 0 0 / 0.6);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.74 0.17 38);
-  --primary-foreground: oklch(0.141 0.005 285.823);
-  --brand-blue: oklch(0.75 0.17 38);
-  --brand-blue-soft: oklch(0.25 0.045 35);
-  --brand-blue-border: oklch(0.45 0.085 35);
+:root[data-theme='dark'] {
   --brand-logo-ink: oklch(0.929 0.015 260.7);
   --brand-logo-accent: oklch(0.737 0.111 263.8);
-  --accent-violet: oklch(0.72 0.13 285);
-  --accent-violet-soft: oklch(0.24 0.035 285);
-  --accent-violet-border: oklch(0.42 0.06 285);
-  --accent-amber: oklch(0.8 0.13 75);
-  --accent-amber-soft: oklch(0.24 0.035 75);
-  --accent-amber-border: oklch(0.42 0.06 75);
-  --secondary: oklch(0.21 0.006 285.885);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.21 0.006 285.885);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.62 0.2 20);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 10%);
-  --ring: var(--primary);
-  --signal-green: oklch(0.76 0.15 150);
-  --signal-green-soft: oklch(0.24 0.035 150);
-  --signal-green-border: oklch(0.42 0.06 150);
-  --signal-yellow: oklch(0.84 0.14 90);
-  --signal-red: oklch(0.7 0.17 25);
-  --signal-red-soft: oklch(0.24 0.045 25);
-  --signal-red-border: oklch(0.44 0.075 25);
-  --crypto-ink: oklch(0.77 0.055 290);
-  --equity-ink: oklch(0.76 0.065 230);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--border-subtle);
+  }
+
+  /* Placeholders take the approved tertiary-text role instead of each browser's default grey. */
+  ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
   }
 
   /* Native <dialog open> panels and <fieldset> groups replace role="dialog"
@@ -230,25 +120,14 @@
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: 'DM Sans', sans-serif;
-    letter-spacing: 0;
+    background-color: var(--canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    letter-spacing: var(--tracking-body);
   }
 }
 
-@theme {
-  --font-mono: 'JetBrains Mono', monospace;
-}
-
 body {
-  background-color: var(--background);
-  background-image: radial-gradient(
-    1100px 760px at 50% -12%,
-    color-mix(in oklch, var(--primary) 6%, transparent) 0%,
-    transparent 65%
-  );
-  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -264,8 +143,8 @@ body {
   top: 0;
   z-index: 50;
   height: 72px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in oklch, var(--background) 72%, transparent);
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in oklch, var(--canvas) 72%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -291,13 +170,13 @@ body {
 }
 
 .score-high {
-  color: var(--signal-green);
+  color: var(--positive);
 }
 .score-mid {
-  color: var(--signal-yellow);
+  color: var(--warning);
 }
 .score-low {
-  color: var(--signal-red);
+  color: var(--negative);
 }
 
 .markets {
@@ -306,15 +185,14 @@ body {
 .markets-score-help {
   max-width: 66ch;
   margin: 5px 0 0;
-  color: var(--muted-foreground);
-  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
-/* Neutral: on Research, coral marks the scan's active view, not every filter. */
+/* Neutral: on Research, the selection colour marks the scan's active view, not every filter. */
 
 /* Per-asset freshness chips (M1-T4, F-3.2b). Deterministic, high-contrast
- * tones: only Live uses the signal-green; degraded states step down to
- * yellow/red/muted so stale data can never read as real-time. */
+ * tones: stale data takes the warning role so it can never read as real-time. */
 .freshness-badge {
   display: inline-flex;
   align-items: center;
@@ -322,9 +200,7 @@ body {
   padding: 0 6px;
   border: 1px solid currentColor;
   border-radius: 999px;
-  font:
-    600 9.5px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   line-height: 1;
@@ -332,8 +208,8 @@ body {
   flex-shrink: 0;
 }
 .freshness-stale {
-  color: var(--signal-yellow);
-  background: color-mix(in oklch, var(--signal-yellow) 10%, transparent);
+  color: var(--warning);
+  background: var(--warning-background);
 }
 .sparkline {
   display: flex;
@@ -368,8 +244,8 @@ body {
   display: grid;
   gap: 16px;
   padding: 14px 0 16px;
-  border-top: 2px solid var(--foreground);
-  border-bottom: 1px solid var(--border);
+  border-top: 2px solid var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .market-scan-heading {
   display: flex;
@@ -380,9 +256,7 @@ body {
 }
 .market-scan-title {
   margin: 0;
-  font:
-    600 20px/1.2 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-section-size)/1.2 var(--font-sans);
   letter-spacing: -0.015em;
 }
 .market-scan-state {
@@ -391,43 +265,43 @@ body {
   align-items: center;
   gap: 4px 14px;
   margin: 0;
-  font-size: 12.5px;
-  color: var(--muted-foreground);
+  font-size: var(--type-compact-size);
+  color: var(--text-secondary);
 }
 .market-scan-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .market-scan-status::before {
   content: '';
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--muted-foreground);
+  background: var(--text-muted);
 }
 /* Status words mix their token toward the text color so small type clears 4.5:1 in both
    themes; the dot keeps the pure token. */
 .market-scan-partial {
-  color: color-mix(in oklch, var(--accent-amber) 72%, var(--foreground));
+  color: var(--warning);
 }
 .market-scan-partial::before {
-  background: var(--accent-amber);
+  background: var(--warning);
 }
 .market-scan-failed {
-  color: color-mix(in oklch, var(--destructive) 72%, var(--foreground));
+  color: var(--error);
 }
 .market-scan-failed::before {
-  background: var(--destructive);
+  background: var(--error);
 }
 .market-scan-dev {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .market-scan-dev::before {
-  border: 1px dashed var(--muted-foreground);
+  border: 1px dashed var(--text-muted);
   background: transparent;
 }
 .market-scan-stats {
@@ -440,34 +314,32 @@ body {
   min-width: 0;
 }
 .market-scan-stats dt {
-  font-size: 11.5px;
+  font-size: var(--type-caption-size);
   font-weight: 500;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .market-scan-stats dd {
   margin: 3px 0 0;
-  font-size: 14px;
+  font-size: var(--type-body-size);
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .market-scan-stats .market-scan-sub {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   font-weight: 400;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .market-scan-label {
   margin: 0 0 8px;
-  font:
-    600 14px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-body-size) var(--font-sans);
 }
 .market-scan-rule {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   font-weight: 400;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .market-scan-list {
   display: flex;
@@ -485,40 +357,36 @@ body {
 }
 .market-scan-rank,
 .market-scan-fail-code {
-  font-size: 12.5px;
-  color: var(--muted-foreground);
+  font-size: var(--type-compact-size);
+  color: var(--text-secondary);
 }
 .market-scan-ticker {
-  font:
-    600 13.5px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-body-size) var(--font-mono);
 }
 .market-scan-score {
-  font:
-    600 15px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-component-size) var(--font-mono);
 }
 .market-scan-rationale,
 .market-scan-fit,
 .market-scan-empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 .market-scan-fit {
-  font-size: 12px;
+  font-size: var(--type-caption-size);
 }
 .market-scan-fail-code {
   font-weight: 600;
-  color: color-mix(in oklch, var(--accent-amber) 72%, var(--foreground));
+  color: var(--warning);
 }
 .market-scan-failures,
 .market-scan-coverage {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 .market-scan-cohort {
   display: grid;
@@ -527,17 +395,17 @@ body {
   align-items: baseline;
 }
 .market-scan-cohort-name {
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   font-weight: 600;
 }
 .market-scan-cohort-count {
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
 }
 .market-scan-note {
   margin: 14px 0 0;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.5;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 /* TradingView development scan: local, owner-only data, marked apart from the live scan. */
 .market-scan-devscan > .market-scan-head {
@@ -545,9 +413,9 @@ body {
 }
 .devscan-saved {
   margin: 0 0 14px;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.5;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 /* Open saved crypto scan: the entry point and its limit, then the opened file in the scan's place. */
@@ -561,9 +429,9 @@ body {
 .saved-file-limit {
   flex: 1 1 16rem;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.4;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 .saved-file-head {
@@ -574,9 +442,9 @@ body {
   gap: 8px 12px;
   margin-bottom: 14px;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   overflow-wrap: anywhere;
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--border-subtle);
   border-radius: 10px;
 }
 .saved-file-head > p {
@@ -590,38 +458,38 @@ body {
 }
 .saved-file-state {
   margin: 0 0 14px;
-  font-size: 12px;
-  color: var(--muted-foreground);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
 }
 .devscan-reload-failed {
   flex: 1 1 100%;
   padding: 10px 12px;
   overflow-wrap: anywhere;
   border-radius: 10px;
-  color: var(--signal-red);
-  background: color-mix(in oklch, var(--signal-red) 6%, transparent);
-  border: 1px solid color-mix(in oklch, var(--signal-red) 30%, transparent);
+  color: var(--error);
+  background: var(--error-background);
+  border: 1px solid var(--error-border);
 }
 .market-scan-tag {
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   font-weight: 500;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .market-scan-tag.is-long {
   font-weight: 600;
-  color: color-mix(in oklch, var(--signal-green) 72%, var(--foreground));
+  color: var(--positive);
 }
 .market-scan-tag.is-risk {
   font-weight: 600;
-  color: var(--signal-red);
+  color: var(--warning);
 }
 .market-scan-notes {
   gap: 6px;
   padding-left: 16px;
   list-style: disc;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.5;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 /* Scan review: views, filters, explanation and comparison over one recorded scan. */
@@ -633,20 +501,13 @@ body {
   gap: 10px 16px;
   padding: 16px 0 10px;
 }
-/* The active view keeps its coral thumb; the glow and text halo stay off this screen. */
-.research .segment-thumb {
-  box-shadow: none;
-}
-.dark .research .segment-option-active {
-  text-shadow: none;
-}
 .research .segment-option:not(.segment-option-active) {
-  color: color-mix(in oklch, var(--muted-foreground) 75%, var(--foreground));
+  color: var(--text-secondary);
 }
 .scan-views .segment-option {
   height: 30px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
 }
 .scan-filters {
   display: flex;
@@ -656,16 +517,16 @@ body {
 .scan-filters .portfolio-cash-input {
   width: auto;
   height: 32px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-sans);
 }
 .scan-filters .scan-search {
   width: 160px;
 }
 .scan-caption {
   margin: 0 0 14px;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .market-scan-cohort-setups + .market-scan-cohort-setups {
   margin-top: 24px;
@@ -680,15 +541,15 @@ body {
   align-items: center;
   gap: 2px 12px;
   margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--muted-foreground);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
 }
 .scan-asof .market-scan-status,
 .scan-candidates-meta .market-scan-status {
-  font-size: 12px;
+  font-size: var(--type-caption-size);
 }
 .scan-stale {
-  color: color-mix(in oklch, var(--accent-amber) 72%, var(--foreground));
+  color: var(--warning);
 }
 .scan-view-rule {
   display: block;
@@ -709,17 +570,17 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 4px 16px 24px;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
 }
 .scan-evidence:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .scan-evidence-head {
   display: grid;
   gap: 4px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .scan-evidence .scan-explain-body {
   padding: 14px 0 0;
@@ -730,9 +591,9 @@ body {
 .scan-evidence-empty {
   margin: 0;
   padding-top: 2px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.5;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 /* One row per ranked asset: rank, asset, score, setup, short reason, then Compare. */
 .scan-list-head,
@@ -759,10 +620,10 @@ body {
 }
 .scan-list-head {
   padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 11.5px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--type-caption-size);
   font-weight: 500;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-list-cols {
   padding-inline: 8px;
@@ -774,7 +635,7 @@ body {
   gap: 0;
 }
 .scan-row {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .scan-row-main {
   width: 100%;
@@ -787,23 +648,24 @@ body {
   text-align: left;
   cursor: pointer;
 }
-.scan-row-main:hover {
-  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+/* Hover is opaque, so it stays off the selected row: the selection tint and bar remain visible. */
+.scan-row:not(.is-selected) .scan-row-main:hover {
+  background: var(--surface-secondary);
 }
 .scan-row.is-selected {
-  background: color-mix(in oklch, var(--primary) 5%, transparent);
-  box-shadow: inset 2px 0 0 var(--primary);
+  background: var(--selection-background);
+  box-shadow: inset 2px 0 0 var(--action-primary);
 }
 /* The tint costs contrast: the selected row's small text moves toward the text color. */
 .scan-row.is-selected :is(.market-scan-rank, .scan-row-symbol, .scan-row-reason),
 .scan-row.is-selected .market-scan-tag:not(.is-long, .is-risk) {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .scan-row.is-selected .market-scan-tag.is-risk {
-  color: color-mix(in oklch, var(--signal-red) 72%, var(--foreground));
+  color: var(--warning);
 }
 .scan-row-main:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 .scan-row .scan-compare-toggle {
@@ -817,15 +679,15 @@ body {
   min-width: 0;
 }
 .scan-row-symbol {
-  font-size: 11.5px;
-  color: var(--muted-foreground);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 .scan-row-reason {
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 /* The score's name: read aloud on wide screens, shown where the column labels are hidden. */
@@ -839,9 +701,7 @@ body {
 }
 .scan-review .portfolio-cash-btn {
   height: 30px;
-  font:
-    500 12.5px 'DM Sans',
-    sans-serif;
+  font: 500 var(--type-compact-size) var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -856,7 +716,7 @@ body {
 .scan-compare-toggle input {
   width: 15px;
   height: 15px;
-  accent-color: var(--primary);
+  accent-color: var(--action-primary);
   cursor: inherit;
 }
 .scan-compare-toggle:has(input:disabled) {
@@ -870,14 +730,14 @@ body {
 .scan-compare-remove:focus-visible,
 .scan-guide-details > summary:focus-visible,
 .scan-review .portfolio-cash-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .scan-link-button {
   padding: 0;
   border: none;
   background: none;
-  color: var(--foreground);
+  color: var(--text-primary);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -886,12 +746,12 @@ body {
 .scan-guide-details {
   margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 .scan-guide-details > summary {
   width: fit-content;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   font-weight: 500;
   cursor: pointer;
 }
@@ -903,7 +763,7 @@ body {
 .scan-candidates {
   margin-bottom: 18px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .scan-changes .scan-facts {
   margin-bottom: 8px;
@@ -927,7 +787,7 @@ body {
   width: 100%;
   padding: 8px;
   border: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   background: none;
   color: inherit;
   font: inherit;
@@ -935,13 +795,13 @@ body {
   cursor: pointer;
 }
 .scan-changes-row:hover {
-  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+  background: var(--surface-secondary);
 }
 .scan-changes-row.is-selected {
-  box-shadow: inset 2px 0 0 var(--primary);
+  box-shadow: inset 2px 0 0 var(--action-primary);
 }
 .scan-changes-row:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 /* Candidates to review first: one Start review action, a plain key, then one card per candidate. */
@@ -960,7 +820,7 @@ body {
   margin: 0;
 }
 .scan-start button:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .scan-candidate-key,
@@ -969,15 +829,15 @@ body {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 4px 12px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
 .scan-candidate-key {
   margin-bottom: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: color-mix(in oklch, var(--foreground) 4%, transparent);
-  color: var(--muted-foreground);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
 }
 .scan-candidate-key > div,
 .scan-candidate-status > div {
@@ -985,12 +845,10 @@ body {
 }
 .scan-candidate-key dt,
 .scan-candidate-status dt {
-  font:
-    600 10px/1.9 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size)/var(--type-caption-line) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-candidate-key dd,
 .scan-candidate-status dd {
@@ -1005,10 +863,10 @@ body {
   display: grid;
   gap: 6px;
   padding: 10px 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .scan-candidate.is-selected {
-  box-shadow: inset 2px 0 0 var(--primary);
+  box-shadow: inset 2px 0 0 var(--action-primary);
 }
 .scan-candidate-head {
   display: flex;
@@ -1021,23 +879,23 @@ body {
   font-weight: 600;
 }
 .scan-candidate-state.is-long {
-  color: color-mix(in oklch, var(--signal-green) 72%, var(--foreground));
+  color: var(--positive);
 }
 .scan-candidate-state.is-risk {
-  color: var(--signal-red);
+  color: var(--warning);
 }
 .scan-candidate-detail {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-candidate-terms > summary {
   width: fit-content;
   border-radius: 4px;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   font-weight: 500;
   cursor: pointer;
 }
 .scan-candidate-terms > summary:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .scan-candidate-terms > .market-scan-fit {
@@ -1056,14 +914,14 @@ body {
   display: grid;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--muted-foreground);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
 .scan-viewing.is-saved {
-  border-left-color: var(--primary);
+  border-left-color: var(--selection-foreground);
 }
 .scan-viewing p {
   margin: 0;
@@ -1074,10 +932,10 @@ body {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 10px;
-  font-size: 14px;
+  font-size: var(--type-body-size);
 }
 .scan-viewing-title > span {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-guide {
   display: grid;
@@ -1087,23 +945,21 @@ body {
 }
 .scan-guide dt,
 .scan-facts dt {
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-guide dd {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.45;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-compare {
   margin-top: 14px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
 }
 .scan-compare-head {
@@ -1124,13 +980,13 @@ body {
   min-width: 420px;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.4;
 }
 .scan-compare-table th,
 .scan-compare-table td {
   padding: 7px 8px 7px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
@@ -1147,15 +1003,13 @@ body {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--card);
-  box-shadow: inset -1px 0 0 var(--border);
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--border-subtle);
   width: 6.5rem;
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 /* Daily candidates: heading and purpose, one batch summary band, warnings in full view, the
    ranked list as the main content, then disclosures for provenance. Scoped to the board. */
@@ -1166,7 +1020,7 @@ body {
   display: grid;
   gap: 6px;
   padding-top: 14px;
-  border-top: 2px solid var(--foreground);
+  border-top: 2px solid var(--text-primary);
 }
 .daily-title-row {
   display: flex;
@@ -1178,20 +1032,20 @@ body {
 .daily-lede {
   max-width: 76ch;
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--type-body-size);
   line-height: 1.5;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   text-wrap: pretty;
 }
 .daily-lede strong {
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .daily-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 16px 0 0;
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--border-subtle);
 }
 .daily-summary > div {
   min-width: 0;
@@ -1201,17 +1055,17 @@ body {
   padding-left: 0;
 }
 .daily-summary > div + div {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
 }
 .daily-summary dt,
 .daily-facts dt {
-  font-size: 11.5px;
+  font-size: var(--type-caption-size);
   font-weight: 500;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .daily-summary dd {
   margin: 4px 0 0;
-  font-size: 15px;
+  font-size: var(--type-component-size);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -1219,13 +1073,13 @@ body {
 .daily-summary dd.market-scan-sub,
 .daily-facts dd.market-scan-sub {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   font-weight: 400;
   line-height: 1.4;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .daily-attempt-failed {
-  color: color-mix(in oklch, var(--destructive) 72%, var(--foreground));
+  color: var(--error);
 }
 /* Warnings: full text, tinted by their own hue; failures and refusals in the destructive hue. */
 .daily-notice {
@@ -1236,7 +1090,7 @@ body {
   padding: 10px 12px;
   border: 1px solid;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
 .daily-notice > svg {
@@ -1249,21 +1103,21 @@ body {
   overflow-wrap: anywhere;
 }
 .daily-notice.is-warn {
-  color: color-mix(in oklch, var(--accent-amber) 55%, var(--foreground));
-  background: var(--accent-amber-soft);
-  border-color: var(--accent-amber-border);
+  color: var(--warning);
+  background: var(--warning-background);
+  border-color: var(--warning-border);
 }
 .daily-notice.is-fail {
-  color: color-mix(in oklch, var(--destructive) 70%, var(--foreground));
-  background: color-mix(in oklch, var(--destructive) 7%, var(--background));
-  border-color: color-mix(in oklch, var(--destructive) 32%, transparent);
+  color: var(--error);
+  background: var(--error-background);
+  border-color: var(--error-border);
 }
 .daily-empty {
   display: block;
   margin-top: 16px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .daily-list {
   margin-top: 22px;
@@ -1276,27 +1130,25 @@ body {
   position: relative;
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.35;
 }
 .discovery-table caption {
   padding: 0 0 10px;
   caption-side: top;
   text-align: left;
-  font-size: 12.5px;
-  color: var(--muted-foreground);
+  font-size: var(--type-compact-size);
+  color: var(--text-secondary);
 }
 .discovery-table caption strong {
   margin-right: 8px;
-  font:
-    600 15px 'DM Sans',
-    sans-serif;
-  color: var(--foreground);
+  font: 600 var(--type-component-size) var(--font-sans);
+  color: var(--text-primary);
 }
 .discovery-table th,
 .discovery-table td {
   padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   text-align: left;
   vertical-align: middle;
   font-weight: 400;
@@ -1304,18 +1156,18 @@ body {
 .discovery-table thead th {
   padding-block: 0 8px;
   border-top: none;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 22%, transparent);
-  font-size: 11.5px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--type-caption-size);
   font-weight: 500;
   white-space: nowrap;
   vertical-align: bottom;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .discovery-table tbody tr:first-child > * {
   border-top: none;
 }
 .discovery-table tbody tr:hover {
-  background: color-mix(in oklch, var(--muted) 70%, transparent);
+  background: var(--surface-secondary);
 }
 .discovery-table .discovery-pair {
   width: 15rem;
@@ -1327,40 +1179,38 @@ body {
 td.discovery-number,
 .discovery-symbol,
 .discovery-symbol-list {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
 }
 td.discovery-number {
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   font-weight: 500;
 }
 .discovery-symbol {
   display: block;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .discovery-sub {
   display: block;
   margin-top: 2px;
-  font:
-    400 11.5px 'DM Sans',
-    sans-serif;
-  color: var(--muted-foreground);
+  font: 400 var(--type-caption-size) var(--font-sans);
+  color: var(--text-secondary);
 }
 .discovery-table .discovery-class-col {
   padding-left: 32px;
 }
 .discovery-class {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .discovery-class.is-classified {
   display: inline-block;
   padding: 0 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--type-caption-size);
   line-height: 1.6;
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .discovery-class-inline,
 .discovery-class-legend {
@@ -1370,17 +1220,17 @@ td.discovery-number {
   width: 8.5rem;
 }
 .discovery-symbol-list {
-  font-size: 11.5px;
-  color: var(--muted-foreground);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 /* Secondary detail: closed by default, one consistent row per disclosure. */
 .daily-disclosures {
   margin-top: 22px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .daily-disclosure {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 .daily-disclosure > summary {
   display: flex;
@@ -1389,34 +1239,32 @@ td.discovery-number {
   gap: 4px 8px;
   padding: 11px 0;
   list-style: none;
-  font:
-    600 13.5px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-body-size) var(--font-sans);
   cursor: pointer;
 }
 .daily-disclosure > summary::-webkit-details-marker {
   display: none;
 }
 .daily-disclosure > summary:hover .daily-chevron {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .daily-disclosure > summary:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 4px;
 }
 .daily-chevron {
   flex: none;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .daily-disclosure[open] > summary .daily-chevron {
   transform: rotate(90deg);
 }
 .daily-disclosure-hint {
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   font-weight: 400;
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 .daily-disclosure-body {
   padding: 0 0 16px 23px;
@@ -1435,7 +1283,7 @@ td.discovery-number {
 .daily-facts dd {
   grid-column: 2;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -1445,7 +1293,7 @@ td.discovery-number {
   max-width: 96ch;
   margin: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
   list-style: none;
 }
@@ -1466,7 +1314,7 @@ td.discovery-number {
     border-left: none;
   }
   .daily-summary > div:nth-child(n + 3) {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--border-subtle);
   }
   .daily-facts > div {
     grid-template-columns: minmax(0, 1fr);
@@ -1527,14 +1375,14 @@ td.discovery-number {
   width: 22px;
   height: 22px;
   margin-top: 4px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   background: transparent;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 .scan-compare-remove:hover {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .asset-details-sheet.scan-explain {
   width: min(640px, 100%);
@@ -1544,7 +1392,7 @@ td.discovery-number {
   top: 0;
   z-index: 1;
   padding-bottom: 12px;
-  background: var(--card);
+  background: var(--surface-elevated);
 }
 .scan-explain-body {
   display: grid;
@@ -1573,11 +1421,11 @@ td.discovery-number {
   gap: 4px;
   margin: 0 0 10px;
   padding: 8px 10px;
-  border-left: 2px solid var(--accent-amber);
+  border-left: 2px solid var(--warning);
   border-radius: 0 6px 6px 0;
-  background: color-mix(in oklch, var(--accent-amber) 8%, transparent);
+  background: var(--warning-background);
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
 .scan-evidence-section {
@@ -1596,9 +1444,9 @@ td.discovery-number {
 /* The optional Manual Spot scenario sits apart from the evidence review, in its own block. */
 .scan-explain-body > .spot-scenario {
   padding: 14px;
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--border-subtle);
   border-radius: 10px;
-  background: color-mix(in oklch, var(--foreground) 3%, transparent);
+  background: var(--surface-secondary);
 }
 .scan-check + .scan-check {
   margin-top: 10px;
@@ -1609,19 +1457,17 @@ td.discovery-number {
   align-items: baseline;
   gap: 4px 10px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   font-weight: 600;
 }
 .scan-check-state {
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-check-state.is-met {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .scan-clauses {
   display: grid;
@@ -1633,12 +1479,12 @@ td.discovery-number {
 .scan-clauses li {
   display: flex;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.45;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .scan-clauses li.is-met {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .scan-clauses svg {
   flex-shrink: 0;
@@ -1652,7 +1498,7 @@ td.discovery-number {
 }
 .scan-facts dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   overflow-wrap: anywhere;
 }
 .scan-effects {
@@ -1663,9 +1509,7 @@ td.discovery-number {
 }
 .scan-effects-title {
   margin: 0 0 6px;
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -1680,7 +1524,7 @@ td.discovery-number {
   align-items: baseline;
   gap: 4px 10px;
   margin: 0 0 8px;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
 .spot-inputs {
@@ -1701,37 +1545,35 @@ td.discovery-number {
   grid-column: 1 / -1;
   justify-self: start;
   height: 30px;
-  font:
-    500 12.5px 'DM Sans',
-    sans-serif;
+  font: 500 var(--type-compact-size) var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
 }
 .spot-inputs > .portfolio-cash-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .spot-field {
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
 }
 .spot-field .portfolio-cash-input {
   width: 100%;
 }
 .spot-field .portfolio-cash-input[aria-invalid='true'] {
-  border-color: var(--signal-red);
+  border-color: var(--error);
 }
 .spot-field-error {
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.45;
-  color: var(--signal-red);
+  color: var(--error);
 }
 .spot-result {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 @media (max-width: 560px) {
   .spot-inputs {
@@ -1765,7 +1607,7 @@ td.discovery-number {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--primary);
+  accent-color: var(--action-primary);
 }
 .spot-record .spot-textarea {
   height: auto;
@@ -1794,9 +1636,7 @@ td.discovery-number {
 .spot-record-actions > .portfolio-cash-btn,
 .spot-record > div > .portfolio-cash-btn {
   height: 30px;
-  font:
-    500 12.5px 'DM Sans',
-    sans-serif;
+  font: 500 var(--type-compact-size) var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1805,7 +1645,7 @@ td.discovery-number {
   opacity: 0.55;
 }
 .spot-record .portfolio-cash-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 @media (max-width: 760px) {
@@ -1819,13 +1659,13 @@ td.discovery-number {
   .scan-views .segment-option {
     gap: 5px;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: var(--type-caption-size);
   }
   /* Counts lose their box on a phone so three views fit one row. */
   .scan-views .segment-tag {
     padding: 0;
     border: none;
-    font-size: 11px;
+    font-size: var(--type-caption-size);
     letter-spacing: 0;
   }
   .scan-filters {
@@ -1888,10 +1728,8 @@ td.discovery-number {
     height: auto;
     margin-right: 4px;
     clip-path: none;
-    font:
-      500 11.5px 'DM Sans',
-      sans-serif;
-    color: var(--muted-foreground);
+    font: 500 var(--type-caption-size) var(--font-sans);
+    color: var(--text-secondary);
   }
   .scan-explain-body {
     padding: 4px 16px 20px;
@@ -1940,14 +1778,14 @@ td.discovery-number {
   gap: 15px;
   padding: 14px 16px;
   margin-bottom: 20px;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   border-radius: 12px;
-  color: var(--signal-red);
-  background: color-mix(in oklch, var(--signal-red) 6%, transparent);
-  border: 1px solid color-mix(in oklch, var(--signal-red) 30%, transparent);
+  color: var(--error);
+  background: var(--error-background);
+  border: 1px solid var(--error-border);
 }
 .skeleton {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-secondary);
   border-radius: 8px;
   animation: pulse 1.5s infinite;
 }
@@ -1980,8 +1818,8 @@ td.discovery-number {
   grid-auto-columns: 1fr;
   padding: 3px;
   border-radius: 999px;
-  background: var(--secondary);
-  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
 }
 .segment-thumb {
   position: absolute;
@@ -1990,11 +1828,8 @@ td.discovery-number {
   left: 3px;
   width: calc((100% - 6px) / var(--segments, 2));
   border-radius: 999px;
-  background: color-mix(in oklch, var(--primary) 16%, rgba(255, 255, 255, 0.06));
-  border: 1px solid color-mix(in oklch, var(--primary) 38%, transparent);
-  box-shadow:
-    0 0 18px color-mix(in oklch, var(--primary) 14%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: var(--selection-background);
+  border: 1px solid var(--action-primary);
   transition: transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   will-change: transform;
 }
@@ -2010,10 +1845,8 @@ td.discovery-number {
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: var(--muted-foreground);
-  font:
-    600 13px 'DM Sans',
-    sans-serif;
+  color: var(--text-secondary);
+  font: 600 var(--type-compact-size) var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -2021,37 +1854,29 @@ td.discovery-number {
     transform 150ms ease-out;
 }
 .segment-option:hover {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .segment-option:active {
   transform: scale(0.96);
 }
 .segment-option-active {
-  color: var(--foreground);
-}
-/* Dark theme: active tab in pure white for maximum contrast (rule after
-   :hover so it wins while hovering the selected tab). */
-.dark .segment-option-active {
-  color: #fff;
-  text-shadow: 0 0 14px color-mix(in oklch, var(--brand-blue) 40%, transparent);
+  color: var(--text-primary);
 }
 .segment-option:focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .segment-tag {
   padding: 1px 5px;
   border: 1px solid currentColor;
   border-radius: 4px;
-  font:
-    600 9px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.7;
 }
 .segment-option-active .segment-tag {
-  color: var(--brand-blue);
+  color: var(--selection-foreground);
   opacity: 1;
 }
 
@@ -2073,7 +1898,7 @@ td.discovery-number {
     min-height: 30px;
     padding: 4px 10px;
     gap: 5px;
-    font-size: 12px;
+    font-size: var(--type-caption-size);
   }
 }
 
@@ -2103,7 +1928,7 @@ td.discovery-number {
   }
   .terminal-header .segment-option {
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: var(--type-caption-size);
   }
 }
 @media (max-width: 420px) {
@@ -2128,30 +1953,25 @@ td.discovery-number {
   margin-bottom: 22px;
 }
 .portfolio-title {
-  font:
-    600 26px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-page-size) var(--font-sans);
   letter-spacing: -0.02em;
 }
 .pnl-up {
-  color: var(--signal-green);
+  color: var(--positive);
 }
 .pnl-down {
-  color: var(--signal-red);
+  color: var(--negative);
 }
 .portfolio-workspace-card {
   min-width: 0;
   margin-top: 0;
   padding: 24px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  background: var(--card);
-  box-shadow: var(--card-shadow);
+  background: var(--surface);
 }
 .portfolio-section-title {
-  font:
-    600 20px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-section-size) var(--font-sans);
   letter-spacing: -0.025em;
 }
 /* Inputs and actions shared by scan evidence and the journal. */
@@ -2159,16 +1979,14 @@ td.discovery-number {
   width: 92px;
   height: 30px;
   padding: 0 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--background);
-  color: var(--foreground);
-  font:
-    500 12px 'JetBrains Mono',
-    monospace;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 500 var(--type-caption-size) var(--font-mono);
 }
 .portfolio-cash-input:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 .portfolio-cash-btn {
@@ -2177,14 +1995,12 @@ td.discovery-number {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: transparent;
-  color: var(--foreground);
+  color: var(--text-primary);
   cursor: pointer;
-  font:
-    600 11px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   transition:
@@ -2192,8 +2008,7 @@ td.discovery-number {
     background 0.15s ease-out;
 }
 .portfolio-cash-btn:hover {
-  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
-  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  border-color: var(--action-primary);
 }
 @media (max-width: 760px) {
   .portfolio-cash-input {
@@ -2213,7 +2028,7 @@ td.discovery-number {
   display: grid;
   gap: 8px;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 /* Keep linked journal entries clear of the sticky header. */
 .spot-experiments,
@@ -2229,7 +2044,7 @@ td.discovery-number {
 }
 .experiment-item {
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
 }
 .experiment-item > summary {
@@ -2241,7 +2056,7 @@ td.discovery-number {
   cursor: pointer;
 }
 .experiment-item > summary:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .experiment-detail {
@@ -2258,13 +2073,13 @@ td.discovery-number {
 .experiment-history,
 .experiment-observations > li {
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
 }
 .experiment-entry-actions summary,
 .experiment-history > summary {
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
   font-weight: 600;
 }
 .experiment-entry-actions .spot-textarea {
@@ -2291,7 +2106,7 @@ td.discovery-number {
 .experiment-overview dd > .scan-facts {
   margin: 6px 0 0;
   padding-left: 10px;
-  border-left: 2px solid var(--border);
+  border-left: 2px solid var(--border-subtle);
 }
 .experiment-provenance[open] > summary {
   margin-bottom: 8px;
@@ -2314,7 +2129,7 @@ td.discovery-number {
 .experiment-compare-side {
   min-width: 0;
   padding-left: 10px;
-  border-left: 2px solid var(--border);
+  border-left: 2px solid var(--border-subtle);
 }
 .experiment-compare-side > .market-scan-fit {
   margin: 0 0 8px;
@@ -2365,21 +2180,19 @@ td.discovery-number {
 .spot-chip {
   margin-left: 6px;
   padding: 2px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
   vertical-align: middle;
-  color: var(--muted-foreground);
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
+  color: var(--text-secondary);
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .spot-note,
 .spot-status {
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.6;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .spot-note {
   margin-top: 6px;
@@ -2395,11 +2208,11 @@ td.discovery-number {
 .spot-failed {
   padding: 10px 12px;
   overflow-wrap: anywhere;
-  border: 1px solid color-mix(in oklch, var(--signal-red) 30%, transparent);
+  border: 1px solid var(--error-border);
   border-radius: 10px;
-  background: color-mix(in oklch, var(--signal-red) 6%, transparent);
-  color: var(--signal-red);
-  font-size: 13px;
+  background: var(--error-background);
+  color: var(--error);
+  font-size: var(--type-compact-size);
   line-height: 1.5;
 }
 .spot-card .portfolio-cash-btn[aria-disabled='true'] {
@@ -2407,22 +2220,20 @@ td.discovery-number {
   opacity: 0.55;
 }
 .spot-card .portfolio-cash-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .spot-table {
   width: 100%;
   border-collapse: collapse;
-  color: var(--foreground);
-  font:
-    500 13px 'JetBrains Mono',
-    monospace;
+  color: var(--text-primary);
+  font: 500 var(--type-compact-size) var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .spot-table th,
 .spot-table td {
   padding: 9px 0 9px 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -2433,8 +2244,8 @@ td.discovery-number {
 }
 .spot-table thead th {
   border-top: 0;
-  color: var(--muted-foreground);
-  font-size: 11px;
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -2443,16 +2254,14 @@ td.discovery-number {
   gap: 14px;
   margin-top: 10px;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 .spot-executions-head {
   display: grid;
   gap: 14px;
 }
 .spot-executions h4 {
-  font:
-    600 15px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-component-size) var(--font-sans);
   letter-spacing: -0.01em;
 }
 .spot-execution-controls {
@@ -2464,10 +2273,8 @@ td.discovery-number {
 .spot-execution-controls label {
   display: grid;
   gap: 5px;
-  color: var(--muted-foreground);
-  font:
-    600 10px 'JetBrains Mono',
-    monospace;
+  color: var(--text-secondary);
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -2475,20 +2282,18 @@ td.discovery-number {
 .spot-execution-controls input {
   min-height: 34px;
   padding: 0 30px 0 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--card);
-  color: var(--foreground);
-  font:
-    500 12px 'JetBrains Mono',
-    monospace;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 500 var(--type-caption-size) var(--font-mono);
 }
 .spot-execution-controls input {
   padding: 0 10px;
 }
 .spot-execution-controls select:focus-visible,
 .spot-execution-controls input:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .spot-coverage {
@@ -2496,33 +2301,31 @@ td.discovery-number {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  background: var(--border);
+  background: var(--border-subtle);
 }
 .spot-coverage > div {
   min-width: 0;
   padding: 10px 12px;
-  background: var(--card);
+  background: var(--surface);
 }
 .spot-coverage dt {
-  color: var(--muted-foreground);
-  font:
-    600 9px 'JetBrains Mono',
-    monospace;
+  color: var(--text-secondary);
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 .spot-coverage dd {
   margin-top: 4px;
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: var(--type-caption-size);
   line-height: 1.45;
 }
 .spot-execution-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
 }
 .spot-execution-table {
@@ -2543,9 +2346,7 @@ td.discovery-number {
   gap: 10px;
 }
 .spot-executions h5 {
-  font:
-    600 13px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-compact-size) var(--font-sans);
 }
 .spot-reasons {
   display: grid;
@@ -2553,8 +2354,8 @@ td.discovery-number {
   max-width: 72ch;
   padding-left: 18px;
   list-style: disc;
-  color: var(--muted-foreground);
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-size: var(--type-compact-size);
   line-height: 1.55;
 }
 @media (max-width: 480px) {
@@ -2578,8 +2379,8 @@ td.discovery-number {
 
 .holding {
   border-radius: 16px;
-  border: 1px solid var(--border);
-  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -2592,7 +2393,7 @@ td.discovery-number {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--scrim);
   animation: auth-overlay-in 220ms ease-out both;
 }
 .auth-overlay.is-closing {
@@ -2600,16 +2401,10 @@ td.discovery-number {
 }
 .auth-sheet {
   width: min(400px, 100%);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 20px;
-  background:
-    radial-gradient(
-      400px 200px at 100% 0%,
-      color-mix(in oklch, var(--brand-blue) 9%, transparent),
-      transparent 60%
-    ),
-    var(--card);
-  box-shadow: var(--overlay-shadow);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-overlay);
 }
 .auth-header {
   display: flex;
@@ -2619,18 +2414,14 @@ td.discovery-number {
   padding: 18px 20px 0;
 }
 .auth-eyebrow {
-  font:
-    600 11px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .auth-title {
   margin-top: 4px;
-  font:
-    600 22px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-page-size) var(--font-sans);
   letter-spacing: -0.02em;
 }
 .auth-close {
@@ -2641,8 +2432,8 @@ td.discovery-number {
   height: 34px;
   border: none;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--muted-foreground);
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
   transition:
     color 0.15s ease-out,
@@ -2650,8 +2441,8 @@ td.discovery-number {
     transform 0.15s ease-out;
 }
 .auth-close:hover {
-  color: var(--foreground);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  background: var(--surface-secondary);
 }
 .auth-close:active {
   transform: scale(0.92);
@@ -2668,29 +2459,25 @@ td.discovery-number {
   gap: 4px;
 }
 .auth-label {
-  font:
-    600 12px 'DM Sans',
-    sans-serif;
-  color: var(--muted-foreground);
+  font: 600 var(--type-caption-size) var(--font-sans);
+  color: var(--text-secondary);
 }
 .auth-input {
   height: 38px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
-  background: var(--background);
-  color: var(--foreground);
-  font:
-    500 13px 'JetBrains Mono',
-    monospace;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 500 var(--type-compact-size) var(--font-mono);
   outline: none;
   transition:
     border-color 0.15s ease-out,
     box-shadow 0.15s ease-out;
 }
 .auth-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 20%, transparent);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
 }
 .auth-remember {
   display: flex;
@@ -2698,25 +2485,25 @@ td.discovery-number {
   gap: 8px;
   width: fit-content;
   padding: 2px 0;
-  color: var(--muted-foreground);
-  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-size: var(--type-compact-size);
   cursor: pointer;
 }
 .auth-remember input {
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: var(--primary);
+  accent-color: var(--action-primary);
   cursor: pointer;
 }
 .auth-error {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid color-mix(in oklch, var(--signal-red) 35%, transparent);
+  border: 1px solid var(--error-border);
   border-radius: 10px;
-  background: color-mix(in oklch, var(--signal-red) 8%, transparent);
-  color: var(--signal-red);
-  font-size: 12.5px;
+  background: var(--error-background);
+  color: var(--error);
+  font-size: var(--type-compact-size);
   line-height: 1.45;
 }
 .auth-submit {
@@ -2726,13 +2513,10 @@ td.discovery-number {
   padding: 0 18px;
   border: none;
   border-radius: 12px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font:
-    600 13px 'DM Sans',
-    sans-serif;
+  background: var(--action-primary);
+  color: var(--action-foreground);
+  font: 600 var(--type-compact-size) var(--font-sans);
   cursor: pointer;
-  box-shadow: 0 0 24px color-mix(in oklch, var(--primary) 16%, transparent);
   transition:
     filter 0.15s ease-out,
     transform 0.15s ease-out;
@@ -2766,22 +2550,18 @@ td.discovery-number {
 
 @keyframes price-flash-up {
   0% {
-    background-color: color-mix(in oklch, var(--signal-green) 20%, transparent);
-    box-shadow: 0 0 12px color-mix(in oklch, var(--signal-green) 40%, transparent);
+    background-color: var(--positive-background);
   }
   100% {
     background-color: transparent;
-    box-shadow: 0 0 0 transparent;
   }
 }
 @keyframes price-flash-down {
   0% {
-    background-color: color-mix(in oklch, var(--signal-red) 20%, transparent);
-    box-shadow: 0 0 12px color-mix(in oklch, var(--signal-red) 40%, transparent);
+    background-color: var(--negative-background);
   }
   100% {
     background-color: transparent;
-    box-shadow: 0 0 0 transparent;
   }
 }
 .price-flash-up {
@@ -2809,10 +2589,9 @@ td.discovery-number {
     box-shadow 0.18s ease-out;
 }
 .asset-icon:hover {
-  color: var(--foreground);
-  border-color: color-mix(in oklch, var(--primary) 60%, transparent);
-  background-color: color-mix(in oklch, var(--primary) 12%, transparent);
-  box-shadow: 0 0 16px color-mix(in oklch, var(--primary) 16%, transparent);
+  color: var(--text-primary);
+  border-color: var(--action-primary);
+  background-color: var(--surface-secondary);
 }
 .asset-icon-sm {
   width: 22px;
@@ -2827,20 +2606,20 @@ td.discovery-number {
   height: 40px;
 }
 .asset-icon-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   user-select: none;
 }
 .asset-icon-sm .asset-icon-mono {
-  font-size: 9px;
+  font-size: var(--type-caption-size);
 }
 .asset-icon-md .asset-icon-mono {
-  font-size: 11px;
+  font-size: var(--type-caption-size);
 }
 .asset-icon-lg .asset-icon-mono {
-  font-size: 13px;
+  font-size: var(--type-compact-size);
 }
 .asset-icon-img {
   width: 100%;
@@ -2862,7 +2641,7 @@ td.discovery-number {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--scrim);
   animation: asset-details-overlay-in 220ms ease-out both;
 }
 .asset-details-overlay.is-closing {
@@ -2874,16 +2653,10 @@ td.discovery-number {
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 24px;
-  background:
-    radial-gradient(
-      520px 240px at 100% 0%,
-      color-mix(in oklch, var(--primary) 10%, transparent),
-      transparent 60%
-    ),
-    var(--card);
-  box-shadow: var(--overlay-shadow);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-overlay);
   animation: asset-details-sheet-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .asset-details-sheet.is-closing {
@@ -2897,18 +2670,14 @@ td.discovery-number {
   padding: 24px 24px 0;
 }
 .asset-details-eyebrow {
-  font:
-    600 11px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .asset-details-name {
   margin-top: 3px;
-  font:
-    600 24px 'DM Sans',
-    sans-serif;
+  font: 600 var(--type-page-size) var(--font-sans);
   letter-spacing: -0.02em;
 }
 .asset-details-close {
@@ -2920,8 +2689,8 @@ td.discovery-number {
   flex-shrink: 0;
   border: none;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--muted-foreground);
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
   transition:
     color 0.15s ease-out,
@@ -2929,26 +2698,24 @@ td.discovery-number {
     transform 0.15s ease-out;
 }
 .asset-details-close:hover {
-  color: var(--foreground);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  background: var(--surface-secondary);
 }
 .asset-details-close:active {
   transform: scale(0.92);
 }
 .quant-breakdown-title {
   margin-right: auto;
-  font:
-    600 11px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .quant-rationale {
   margin: 10px 0 14px;
-  font-size: 13px;
+  font-size: var(--type-compact-size);
   line-height: 1.45;
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 .quant-factors {
   display: grid;
@@ -2962,33 +2729,31 @@ td.discovery-number {
   grid-template-columns: 11rem 1fr 2rem 2.5rem;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: var(--type-compact-size);
 }
 .quant-factor-label span {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
 }
 .quant-factor-track {
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--muted);
+  background: var(--surface-secondary);
 }
 .quant-factor-bar {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent-violet);
+  background: var(--series-secondary);
 }
 .quant-factor-value,
 .quant-factor-weight {
-  font:
-    600 12px 'JetBrains Mono',
-    monospace;
+  font: 600 var(--type-caption-size) var(--font-mono);
   text-align: right;
 }
 .quant-factor-weight {
-  font-size: 10.5px;
-  color: var(--muted-foreground);
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
 }
 @media (max-width: 500px) {
   .quant-factor {
@@ -3049,13 +2814,11 @@ td.discovery-number {
   justify-content: center;
   gap: 10px;
   height: 42px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
-  background: color-mix(in oklch, var(--background) 60%, transparent);
-  color: var(--foreground);
-  font:
-    600 13.5px 'DM Sans',
-    sans-serif;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 600 var(--type-body-size) var(--font-sans);
   cursor: pointer;
   transition:
     transform 0.15s ease-out,
@@ -3064,9 +2827,7 @@ td.discovery-number {
     box-shadow 0.2s ease-out;
 }
 .oauth-button:hover {
-  border-color: color-mix(in oklch, var(--primary) 50%, transparent);
-  background: color-mix(in oklch, var(--primary) 10%, transparent);
-  box-shadow: 0 0 22px color-mix(in oklch, var(--primary) 9%, transparent);
+  border-color: var(--action-primary);
 }
 .oauth-button:active {
   transform: scale(0.98);
@@ -3076,7 +2837,7 @@ td.discovery-number {
   cursor: not-allowed;
 }
 .oauth-button:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .auth-divider {
@@ -3084,10 +2845,8 @@ td.discovery-number {
   align-items: center;
   gap: 12px;
   margin: 11px 20px 0;
-  color: var(--muted-foreground);
-  font:
-    600 10.5px 'JetBrains Mono',
-    monospace;
+  color: var(--text-secondary);
+  font: 600 var(--type-caption-size) var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -3096,7 +2855,7 @@ td.discovery-number {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--border);
+  background: var(--border-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3111,16 +2870,16 @@ td.discovery-number {
 /* Fill linking: the Experiment cell of an execution row, and linked fills in Account. */
 .spot-link-btn {
   padding: 2px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: var(--card);
-  color: var(--foreground);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
   cursor: pointer;
 }
 .spot-link-btn:focus-visible,
 .spot-execution-table [tabindex='-1']:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .spot-link-panel .spot-field {
@@ -3139,7 +2898,7 @@ td.discovery-number {
 }
 .experiment-fill {
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
 }
 .experiment-fill code {

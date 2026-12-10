@@ -396,9 +396,18 @@ similarity service; only text terms and published classification codes were used
     `021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17`.
   - Name-table copyright: "Copyright 2024 The Geist Project Authors".
   - Loaded from the local file with Core Text and never installed system-wide.
-  - The repository contains only the outlined artwork, not the font files.
-- Installing the npm package, or self-hosting the fonts in the application, is a separate change
-  that needs approval.
+- **Application fonts (Stage 1, 2026-12-10):** the interface self-hosts Geist and Geist Mono from
+  the same verified v1.9.2 release asset, with no npm package and no remote font request.
+  - `public/fonts/geist/Geist-Variable.woff2`, from `Geist/webfonts/Geist[wght].woff2`, 69,488
+    bytes, SHA-256 `3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e`.
+  - `public/fonts/geist/GeistMono-Variable.woff2`, from `GeistMono/webfonts/GeistMono[wght].woff2`,
+    71,212 bytes, SHA-256 `5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4`.
+  - `public/fonts/geist/OFL.txt`, the release's licence text with its copyright notice, SHA-256
+    `021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17`.
+  - Unmodified variable WOFF2 files, declared in `src/styles.css` for weights 400–600 only, with
+    `font-display: swap` and system fallbacks from `--font-sans` / `--font-mono`. One variable file
+    per family (140,700 bytes together) is smaller than the three static weights it replaces
+    (Geist 400/500/600 and Geist Mono 400/500/600 WOFF2: 291,608 bytes).
 
 ## 12. Approval records (new in 1.1)
 

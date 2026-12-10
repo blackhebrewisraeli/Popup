@@ -51,7 +51,7 @@ Thanks for helping out. This guide covers local setup, the standards every chang
 
 ### UI
 
-- Colors come from the semantic CSS tokens in [`styles.css`](./src/styles.css). Define each new token in both `:root` (light) and `.dark`. Signal greens, ambers, and reds must look the same in every view.
+- Colors and type come from the semantic tokens in [`src/tokens.css`](./src/tokens.css), the production copy of the approved [`docs/design/tokens.css`](./docs/design/tokens.css) ([DESIGN.md](./DESIGN.md)). Choose a token by its role in [`token-reference.md`](./docs/design/token-reference.md); never write a colour literal or pick a colour by theme. Change a token in both files and its reference row together: the token audit in `npm test` fails on drift, an undocumented token, a merged financial/system role, a raw colour or a contrast pair below WCAG AA. Exceptions are recorded in [`token-migration-baseline.md`](./docs/design/token-migration-baseline.md).
 - Check every UI change in both light and dark mode, and at phone width.
 - Keep Radix accessibility intact: keyboard navigation, focus management, and labels.
 - Don't hand-edit generated files: `src/routeTree.gen.ts` and `src/integrations/supabase/types.ts`.
