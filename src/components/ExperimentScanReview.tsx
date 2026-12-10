@@ -195,7 +195,7 @@ export function ExperimentScanReview({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="compact"
               onClick={() => {
                 close();
                 choose.current?.focus();

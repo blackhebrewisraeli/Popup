@@ -7,9 +7,10 @@ import { DailyCandidates } from '@/components/DailyCandidates';
 import { MarketScanSummary } from '@/components/MarketScanSummary';
 import { OwnerSummary } from '@/components/OwnerSummary';
 import { OpenSavedScanFile, SavedScanFileView } from '@/components/SavedScanFile';
-import { Segmented } from '@/components/Segmented';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
+import { TabPanel, TabsList } from '@/components/ui/tabs';
 import { useMarketScan } from '@/hooks/useMarketScan';
 import { useSavedScanFile } from '@/hooks/useSavedScanFile';
 import { fetchAssets } from '@/lib/assets';
@@ -41,16 +42,23 @@ function DailyModelScan({ active }: Readonly<{ active: boolean }>) {
   return (
     <>
       {universe.isError && (
-        <div role="alert" className="error-banner">
+        <Alert
+          tone="error"
+          title={
+            universe.data ? 'Refresh failed.' : 'Could not load the Binance Spot scan universe.'
+          }
+          actions={
+            <Button variant="outline" size="compact" onClick={() => void universe.refetch()}>
+              Retry
+            </Button>
+          }
+        >
           <span>
             {universe.data
-              ? 'Refresh failed. The scan uses the last loaded symbol list.'
-              : 'Could not load the Binance Spot scan universe.'}
+              ? 'The scan uses the last loaded symbol list.'
+              : 'No scan is shown until the universe can be loaded.'}
           </span>
-          <Button variant="outline" size="sm" onClick={() => void universe.refetch()}>
-            Retry
-          </Button>
-        </div>
+        </Alert>
       )}
       {universe.isSuccess && tickers.length === 0 && (
         <p role="status">No Binance Spot pairs are configured for the daily model scan.</p>
@@ -65,7 +73,7 @@ function DailyModelScan({ active }: Readonly<{ active: boolean }>) {
         />
       )}
       {scan.isError && (
-        <Button variant="outline" size="sm" onClick={() => void scan.refetch()}>
+        <Button variant="outline" size="compact" onClick={() => void scan.refetch()}>
           Retry scan
         </Button>
       )}
@@ -94,7 +102,8 @@ export function ResearchZone({
   return (
     <div className="research">
       <div className="research-bar">
-        <Segmented
+        <TabsList
+          id="research"
           value={place}
           ariaLabel="Research"
           className="scan-views research-places"
@@ -112,11 +121,13 @@ export function ResearchZone({
           </p>
         )}
       </div>
-      <div hidden={place !== 'scan'}>
+      <TabPanel id="research" value="scan" activeValue={place}>
         {file && <SavedScanFileView file={file} onClose={closeFile} />}
         <div hidden={file !== null}>{scan(place === 'scan' && file === null)}</div>
-      </div>
-      {place === 'daily' && daily}
+      </TabPanel>
+      <TabPanel id="research" value="daily" activeValue={place}>
+        {place === 'daily' && daily}
+      </TabPanel>
     </div>
   );
 }
@@ -208,21 +219,26 @@ function PrivateWorkspace({ userId, signOut }: Readonly<{ userId: string; signOu
           )}
           <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
-            <Button variant="ghost" size="icon" aria-label="Log out" onClick={signOut}>
+            <IconButton variant="ghost" aria-label="Log out" onClick={signOut}>
               <LogOut size={16} />
-            </Button>
+            </IconButton>
           </div>
         </div>
       </header>
       <main className="page-width mx-auto w-full pb-16 pt-8">
         {owner.isPending && <p role="status">Checking workspace access…</p>}
         {owner.isError && (
-          <div role="alert" className="error-banner">
-            <span>Could not check workspace access.</span>
-            <Button variant="outline" size="sm" onClick={() => void owner.refetch()}>
-              Retry
-            </Button>
-          </div>
+          <Alert
+            tone="error"
+            title="Could not check workspace access."
+            actions={
+              <Button variant="outline" size="compact" onClick={() => void owner.refetch()}>
+                Retry
+              </Button>
+            }
+          >
+            No private workspace content is shown until access is confirmed.
+          </Alert>
         )}
         {owner.isSuccess &&
           (owner.data ? <Outlet /> : <p>This sign-in does not have workspace access.</p>)}

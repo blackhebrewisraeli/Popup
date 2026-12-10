@@ -361,7 +361,7 @@ describe('Candidates to review first', () => {
   it('takes the whole scan, never the rows a view or filter leaves', () => {
     const { panel } = renderScan(MIXED);
     const before = shown();
-    fireEvent.click(within(panel).getByRole('tab', { name: /Risk warnings/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: /Risk warnings/ }));
     fireEvent.change(within(panel).getByRole('searchbox', { name: 'Search ticker or symbol' }), {
       target: { value: 'drop' },
     });

@@ -1,0 +1,108 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { parseRecordedTime, RecordedTime } from '@/components/RecordedTime';
+
+describe('RecordedTime precision', () => {
+  it.each([
+    ['whole seconds', '2026-12-10T16:04:05Z', '2026-12-10T16:04:05Z'],
+    ['milliseconds', '2026-12-10T16:04:05.123Z', '2026-12-10T16:04:05.123Z'],
+    ['microseconds', '2026-12-10T16:04:05.123456Z', '2026-12-10T16:04:05.123456Z'],
+  ])('preserves %s exactly', (_name, source, expected) => {
+    expect(parseRecordedTime(source)?.utc).toBe(expected);
+  });
+
+  it('converts positive and negative offsets without changing source precision', () => {
+    expect(parseRecordedTime('2026-12-10T18:04:05.123456+02:00')?.utc).toBe(
+      '2026-12-10T16:04:05.123456Z',
+    );
+    expect(parseRecordedTime('2026-12-10T10:34:05.123456-05:30')?.utc).toBe(
+      '2026-12-10T16:04:05.123456Z',
+    );
+  });
+
+  it('handles date rollover during UTC conversion', () => {
+    expect(parseRecordedTime('2026-01-01T00:15:00.000001+02:00')?.utc).toBe(
+      '2025-12-31T22:15:00.000001Z',
+    );
+    expect(parseRecordedTime('2026-12-31T23:45:00-02:00')?.utc).toBe('2027-01-01T01:45:00Z');
+  });
+
+  it('keeps integer milliseconds exact without inferring where they came from', () => {
+    expect(parseRecordedTime(1796918645123)).toEqual({
+      date: new Date(1796918645123),
+      utc: '2026-12-10T16:04:05.123Z',
+      source: '1796918645123',
+    });
+  });
+
+  it('labels Binance-reported milliseconds only when the caller says Binance reported them', () => {
+    render(<RecordedTime value={1796918645123} provenance="binance" seconds />);
+    expect(screen.getByText('Binance milliseconds')).toBeInTheDocument();
+    expect(screen.getByText('1796918645123')).toBeInTheDocument();
+    expect(screen.getByText('2026-12-10T16:04:05.123Z')).toBeInTheDocument();
+    expect(screen.queryByText('Derived by Popup')).toBeNull();
+    expect(screen.queryByText('Source')).toBeNull();
+  });
+
+  it('labels a Popup-derived time as derived, never as a Binance value', () => {
+    render(
+      <RecordedTime
+        value={1796918645123}
+        provenance={{ derived: 'Opening read minus the 60 s guard' }}
+        seconds
+      />,
+    );
+    expect(screen.getByText('Derived by Popup')).toBeInTheDocument();
+    expect(screen.getByText('Opening read minus the 60 s guard')).toBeInTheDocument();
+    expect(screen.getByText('2026-12-10T16:04:05.123Z')).toBeInTheDocument();
+    expect(screen.queryByText('Binance milliseconds')).toBeNull();
+    expect(screen.queryByText('1796918645123')).toBeNull();
+  });
+
+  it('shows a recorded string as its own source, with no Binance or derived label', () => {
+    render(<RecordedTime value="2026-12-10T16:04:05.123456Z" />);
+    expect(screen.getByText('Source')).toBeInTheDocument();
+    expect(screen.queryByText('Binance milliseconds')).toBeNull();
+    expect(screen.queryByText('Derived by Popup')).toBeNull();
+  });
+
+  it('requires numeric callers to name provenance', () => {
+    // @ts-expect-error a number alone does not say whether Binance reported it or Popup derived it.
+    const unnamed = <RecordedTime value={1796918645123} />;
+    expect(unnamed).toBeTruthy();
+  });
+
+  it.each([null, undefined, '', 'not-a-time', '2026-02-30T12:00:00Z'])(
+    'shows the missing-value fallback for %s',
+    (value) => {
+      render(<RecordedTime value={value} fallback="Unavailable" />);
+      expect(screen.getByText('Unavailable')).toBeVisible();
+    },
+  );
+
+  it('opens with keyboard activation and exposes UTC and original source as selectable text', () => {
+    const source = '2026-12-10T18:04:05.123456+02:00';
+    render(
+      <RecordedTime value={source} label="Recorded" locale="en-GB" timeZone="Asia/Jerusalem" />,
+    );
+    const summary = document.querySelector('summary');
+    expect(summary).not.toBeNull();
+    summary!.focus();
+    fireEvent.keyDown(summary!, { key: 'Enter' });
+    fireEvent.click(summary!);
+    expect(summary).toHaveFocus();
+    expect(screen.getByText('2026-12-10T16:04:05.123456Z')).toBeVisible();
+    expect(screen.getByText(source)).toBeVisible();
+  });
+
+  it('keeps the native summary available to Space activation', () => {
+    render(<RecordedTime value="2026-12-10T16:04:05Z" />);
+    const summary = document.querySelector('summary');
+    expect(summary).not.toBeNull();
+    summary!.focus();
+    fireEvent.keyDown(summary!, { key: ' ' });
+    fireEvent.click(summary!);
+    expect(summary).toHaveFocus();
+    expect(screen.getAllByText('2026-12-10T16:04:05Z')).toHaveLength(2);
+  });
+});

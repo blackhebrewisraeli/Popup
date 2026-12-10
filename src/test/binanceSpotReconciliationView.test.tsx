@@ -215,6 +215,16 @@ describe('quantity reconciliation flow: reads', () => {
       new Date(O - G).toISOString(),
       new Date(C + G).toISOString(),
     ]);
+    // The reads keep their recorded source; the window bounds are Popup's, never Binance's.
+    expect(detail('Opening read')).toHaveTextContent('Source');
+    expect(detail('Opening read')?.querySelector('.recorded-time__label')).toBeNull();
+    expect(detail('Guarded execution window')).toHaveTextContent(
+      'Derived by PopupOpening read minus the 60 s guard',
+    );
+    expect(detail('Guarded execution window')).toHaveTextContent(
+      'Derived by PopupClosing read plus the 60 s guard',
+    );
+    expect(detail('Guarded execution window')).not.toHaveTextContent('Binance milliseconds');
     expect(balances.fn).toHaveBeenCalledTimes(3);
   });
 
@@ -268,7 +278,11 @@ describe('quantity reconciliation flow: reads', () => {
 
     await balances.answer(0, { state: 'error', error: 'rate_limited', retryAfterSeconds: 7 });
     expect(screen.getByRole('alert')).toHaveTextContent('paused for about 7 seconds');
-    expect(screen.getByText(/requests here are paused until/)).toBeVisible();
+    const pause = screen.getByText(/requests here are paused until/);
+    expect(pause).toBeVisible();
+    expect(pause.querySelector('.recorded-time__label')).toBeNull();
+    expect(pause).toHaveTextContent("Derived by PopupThis browser's clock when Binance refused");
+    expect(pause).not.toHaveTextContent('Binance milliseconds');
     expect(capture).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(capture);
     expect(balances.fn).toHaveBeenCalledTimes(1);

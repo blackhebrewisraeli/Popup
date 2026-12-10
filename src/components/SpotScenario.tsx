@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { RecordSpotExperiment } from '@/components/RecordSpotExperiment';
 import { ScenarioFigures } from '@/components/ScenarioFacts';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { CanonicalScore, ModelSetups } from '@/lib/canonicalModel';
 import type { MarketScan, ScanAssetResult, ScanCohort } from '@/lib/marketScanner';
 import { resultAsOfLabel, riskLabel } from '@/lib/scanReview';
@@ -126,9 +128,8 @@ function ScenarioInput({
       <label htmlFor={`${id}-${name}`}>
         {LABEL[name]} <span className="market-scan-rule">{unit}</span>
       </label>
-      <input
+      <Input
         id={`${id}-${name}`}
-        className="portfolio-cash-input"
         type="text"
         inputMode="decimal"
         autoComplete="off"
@@ -243,13 +244,13 @@ export function SpotScenario({
             <>
               Recorded close of the {day}: {close} USDT. Historical, not a current or executable
               quote.{' '}
-              <button
+              <Button
                 type="button"
-                className="scan-link-button"
+                variant="link"
                 onClick={() => setInputs((current) => ({ ...current, entry: close }))}
               >
                 Use it as the entry
-              </button>
+              </Button>
             </>,
           )}
           {input('stop', `USDT per ${base}, below entry`)}
@@ -258,13 +259,14 @@ export function SpotScenario({
             '% of each fill',
             'Optional, charged at entry and at the stop. Empty leaves fees out of every figure.',
           )}
-          <button
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
+            size="compact"
             onClick={() => setInputs(EMPTY_SCENARIO)}
           >
             Clear scenario
-          </button>
+          </Button>
         </fieldset>
 
         <div className="spot-result" aria-live="polite">

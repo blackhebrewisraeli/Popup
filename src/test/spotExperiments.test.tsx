@@ -307,7 +307,7 @@ describe('recording and retrieving a decision to stay out', () => {
     expect(within(list).getByText(SCAN_ID)).toBeVisible();
     expect(within(list).getByText(SHA)).toBeVisible();
     expect(within(list).getByText('ZC LONG')).toBeVisible();
-    expect(within(list).getByText('2026-10-28 17:03:00 UTC')).toBeVisible();
+    expect(within(list).getAllByText('2026-10-28T17:03:00.000Z')).toHaveLength(2);
   });
 
   it('requires a reproduced saved scan and the configured owner', async () => {
@@ -1147,7 +1147,10 @@ describe('Manual Spot experiments in Journal', () => {
     const review = within(item).getByRole('region', { name: 'Check rule before saving' });
     fireEvent.click(within(review).getByRole('button', { name: 'Confirm and save rule' }));
     expect(await within(review).findByText(/History refresh pending/)).toBeInTheDocument();
-    expect(within(review).getByRole('button', { name: 'Confirm and save rule' })).toBeDisabled();
+    expect(within(review).getByRole('button', { name: 'Confirm and save rule' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(within(review).queryByText(/history was refreshed/i)).not.toBeInTheDocument();
 
     await act(async () =>
@@ -1159,7 +1162,10 @@ describe('Manual Spot experiments in Journal', () => {
     expect(await within(review).findByText(/History refresh failed/)).toHaveTextContent(
       'The history shown may be stale',
     );
-    expect(within(review).getByRole('button', { name: 'Confirm and save rule' })).toBeDisabled();
+    expect(within(review).getByRole('button', { name: 'Confirm and save rule' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(within(item).getByRole('list', { name: 'Rule history' })).toHaveTextContent(
       'Synthetic stop rule',
     );
@@ -1277,8 +1283,11 @@ describe('Manual Spot experiments in Journal', () => {
     );
     expect(
       within(review).getByRole('button', { name: 'Confirm and save observation' }),
-    ).toBeDisabled();
-    expect(within(review).getByRole('button', { name: 'Edit' })).toBeDisabled();
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(within(review).getByRole('button', { name: 'Edit' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(db.inserts).toHaveLength(1);
   });
 });
@@ -1591,7 +1600,7 @@ describe('closing an experiment record', () => {
     expect(await within(review).findByRole('alert')).toHaveTextContent(
       'Not saved. This experiment already has a close entry',
     );
-    expect(confirmClose(review)).toBeDisabled();
+    expect(confirmClose(review)).toHaveAttribute('aria-disabled', 'true');
     await waitFor(() =>
       expect(fact(item, 'Close')).toMatch(
         /^Synthetic close from another tab\. \(stated not stated/,
@@ -1638,8 +1647,11 @@ describe('closing an experiment record', () => {
     expect(await within(review).findByText(/History refresh pending/)).toHaveTextContent(
       'This close entry may or may not be stored.',
     );
-    expect(confirmClose(review)).toBeDisabled();
-    expect(within(review).getByRole('button', { name: 'Edit' })).toBeDisabled();
+    expect(confirmClose(review)).toHaveAttribute('aria-disabled', 'true');
+    expect(within(review).getByRole('button', { name: 'Edit' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await act(async () =>
       refresh.resolve({
         data: [experiment({ spot_experiment_entries: [close()] })],
@@ -1647,7 +1659,7 @@ describe('closing an experiment record', () => {
       }),
     );
     expect(await within(review).findByText(/History refreshed/)).toBeInTheDocument();
-    expect(confirmClose(review)).toBeDisabled();
+    expect(confirmClose(review)).toHaveAttribute('aria-disabled', 'true');
     expect(within(review).queryByText(/^Saved\./)).not.toBeInTheDocument();
     expect(db.inserts).toHaveLength(1);
   });

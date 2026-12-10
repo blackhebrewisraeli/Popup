@@ -292,18 +292,25 @@ export function auditDesignTokens(input: DesignTokenInputs): DesignTokenAudit {
       const role = /^--color-(.+)$/.exec(token)?.[1];
       const line = /^--text-(.+)--line-height$/.exec(token)?.[1];
       const size = /^--text-(.+)$/.exec(token)?.[1];
+      const radiusTarget = {
+        '--radius-sm': '--radius-control',
+        '--radius-md': '--radius-control',
+        '--radius-lg': '--radius-panel',
+        '--radius-xl': '--radius-panel',
+        '--radius-2xl': '--radius-overlay',
+        '--radius-3xl': '--radius-overlay',
+        '--radius-4xl': '--radius-overlay',
+      }[token];
       const expected = role
         ? `var(--${role})`
         : line
           ? `var(--type-${line}-line)`
           : size
             ? `var(--type-${size}-size)`
-            : /^--radius-/.test(token) &&
-                /^(?:var\(--radius\)|calc\(var\(--radius\) [+-] \d+px\))$/.test(value)
-              ? value
+            : radiusTarget
+              ? `var(${radiusTarget})`
               : null;
-      const target =
-        role || line || size ? /^var\((--[\w-]+)\)$/.exec(expected ?? '')?.[1] : undefined;
+      const target = /^var\((--[\w-]+)\)$/.exec(expected ?? '')?.[1];
       if (expected !== value || (target && !defined.has(target)))
         fail(`@theme inline ${token}: ${value} is not a same-role alias of a defined token`);
     }

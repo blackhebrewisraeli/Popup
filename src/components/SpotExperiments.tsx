@@ -4,6 +4,8 @@ import { CloseComposer, ExperimentEntries } from '@/components/ExperimentEntries
 import { ExperimentScanReview } from '@/components/ExperimentScanReview';
 import { SpotNoEntryHistory } from '@/components/SpotNoEntryHistory';
 import { ScenarioSnapshotFacts } from '@/components/ScenarioFacts';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { isDevAuthUser } from '@/lib/authStore';
 import {
   afterClose,
@@ -527,12 +529,22 @@ export function SpotExperiments({
     body = <output className="spot-status">Loading experiments…</output>;
   } else if (query.isError && query.data === undefined) {
     body = (
-      <div className="spot-failed" role="alert">
-        <p>{failureText(query.error)}</p>
-        <button type="button" className="portfolio-cash-btn" onClick={() => void query.refetch()}>
-          Retry
-        </button>
-      </div>
+      <Alert
+        tone="error"
+        title="Couldn’t load experiments."
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="compact"
+            onClick={() => void query.refetch()}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {failureText(query.error)}
+      </Alert>
     );
   } else if (query.data === undefined) {
     body = <output className="spot-status">Loading experiments…</output>;

@@ -68,8 +68,8 @@ describe('design token audit', () => {
       (i) => ({
         ...i,
         stylesCss: i.stylesCss.replace(
-          '--radius: 0.5rem;',
-          '--radius: 0.5rem;\n  --brand-blue: oklch(0.6 0.2 30);',
+          '--brand-logo-ink: oklch(0.296 0.044 260.6);',
+          '--brand-logo-ink: oklch(0.296 0.044 260.6);\n  --brand-blue: oklch(0.6 0.2 30);',
         ),
       }),
       'declares :root --brand-blue',

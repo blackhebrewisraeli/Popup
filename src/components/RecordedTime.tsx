@@ -1,0 +1,187 @@
+import { cn } from '@/lib/utils';
+
+const ISO_TIMESTAMP =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|([+-])(\d{2}):?(\d{2}))$/;
+
+export interface ParsedRecordedTime {
+  date: Date;
+  utc: string;
+  source: string;
+}
+
+/**
+ * Where a numeric (epoch-millisecond) time came from. A number alone never says: Binance-reported
+ * values and times Popup computed are both integers, so every numeric caller names its origin.
+ */
+export type NumericTimeProvenance = 'binance' | { derived: string };
+
+function utcEpoch(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+) {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second, 0);
+  return date.getTime();
+}
+
+// The parser is exported for deterministic precision/offset contract tests.
+// eslint-disable-next-line react-refresh/only-export-components
+export function parseRecordedTime(value: string | number): ParsedRecordedTime | null {
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return { date, utc: date.toISOString(), source: String(value) };
+  }
+
+  const match = ISO_TIMESTAMP.exec(value);
+  if (!match) return null;
+  const [
+    ,
+    yearText,
+    monthText,
+    dayText,
+    hourText,
+    minuteText,
+    secondText,
+    fraction,
+    zone,
+    sign,
+    offsetHourText,
+    offsetMinuteText,
+  ] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const offsetHour = Number(offsetHourText ?? 0);
+  const offsetMinute = Number(offsetMinuteText ?? 0);
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59 ||
+    offsetHour > 23 ||
+    offsetMinute > 59
+  )
+    return null;
+
+  const localEpoch = utcEpoch(year, month, day, hour, minute, second);
+  const localCheck = new Date(localEpoch);
+  if (
+    localCheck.getUTCFullYear() !== year ||
+    localCheck.getUTCMonth() !== month - 1 ||
+    localCheck.getUTCDate() !== day ||
+    localCheck.getUTCHours() !== hour ||
+    localCheck.getUTCMinutes() !== minute ||
+    localCheck.getUTCSeconds() !== second
+  )
+    return null;
+
+  const offset = zone === 'Z' ? 0 : (sign === '+' ? 1 : -1) * (offsetHour * 60 + offsetMinute);
+  const wholeSecondEpoch = localEpoch - offset * 60_000;
+  const millisecond = Number((fraction ?? '').padEnd(3, '0').slice(0, 3));
+  const date = new Date(wholeSecondEpoch + millisecond);
+  if (Number.isNaN(date.getTime())) return null;
+  const utcWhole = new Date(wholeSecondEpoch).toISOString().replace('.000Z', '');
+  return {
+    date,
+    utc: fraction ? `${utcWhole}.${fraction}Z` : `${utcWhole}Z`,
+    source: value,
+  };
+}
+
+function localText(
+  date: Date,
+  locale: string | undefined,
+  timeZone: string | undefined,
+  seconds: boolean,
+) {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: seconds ? '2-digit' : undefined,
+    timeZoneName: 'shortOffset',
+    timeZone,
+  }).format(date);
+}
+
+type RecordedTimeProps = Readonly<
+  {
+    label?: string;
+    locale?: string;
+    timeZone?: string;
+    seconds?: boolean;
+    className?: string;
+    fallback?: string;
+  } & (
+    | { value: string | null | undefined; provenance?: never }
+    | { value: number | null | undefined; provenance: NumericTimeProvenance }
+  )
+>;
+
+export function RecordedTime({
+  value,
+  provenance,
+  label,
+  locale,
+  timeZone,
+  seconds = false,
+  className,
+  fallback = '—',
+}: RecordedTimeProps) {
+  if (value === null || value === undefined || value === '') return <span>{fallback}</span>;
+  const parsed = parseRecordedTime(value);
+  if (!parsed) return <span>{fallback}</span>;
+  const shown = localText(parsed.date, locale, timeZone, seconds);
+  const summaryName = `${label ? `${label}, ` : ''}${shown}, UTC equivalent`;
+  const fraction = /\.(\d+)Z$/.exec(parsed.utc)?.[1];
+  const dateTime = !fraction || fraction.length <= 3 ? parsed.utc : undefined;
+
+  return (
+    <details className={cn('recorded-time', className)}>
+      <summary aria-label={summaryName}>
+        {label && <span className="recorded-time__label">{label} </span>}
+        <time dateTime={dateTime}>{shown}</time>
+        <span className="recorded-time__marker" aria-hidden="true">
+          UTC
+        </span>
+      </summary>
+      <div className="recorded-time__details">
+        <span>UTC</span>
+        <code>{parsed.utc}</code>
+        {provenance === undefined && (
+          <>
+            <span>Source</span>
+            <code>{parsed.source}</code>
+          </>
+        )}
+        {provenance === 'binance' && (
+          <>
+            <span>Binance milliseconds</span>
+            <code>{parsed.source}</code>
+          </>
+        )}
+        {typeof provenance === 'object' && (
+          <>
+            <span>Derived by Popup</span>
+            <span>{provenance.derived}</span>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}

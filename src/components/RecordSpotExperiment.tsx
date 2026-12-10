@@ -1,6 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { ScenarioSnapshotFacts } from '@/components/ScenarioFacts';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { isDevAuthUser, useAuth } from '@/lib/authStore';
 import {
   checkDraft,
@@ -224,28 +227,28 @@ function Review({
         </p>
       )}
       <div className="spot-record-actions">
-        <button
+        <Button
           type="button"
-          className="portfolio-cash-btn"
+          loading={saving}
           // aria-disabled, not disabled: a disabled button drops keyboard focus mid-save.
           aria-disabled={locked || undefined}
           onClick={locked ? undefined : onConfirm}
         >
           {confirmText}
-        </button>
+        </Button>
         {recorded ? (
-          <button type="button" className="portfolio-cash-btn" onClick={onReset}>
+          <Button type="button" variant="secondary" onClick={onReset}>
             Record another
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
-            className="portfolio-cash-btn"
+            variant="outline"
             aria-disabled={saving || undefined}
             onClick={saving ? undefined : onEdit}
           >
             Edit
-          </button>
+          </Button>
         )}
       </div>
       <OutcomeText outcome={outcome} />
@@ -367,10 +370,10 @@ function ExperimentForm({
         error={errors.decision}
       >
         {(describedBy, invalid) => (
-          <textarea
+          <Textarea
             id={`${id}-decision`}
             name="experiment-decision"
-            className="portfolio-cash-input spot-textarea"
+            className="spot-textarea"
             rows={3}
             value={draft.decision}
             aria-invalid={invalid || undefined}
@@ -386,10 +389,9 @@ function ExperimentForm({
         error={errors.accountLabel}
       >
         {(describedBy, invalid) => (
-          <input
+          <Input
             id={`${id}-accountLabel`}
             name="experiment-account-label"
-            className="portfolio-cash-input"
             type="text"
             autoComplete="off"
             autoCapitalize="none"
@@ -408,10 +410,9 @@ function ExperimentForm({
         error={errors.statedAt}
       >
         {(describedBy, invalid) => (
-          <input
+          <Input
             id={`${id}-statedAt`}
             name="experiment-stated-at"
-            className="portfolio-cash-input"
             type="datetime-local"
             value={draft.statedAt}
             aria-invalid={invalid || undefined}
@@ -454,9 +455,7 @@ function ExperimentForm({
           {errors.form}
         </p>
       )}
-      <button type="submit" className="portfolio-cash-btn">
-        Review record
-      </button>
+      <Button type="submit">Review record</Button>
     </form>
   );
 }
@@ -485,9 +484,9 @@ export function SpotExperimentOwnerGate({
           Couldn&rsquo;t check whether this sign-in may record experiments ({owner.error.message}
           ). Nothing can be recorded until the database answers.
         </p>
-        <button type="button" className="portfolio-cash-btn" onClick={() => void owner.refetch()}>
+        <Button type="button" variant="outline" size="compact" onClick={() => void owner.refetch()}>
           Check again
-        </button>
+        </Button>
       </div>
     );
   }

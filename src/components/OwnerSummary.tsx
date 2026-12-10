@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { RefreshBalancesButton, SpotBalanceReadout } from '@/components/BinanceSpotBalances';
+import { RecordedTime } from '@/components/RecordedTime';
+import { Button } from '@/components/ui/button';
+import { Alert, Badge } from '@/components/ui/feedback';
 import { readSpotAccount, type SpotRead } from '@/lib/binanceSpotAccount';
 import {
   fetchReceivedAlerts,
@@ -27,7 +30,7 @@ function SpotBalanceSummary({
     <section className="portfolio-workspace-card spot-card" aria-labelledby="summary-spot-title">
       <div className="spot-head">
         <h2 id="summary-spot-title" className="portfolio-section-title">
-          Binance Spot balances <span className="spot-chip">Read-only</span>
+          Binance Spot balances <Badge tone="neutral">Read-only</Badge>
         </h2>
         <RefreshBalancesButton balances={balances} />
       </div>
@@ -73,15 +76,16 @@ function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
             recorded. This list places no orders.
           </p>
         </div>
-        <button
+        <Button
           type="button"
-          className="portfolio-cash-btn"
+          variant="outline"
+          size="compact"
           aria-disabled={alerts.isFetching}
           onClick={alerts.isFetching ? undefined : () => void alerts.refetch()}
         >
           <RefreshCw size={13} aria-hidden="true" />{' '}
           {alerts.isFetching ? 'Reading…' : 'Refresh alerts'}
-        </button>
+        </Button>
       </div>
 
       <output className="spot-status">
@@ -90,11 +94,11 @@ function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
       </output>
 
       {alerts.isError && (
-        <p className="spot-failed" role="alert">
+        <Alert tone="error" title={rows ? 'Refresh failed.' : 'Could not read received alerts.'}>
           {rows
-            ? 'Refresh failed. Showing the alerts read earlier.'
-            : 'Could not read received alerts.'}
-        </p>
+            ? 'Showing the alerts read earlier.'
+            : 'No alert history is shown until the read succeeds.'}
+        </Alert>
       )}
 
       {rows &&
@@ -116,9 +120,7 @@ function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
                   <th scope="row">{alert.ticker}</th>
                   <td>{alert.action}</td>
                   <td>
-                    <time dateTime={alert.created_at}>
-                      {new Date(alert.created_at).toLocaleString()}
-                    </time>
+                    <RecordedTime value={alert.created_at} />
                   </td>
                 </tr>
               ))}

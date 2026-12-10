@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { RecordedTime } from '@/components/RecordedTime';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { parseEvidence } from '@/lib/spotExperiments';
 import { loadNoEntryDecisions, NO_ENTRY_LIMIT, noEntryQueryKey } from '@/lib/spotNoEntry';
-import { utcText } from '@/lib/utils';
 
 export function SpotNoEntryHistory({ userId }: Readonly<{ userId: string }>) {
   const [open, setOpen] = useState(false);
@@ -18,12 +20,22 @@ export function SpotNoEntryHistory({ userId }: Readonly<{ userId: string }>) {
       <summary>No-entry decisions</summary>
       {open && query.isPending && <output className="spot-status">Loading decisions…</output>}
       {open && query.isError && (
-        <div className="spot-failed" role="alert">
-          <p>Couldn&rsquo;t load no-entry decisions.</p>
-          <button type="button" className="portfolio-cash-btn" onClick={() => void query.refetch()}>
-            Retry
-          </button>
-        </div>
+        <Alert
+          tone="error"
+          title="Couldn’t load no-entry decisions."
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              size="compact"
+              onClick={() => void query.refetch()}
+            >
+              Retry
+            </Button>
+          }
+        >
+          Earlier decisions are not replaced with sample data.
+        </Alert>
       )}
       {open &&
         query.isSuccess &&
@@ -42,9 +54,9 @@ export function SpotNoEntryHistory({ userId }: Readonly<{ userId: string }>) {
                     <details className="experiment-item">
                       <summary>
                         <strong>{decision.symbol}</strong>
-                        <time dateTime={decision.recorded_at}>{utcText(decision.recorded_at)}</time>
                       </summary>
                       <div className="experiment-detail">
+                        <RecordedTime value={decision.recorded_at} label="Recorded" />
                         <div>
                           <strong>Reason</strong>
                           <p className="spot-note wrap-anywhere whitespace-pre-wrap" dir="auto">

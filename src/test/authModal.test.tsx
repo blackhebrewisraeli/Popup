@@ -22,12 +22,12 @@ describe('AuthModal', () => {
 
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toHaveClass('auth-input');
-    expect(screen.getByLabelText('Password')).toHaveClass('auth-input');
+    expect(screen.getByLabelText('Email')).toHaveClass('control-field');
+    expect(screen.getByLabelText('Password')).toHaveClass('control-field');
     expect(screen.getByRole('checkbox', { name: 'Keep me signed in' })).toBeChecked();
-    expect(dialog.querySelector('button[type="submit"]')).toHaveClass('auth-submit');
+    expect(dialog.querySelector('button[type="submit"]')).toHaveClass('control-button--primary');
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
-    expect(dialog.querySelector('.auth-body')?.lastElementChild).toHaveClass('auth-submit');
+    expect(dialog.querySelector('.auth-body')?.lastElementChild).toHaveClass('auth-submit-layout');
     expect(container).toBeEmptyDOMElement();
   });
 });

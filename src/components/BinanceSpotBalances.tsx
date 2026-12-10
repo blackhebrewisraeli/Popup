@@ -1,4 +1,7 @@
 import { RefreshCw } from 'lucide-react';
+import { RecordedTime } from '@/components/RecordedTime';
+import { Button } from '@/components/ui/button';
+import { Alert, Badge, Status } from '@/components/ui/feedback';
 import { BinanceSpotExecutions } from '@/components/BinanceSpotExecutions';
 import { BinanceSpotReconciliation } from '@/components/BinanceSpotReconciliation';
 import {
@@ -38,15 +41,16 @@ function failureText(failure: SpotFailure): string {
 export function RefreshBalancesButton({ balances }: Readonly<{ balances: SpotBalances }>) {
   const { reading, paused, refresh } = balances;
   return (
-    <button
+    <Button
       type="button"
-      className="portfolio-cash-btn"
+      variant="outline"
+      size="compact"
       // aria-disabled, not disabled: a disabled button drops keyboard focus mid-refresh.
       aria-disabled={reading || paused}
       onClick={reading || paused ? undefined : refresh}
     >
       <RefreshCw size={13} aria-hidden="true" /> {reading ? 'Reading…' : 'Refresh balances'}
-    </button>
+    </Button>
   );
 }
 
@@ -61,7 +65,7 @@ export function SpotBalanceReadout({ balances }: Readonly<{ balances: SpotBalanc
 
   return (
     <>
-      <p className="spot-status" role="status">
+      <div className="spot-status" role="status">
         {reading && 'Reading balances from Binance… '}
         {view.access === 'hidden' &&
           'Unavailable. The server returned no Binance Spot balances for this sign-in.'}
@@ -72,23 +76,21 @@ export function SpotBalanceReadout({ balances }: Readonly<{ balances: SpotBalanc
             {failure
               ? 'Not current. Showing the last successful read, from '
               : 'Connected. Key verified read-only. Last successful read '}
-            <time dateTime={snapshot.readAt}>{new Date(snapshot.readAt).toLocaleString()}</time>
+            <RecordedTime value={snapshot.readAt} />
             {'. '}
             {stale && (
               <>
-                <span className="freshness-badge freshness-stale">Stale</span> Read more than 5
-                minutes ago.
+                <Status tone="stale">Stale</Status> Read more than 5 minutes ago.
               </>
             )}
           </>
         )}
-      </p>
+      </div>
 
       {failure && (
-        <p className="spot-failed" role="alert">
-          {snapshot !== null && 'Refresh failed. '}
+        <Alert tone="error" title={snapshot !== null ? 'Refresh failed.' : 'Balances unavailable.'}>
           {failureText(failure)}
-        </p>
+        </Alert>
       )}
 
       {snapshot !== null &&
@@ -143,7 +145,7 @@ export function BinanceSpotBalances({
       <div className="spot-head">
         <div>
           <h2 id="spot-title" className="portfolio-section-title">
-            Binance Spot <span className="spot-chip">Read-only</span>
+            Binance Spot <Badge tone="neutral">Read-only</Badge>
           </h2>
           <p className="spot-note">
             Read balances and executions reported by Binance, then link fills to your recorded

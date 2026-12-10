@@ -21,6 +21,47 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-10 · Stage 2: canonical controls and exact timestamp disclosures · Branch
+  `design/stage-2-canonical-controls`, from `da94787`. Review package accepted; two review findings
+  fixed; opened as a non-draft PR for independent review, not merged or deployed.**
+  - **Change:** canonical typed Button/IconButton, fields, Search, Badge/Status/Alert, tabs and
+    grouped pressed buttons replaced ordinary competing controls. The sliding Segmented control and
+    runtime `--segments` property are gone. Loading buttons keep their label and expose busy/disabled
+    state; icon-only controls require accessible names; coarse/narrow contexts raise migrated
+    controls and disclosures to 44px. Sharp Precision uses the approved 2/4/6px radius roles with
+    no new token or UI dependency.
+  - **Time contract:** `RecordedTime` shows local time with an explicit zone and visible UTC marker,
+    then discloses exact UTC and the original selectable source in native details. Offset conversion
+    carries the source fraction unchanged, including all six microsecond digits. Numeric times must
+    declare provenance: Binance-reported integers show as "Binance milliseconds", Popup-derived
+    times (reconciliation window, rate-limit resume) as "Derived by Popup" with the derivation.
+    Whole-second, millisecond, microsecond, positive/negative offset, rollover, invalid/missing,
+    provenance, mouse and keyboard behavior have direct tests.
+  - **Review fixes before the PR:** `Button asChild` passed two children to Radix Slot and threw,
+    breaking the root error page's Go home link; it now slots one child, and `loading`/`disabled`
+    are typed for native buttons only (a loading button cancels activation, including form
+    submission). Regression tests cover `asChild` and the error page's Try again and Go home.
+    Duplicated "Read"/"Received"/"Trade" labels were removed. A collapsed no-entry record now shows
+    only its pair; its recorded time is in the expanded record.
+  - **Evidence:** labeled synthetic fixtures only; non-local page requests were aborted and browser
+    DNS was blocked outside localhost. Frozen Stage 1 harness: 52 light/dark desktop/mobile scenes
+    and 96 captures over 12 widths (320–2560px), with zero scene/sweep errors, overflow, clipping,
+    undersized canonical controls, rendered contrast failures, or harness accessibility findings.
+    Eight keyboard runs retained visible focus; theme/state sync still passes. Supplementary checks
+    passed 100/200/400% reflow equivalents, mouse/coarse pointer, 44px touch targets, and reduced
+    motion. Those are effective-viewport reflow equivalents, not browser zoom or real devices. The
+    archived "before" captures are the pre-Stage-1 interface, so they show Stages 1 and 2 together.
+    Financial strings (1,698 across 52 scenes) differ only in case, timestamp format and labels; no
+    numeric value, sign, unit, precision, order or read-only marker changed, and all 128 reformatted
+    timestamps keep their instant. Clean checkout: application 91 files / 1,473 tests, scripts 47
+    files / 1,084 tests, 2,557 total; typecheck, full lint, formatting, token audit and production
+    build pass. No production financial system, credential, market data, schema, auth policy, or
+    execution behavior was changed.
+  - **Strict deferrals:** the known auth-dialog focus trap/return remains Stage 3; native checkboxes
+    and hidden file input remain native; specialized selectable scan/evidence rows remain Stage 5;
+    shell/layout and remaining Research/Journal redesign work remain Stages 4–6. Firefox, WebKit,
+    real Safari/devices, forced colours, screen readers, real safe areas and rotation remain open.
+  - **Next:** independent PR review. Do not merge, deploy, or begin Stage 3 from this handoff.
 - **2026-12-10 · Stage 1: semantic tokens and self-hosted typography · Branch
   `design/stage-1-tokens-typography`, from `bf7f8d9`. Review package approved by the owner; PR
   opened for independent review, not merged or deployed.**

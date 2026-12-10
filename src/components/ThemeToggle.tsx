@@ -1,7 +1,7 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/button';
 
 type Preference = 'system' | 'light' | 'dark';
 const NEXT: Record<Preference, Preference> = { system: 'light', light: 'dark', dark: 'system' };
@@ -27,15 +27,14 @@ export function ThemeToggle() {
   const Icon = ICON[current];
 
   return (
-    <Button
+    <IconButton
       variant="outline"
-      size="icon"
-      className="header-theme h-9 w-9 flex-shrink-0"
+      className="header-theme flex-shrink-0"
       aria-label={name}
       title={name}
       onClick={() => setTheme(next)}
     >
       <Icon size={16} />
-    </Button>
+    </IconButton>
   );
 }
