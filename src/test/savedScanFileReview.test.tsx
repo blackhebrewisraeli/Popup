@@ -353,6 +353,66 @@ describe('recording from an opened file', () => {
     expect(JSON.stringify(row).length).toBeLessThan(fixture.bytes.length / 10);
   });
 
+  describe('in the narrow-screen evidence sheet', () => {
+    beforeEach(() => {
+      vi.mocked(window.matchMedia).mockImplementation(
+        (query: string) =>
+          ({
+            matches: false,
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList,
+      );
+    });
+
+    async function reviewInSheet() {
+      db.rpc.mockResolvedValue({ data: true, error: null });
+      const section = await openRecord();
+      const sheet = screen.getByRole('dialog', { name: 'ZCTLONG-USDT explanation' });
+      expect(sheet).toContainElement(section);
+      await within(section).findByLabelText(/^Your decision/);
+      fireEvent.change(within(section).getByLabelText(/^Your decision/), {
+        target: { value: 'Decided not to buy.' },
+      });
+      fireEvent.change(within(section).getByLabelText(/^Account label/), {
+        target: { value: 'main' },
+      });
+      fireEvent.click(within(section).getByRole('button', { name: 'Review record' }));
+      return { sheet, section };
+    }
+
+    // jsdom lays nothing out: the sheet's box is empty, so (8, 8) lies on the scrim.
+    const pressScrim = (sheet: HTMLElement) =>
+      act(() => {
+        sheet.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX: 8, clientY: 8 }),
+        );
+        sheet.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 8, clientY: 8 }));
+      });
+
+    it('closes on a scrim press before confirmation, and records nothing', async () => {
+      const { sheet } = await reviewInSheet();
+      pressScrim(sheet);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(db.inserts).toEqual([]);
+    });
+
+    it('stays open on a scrim press while the confirmed record is saving', async () => {
+      const { sheet, section } = await reviewInSheet();
+      db.insertResult.mockReturnValue(new Promise(() => {}));
+      await act(async () =>
+        fireEvent.click(within(section).getByRole('button', { name: 'Confirm and record' })),
+      );
+      expect(db.inserts).toHaveLength(1);
+      expect(section.querySelector('[aria-busy="true"]')).not.toBeNull();
+      pressScrim(sheet);
+      expect(screen.getByRole('dialog', { name: 'ZCTLONG-USDT explanation' })).toBe(sheet);
+      expect(sheet).toHaveAttribute('open');
+      expect(db.inserts).toHaveLength(1);
+    });
+  });
+
   it('locks a reviewed record when the file is replaced by another', async () => {
     db.rpc.mockResolvedValue({ data: true, error: null });
     const section = await openRecord();

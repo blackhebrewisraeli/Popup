@@ -23,6 +23,20 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// jsdom has <dialog> but not its modal methods. Opening sets `open`; closing clears it and
+// queues `close`, as a browser does. Top-layer inertness is not modelled.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.removeAttribute('open');
+    // Browsers queue the close event as a task; firing it at once would hide ordering bugs.
+    setTimeout(() => this.dispatchEvent(new Event('close')));
+  };
+}
+
 // Node's experimental `localStorage` global can shadow jsdom's Storage inside
 // the vitest worker, leaving `localStorage.getItem` undefined. Supabase Auth
 // reads from it when the client is created (the route tree imports the auth

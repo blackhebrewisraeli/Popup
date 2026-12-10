@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, IconButton } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import { setRememberMe, supabase } from '@/lib/supabaseClient';
-import { cn, closeOnBackdrop } from '@/lib/utils';
-
-const CLOSE_MS = 260;
 
 function GoogleIcon() {
   return (
@@ -53,61 +50,21 @@ export function AuthModal({
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [closing, setClosing] = useState(false);
 
-  const closingRef = useRef(false);
-  const closeTimer = useRef<number | undefined>(undefined);
   const emailRef = useRef<HTMLInputElement>(null);
-
-  const close = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    setClosing(true);
-    closeTimer.current = window.setTimeout(() => {
-      onOpenChange(false);
-      setClosing(false);
-      closingRef.current = false;
-    }, CLOSE_MS);
-  }, [onOpenChange]);
+  const id = useId();
+  const titleId = `${id}-title`;
+  const errorId = `${id}-error`;
+  // The dialog closes at once: exits are instant, and focus returns to the opener.
+  const close = () => onOpenChange(false);
 
   useEffect(() => {
     if (!open) return;
-    closingRef.current = false;
-    setClosing(false);
     setEmail('');
     setPassword('');
     setRemember(true);
     setError(null);
   }, [open]);
-
-  useEffect(
-    () => () => {
-      if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') close();
-    }
-    window.addEventListener('keydown', onKey);
-    const focusTimer = window.setTimeout(() => emailRef.current?.focus(), 140);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.clearTimeout(focusTimer);
-    };
-  }, [open, close]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,26 +108,18 @@ export function AuthModal({
 
   if (!open) return null;
 
-  return createPortal(
-    <div // NOSONAR(S6819): click-to-close backdrop, not an image; Escape closes it from the keyboard
-      role="presentation"
-      className={cn('auth-overlay', closing && 'is-closing')}
-      onClick={closeOnBackdrop(close)}
-    >
-      <motion.form
-        className="auth-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Popup account"
-        onSubmit={handleSubmit}
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={closing ? { opacity: 0, scale: 0.96, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 340, damping: 32 }}
-      >
+  // A failed sign-in names its fields' problem; the message is read with each field.
+  const invalid = error ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
+
+  return (
+    <ModalDialog labelledBy={titleId} dismissOnOutside initialFocus={emailRef} onDismiss={close}>
+      <form onSubmit={handleSubmit}>
         <header className="auth-header">
           <div>
             <span className="auth-eyebrow">Popup Account</span>
-            <h3 className="auth-title">Sign in</h3>
+            <h2 id={titleId} className="auth-title">
+              Sign in
+            </h2>
           </div>
           <IconButton type="button" variant="ghost" onClick={close} aria-label="Close">
             <X size={18} />
@@ -216,6 +165,7 @@ export function AuthModal({
               value={email}
               placeholder="you@example.com"
               onChange={(e) => setEmail(e.target.value)}
+              {...invalid}
             />
           </label>
           <label className="auth-field">
@@ -229,6 +179,7 @@ export function AuthModal({
               value={password}
               placeholder="••••••••"
               onChange={(e) => setPassword(e.target.value)}
+              {...invalid}
             />
           </label>
           <label className="auth-remember">
@@ -241,16 +192,15 @@ export function AuthModal({
             <span>Keep me signed in</span>
           </label>
           {error && (
-            <p className="auth-error" role="alert">
+            <Alert tone="error" id={errorId}>
               {error}
-            </p>
+            </Alert>
           )}
           <Button type="submit" className="auth-submit-layout" loading={submitting}>
             {submitting ? 'Please wait…' : 'Sign in'}
           </Button>
         </div>
-      </motion.form>
-    </div>,
-    document.body,
+      </form>
+    </ModalDialog>
   );
 }

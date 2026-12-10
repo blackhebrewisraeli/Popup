@@ -3,6 +3,7 @@ import { History } from 'lucide-react';
 import { FillLinking, type FillLinkingView } from '@/components/LinkSpotFill';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import {
@@ -171,24 +172,24 @@ function ExecutionResults({
       </dl>
 
       {snapshot.partialFailures.length > 0 && (
-        <p className="spot-failed" role="alert">
+        <Alert tone="error">
           Partial retrieval. Failed pairs/pages:{' '}
           {snapshot.partialFailures
             .map((item) => `${item.symbol} (${item.error.replaceAll('_', ' ')})`)
             .join(', ')}
           . Records shown are retained.
-        </p>
+        </Alert>
       )}
 
       {snapshot.continuationFailures.length > 0 && (
-        <p className="spot-failed" role="alert">
+        <Alert tone="error">
           Continuation failed earlier. This retrieval remains unresolved even if a later request
           succeeded: {snapshot.continuationFailures.map((item) => failureText(item)).join(' ')}
-        </p>
+        </Alert>
       )}
 
       {snapshot.conflicts.length > 0 && (
-        <p className="spot-failed" role="alert">
+        <Alert tone="error">
           Inconsistent execution evidence. Conflicting rows share one pair and trade ID; no variant
           is authoritative:{' '}
           {snapshot.conflicts
@@ -198,7 +199,7 @@ function ExecutionResults({
             )
             .join(', ')}
           .
-        </p>
+        </Alert>
       )}
 
       {snapshot.executions.length === 0 ? (
@@ -516,14 +517,10 @@ export function BinanceSpotExecutions({
         )}
       </div>
 
-      {problem && (
-        <p className="spot-failed" role="alert">
-          {problem} Nothing was requested.
-        </p>
-      )}
+      {problem && <Alert tone="error">{problem} Nothing was requested.</Alert>}
 
       {failure && (
-        <p className="spot-failed" role="alert">
+        <Alert tone="error">
           {snapshot &&
             failureContext === 'continuation' &&
             'Continuation failed. Retaining the accumulated evidence below. '}
@@ -531,7 +528,7 @@ export function BinanceSpotExecutions({
             failureContext === 'refresh' &&
             'Refresh failed. Retaining the previous result below unchanged. '}
           {failureText(failure)}
-        </p>
+        </Alert>
       )}
 
       {snapshot &&

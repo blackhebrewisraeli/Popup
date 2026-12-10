@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Status } from '@/components/ui/feedback';
+import { Alert, Badge, Status, TableSkeleton } from '@/components/ui/feedback';
 import { BinanceSpotExecutions } from '@/components/BinanceSpotExecutions';
 import { BinanceSpotReconciliation } from '@/components/BinanceSpotReconciliation';
 import {
@@ -65,7 +65,9 @@ export function SpotBalanceReadout({ balances }: Readonly<{ balances: SpotBalanc
 
   return (
     <>
-      <div className="spot-status" role="status">
+      {/* A readout, not a live region: the read repeats every minute, and announcing each one
+          would interrupt whatever is being read. A failed read is announced by its alert. */}
+      <div className="spot-status">
         {reading && 'Reading balances from Binance… '}
         {view.access === 'hidden' &&
           'Unavailable. The server returned no Binance Spot balances for this sign-in.'}
@@ -92,6 +94,9 @@ export function SpotBalanceReadout({ balances }: Readonly<{ balances: SpotBalanc
           {failureText(failure)}
         </Alert>
       )}
+
+      {/* The first read: hold room for the table, so the page below does not jump. */}
+      {view.access === 'unknown' && <TableSkeleton rows={3} />}
 
       {snapshot !== null &&
         (snapshot.balances.length === 0 ? (

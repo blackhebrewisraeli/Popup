@@ -212,7 +212,7 @@ describe('Private Spot workspace', () => {
       await screen.findByRole('heading', { name: 'Private Spot workspace' }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('dialog', { name: 'Popup account' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Sign in' })).toBeInTheDocument();
     expect(db.ownerChecks).toBe(0);
     expect(db.reads).toEqual([]);
     expect(fetchAssets).not.toHaveBeenCalled();

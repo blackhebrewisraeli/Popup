@@ -32,13 +32,22 @@ function tabbable(element: HTMLElement): boolean {
   return true;
 }
 
-/** Keeps keyboard focus inside a custom modal dialog. Radix dialogs do this themselves. */
+function tabbables(root: HTMLElement) {
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(tabbable);
+}
+
+/** The first control Tab reaches inside `root`, if any. */
+export function firstTabbable(root: HTMLElement): HTMLElement | undefined {
+  return tabbables(root)[0];
+}
+
+/** Keeps keyboard focus inside a modal dialog: Tab and Shift+Tab wrap at its ends. */
 export function containDialogTab(
   event: KeyboardEvent | ReactKeyboardEvent,
   dialog: HTMLElement | null,
 ) {
   if (event.key !== 'Tab' || !dialog) return;
-  const controls = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(tabbable);
+  const controls = tabbables(dialog);
   if (controls.length === 0) return;
   const first = controls[0]!;
   const last = controls.at(-1)!;

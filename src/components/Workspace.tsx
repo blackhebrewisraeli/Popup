@@ -9,7 +9,7 @@ import { OwnerSummary } from '@/components/OwnerSummary';
 import { OpenSavedScanFile, SavedScanFileView } from '@/components/SavedScanFile';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button, IconButton } from '@/components/ui/button';
-import { Alert } from '@/components/ui/feedback';
+import { Alert, LoadingState } from '@/components/ui/feedback';
 import { TabPanel, TabsList } from '@/components/ui/tabs';
 import { useMarketScan } from '@/hooks/useMarketScan';
 import { useSavedScanFile } from '@/hooks/useSavedScanFile';
@@ -37,7 +37,7 @@ function DailyModelScan({ active }: Readonly<{ active: boolean }>) {
   const scan = useMarketScan(tickers, 'assets_status', active);
 
   if (universe.isPending) {
-    return <p role="status">Loading the scan universe…</p>;
+    return <LoadingState>Loading the scan universe…</LoadingState>;
   }
   return (
     <>
@@ -61,7 +61,9 @@ function DailyModelScan({ active }: Readonly<{ active: boolean }>) {
         </Alert>
       )}
       {universe.isSuccess && tickers.length === 0 && (
-        <p role="status">No Binance Spot pairs are configured for the daily model scan.</p>
+        <Alert tone="unavailable">
+          No Binance Spot pairs are configured for the daily model scan.
+        </Alert>
       )}
       {tickers.length > 0 && (
         <MarketScanSummary
@@ -166,7 +168,7 @@ function SignIn() {
       </p>
       <Button onClick={() => setOpen(true)}>Sign in</Button>
       {open && (
-        <Suspense fallback={<p role="status">Loading sign-in…</p>}>
+        <Suspense fallback={<LoadingState>Loading sign-in…</LoadingState>}>
           <AuthModal open onOpenChange={setOpen} />
         </Suspense>
       )}
@@ -226,7 +228,7 @@ function PrivateWorkspace({ userId, signOut }: Readonly<{ userId: string; signOu
         </div>
       </header>
       <main className="page-width mx-auto w-full pb-16 pt-8">
-        {owner.isPending && <p role="status">Checking workspace access…</p>}
+        {owner.isPending && <LoadingState>Checking workspace access…</LoadingState>}
         {owner.isError && (
           <Alert
             tone="error"
@@ -255,11 +257,7 @@ export function Workspace() {
   // and any answer still in flight for them.
   useEffect(() => forgetOwnerSummary(queryClient, userId), [queryClient, userId]);
   if (loading) {
-    return (
-      <p className="page-width py-8" role="status">
-        Loading your workspace…
-      </p>
-    );
+    return <LoadingState className="page-width py-8">Loading your workspace…</LoadingState>;
   }
   if (!user) return <SignIn />;
   return <PrivateWorkspace key={user.id} userId={user.id} signOut={() => void signOut()} />;

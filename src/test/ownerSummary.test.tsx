@@ -189,6 +189,12 @@ async function answerInvoke(body: unknown) {
 
 const balances = () => screen.getByRole('region', { name: /Binance Spot balances/ });
 const received = () => screen.getByRole('region', { name: 'Received TradingView alerts' });
+/** The balance readout line: shown in place, not a live region (the read repeats every minute). */
+function balanceReadout() {
+  const line = balances().querySelector<HTMLElement>('.spot-status');
+  if (!line) throw new Error('No balance readout');
+  return line;
+}
 const tableRows = (table: HTMLElement) =>
   within(table)
     .getAllByRole('row')
@@ -268,9 +274,7 @@ describe('Binance Spot balances in the summary', () => {
   it('loads on entry and shows asset, available and locked exactly as read', async () => {
     const { read, answer } = deferredReads();
     renderSummary(read);
-    expect(within(balances()).getByRole('status')).toHaveTextContent(
-      'Reading balances from Binance…',
-    );
+    expect(balanceReadout()).toHaveTextContent('Reading balances from Binance…');
     expect(within(balances()).queryByRole('table')).toBeNull();
     await answer(
       0,
@@ -284,10 +288,10 @@ describe('Binance Spot balances in the summary', () => {
       ['BTC', '0.00000001', '0.00000000'],
       ['USDT', '4723846.89208129', '30.00000000'],
     ]);
-    expect(within(balances()).getByRole('status')).toHaveTextContent(
+    expect(balanceReadout()).toHaveTextContent(
       /^Connected\. Key verified read-only\. Last successful read/,
     );
-    expect(within(balances()).getByRole('status').querySelector('time')).toHaveAttribute(
+    expect(balanceReadout().querySelector('time')).toHaveAttribute(
       'datetime',
       new Date(START).toISOString(),
     );
@@ -307,7 +311,7 @@ describe('Binance Spot balances in the summary', () => {
     renderSummary(read);
     await answer(0, result);
     const card = balances();
-    expect(within(card).getByRole('status')).toHaveTextContent(status);
+    expect(balanceReadout()).toHaveTextContent(status);
     if (text) expect(card).toHaveTextContent(text);
     expect(within(card).queryByRole('table')).toBeNull();
     expect(within(card).queryAllByRole('alert')).toHaveLength(name === 'failed' ? 1 : 0);
@@ -377,13 +381,10 @@ describe('Binance Spot balances in the summary', () => {
     const readAt = new Date(START).toISOString();
     await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
     await answer(1, failed('timeout'));
-    expect(within(balances()).getByRole('status')).toHaveTextContent(
+    expect(balanceReadout()).toHaveTextContent(
       /^Not current\. Showing the last successful read, from/,
     );
-    expect(within(balances()).getByRole('status').querySelector('time')).toHaveAttribute(
-      'datetime',
-      readAt,
-    );
+    expect(balanceReadout().querySelector('time')).toHaveAttribute('datetime', readAt);
     expect(within(balances()).getByRole('alert')).toHaveTextContent(
       'Refresh failed. Binance did not answer in time.',
     );
@@ -392,7 +393,7 @@ describe('Binance Spot balances in the summary', () => {
     await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
     await answer(2, failed('forbidden'));
     expect(within(balances()).queryByRole('table')).toBeNull();
-    expect(within(balances()).getByRole('status')).toHaveTextContent(/^Unavailable\./);
+    expect(balanceReadout()).toHaveTextContent(/^Unavailable\./);
   });
 
   it('shares one read with the Journal, so navigating does not read again', async () => {
@@ -431,9 +432,7 @@ describe('Binance Spot balances in the summary', () => {
     await screen.findByRole('region', { name: 'Account and alerts' });
     expect(sb.invokes).toHaveLength(2);
     expect(within(balances()).queryByRole('table')).toBeNull();
-    expect(within(balances()).getByRole('status')).toHaveTextContent(
-      'Reading balances from Binance…',
-    );
+    expect(balanceReadout()).toHaveTextContent('Reading balances from Binance…');
   });
   it('forgets balances and alerts when the owner check stops passing', async () => {
     sb.alerts = [alert(1)];
@@ -477,7 +476,7 @@ describe('received TradingView alerts', () => {
     expect(tableRows(table)).toHaveLength(6);
     expect(table.querySelector('time')).toHaveAttribute('datetime', alert(1).created_at);
     // Balances are still reading; the alerts did not wait for them.
-    expect(within(balances()).getByRole('status')).toHaveTextContent('Reading balances');
+    expect(balanceReadout()).toHaveTextContent('Reading balances');
     expect(received().textContent).not.toMatch(/executed|filled|order placed/i);
   });
 

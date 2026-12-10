@@ -8,12 +8,12 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { Check, Minus, X } from 'lucide-react';
 import { SpotChartLink } from '@/components/SpotChartLink';
 import { RecordSpotNoEntry } from '@/components/RecordSpotNoEntry';
 import { ScanChanges, type BaselineChoice } from '@/components/ScanChanges';
 import { Button, IconButton } from '@/components/ui/button';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import { SearchField } from '@/components/ui/search-field';
 import { SegmentedButtons } from '@/components/ui/segmented-buttons';
 import { Select } from '@/components/ui/select';
@@ -70,8 +70,7 @@ import {
 import { candidateEvidence } from '@/lib/spotExperiments';
 import { plansSpot } from '@/lib/spotScenario';
 import type { TradingViewDevSource, TradingViewSavedScan } from '@/lib/tradingViewDevScan';
-import { closeOnBackdrop, cn } from '@/lib/utils';
-import { containDialogTab } from '@/lib/dialogFocus';
+import { cn } from '@/lib/utils';
 
 /** Assets compared side by side, all from one cohort of one scan. */
 const MAX_COMPARE = 3;
@@ -1041,10 +1040,11 @@ interface Selection {
 function EvidenceTitle({
   selection: { result, cohort },
   scan,
-}: Readonly<{ selection: Selection; scan: MarketScan }>) {
+  placeId,
+}: Readonly<{ selection: Selection; scan: MarketScan; placeId?: string }>) {
   return (
     <div>
-      <span className="asset-details-eyebrow">
+      <span id={placeId} className="asset-details-eyebrow">
         {CLASS_LABEL[cohort.assetClass]} · {scan.timeframe.toUpperCase()} · #{result.rank} of{' '}
         {cohort.coverage.evaluated}
       </span>
@@ -1332,61 +1332,41 @@ function ExplanationSheet({
   /** Called once the sheet is gone; the review puts focus back on the selected row. */
   returnFocus: () => void;
 }>) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const placeId = useId();
 
-  useEffect(() => {
-    closeRef.current?.focus();
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
-      containDialogTab(event, dialogRef.current);
-    }
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previous;
-      returnFocus();
-    };
-  }, [onClose, returnFocus]);
-
-  return createPortal(
-    <div // NOSONAR(S6819): click-to-close backdrop, not an image; Escape closes it from the keyboard
-      role="presentation"
-      className="asset-details-overlay"
-      onClick={closeOnBackdrop(onClose)}
+  return (
+    <ModalDialog
+      variant="sheet"
+      label={`${selection.result.ticker} explanation`}
+      describedBy={placeId}
+      dismissOnOutside
+      initialFocus={closeRef}
+      returnFocus={returnFocus}
+      onDismiss={onClose}
+      className="scan-explain"
     >
-      <dialog
-        ref={dialogRef}
-        open
-        className="asset-details-sheet scan-explain"
-        aria-modal="true"
-        aria-label={`${selection.result.ticker} explanation`}
-      >
-        <header className="asset-details-header">
-          <EvidenceTitle selection={selection} scan={scan} />
-          <IconButton
-            ref={closeRef}
-            type="button"
-            className="asset-details-close"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={18} />
-          </IconButton>
-        </header>
-        <Evidence
-          selection={selection}
-          scan={scan}
-          scanId={scanId}
-          source={source}
-          saved={saved}
-          scanFacts
-        />
-      </dialog>
-    </div>,
-    document.body,
+      <header className="asset-details-header">
+        <EvidenceTitle selection={selection} scan={scan} placeId={placeId} />
+        <IconButton
+          ref={closeRef}
+          type="button"
+          variant="ghost"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          <X size={18} />
+        </IconButton>
+      </header>
+      <Evidence
+        selection={selection}
+        scan={scan}
+        scanId={scanId}
+        source={source}
+        saved={saved}
+        scanFacts
+      />
+    </ModalDialog>
   );
 }
 

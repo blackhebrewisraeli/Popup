@@ -63,24 +63,37 @@ const alertIcon = {
 
 export type AlertTone = keyof typeof alertIcon;
 
+/**
+ * A notice that stays in view: an error is announced at once (`alert`), anything else politely
+ * (`status`). Failures and refusals say what is withheld; they never stand in for missing data.
+ */
 export function Alert({
   tone = 'information',
   title,
   children,
   actions,
+  announce = true,
+  id,
   className,
 }: Readonly<{
   tone?: AlertTone;
   title?: React.ReactNode;
   children: React.ReactNode;
   actions?: React.ReactNode;
+  /** False for a standing note about the page's state, read in place but never announced. */
+  announce?: boolean;
+  /** Lets a field name this alert in its `aria-describedby`. */
+  id?: string;
   className?: string;
 }>) {
   const Icon = alertIcon[tone];
+  let role = 'note';
+  if (announce) role = tone === 'error' ? 'alert' : 'status';
   return (
-    <div
+    <div // NOSONAR(S6819): <output> allows phrasing content only; an alert holds blocks and actions
+      id={id}
       className={cn('control-alert', `control-alert--${tone}`, className)}
-      role={tone === 'error' ? 'alert' : 'status'}
+      role={role}
     >
       <Icon className="control-alert__icon" aria-hidden="true" />
       <div className="control-alert__content">
@@ -92,6 +105,32 @@ export function Alert({
         <div>{children}</div>
       </div>
       {actions && <div className="control-alert__actions">{actions}</div>}
+    </div>
+  );
+}
+
+/**
+ * Initial loading: a named, polite status. It never carries `aria-busy` itself, because a busy
+ * live region is not announced; mark the region being filled instead.
+ */
+export function LoadingState({
+  children,
+  className,
+}: Readonly<{ children: React.ReactNode; className?: string }>) {
+  return <output className={cn('state-loading', className)}>{children}</output>;
+}
+
+/**
+ * Holds a loading table's header and `rows` rows so the page does not jump when data arrives.
+ * Decorative and silent: pair it with a LoadingState. It shows no figures.
+ */
+export function TableSkeleton({ rows }: Readonly<{ rows: number }>) {
+  return (
+    <div className="state-skeleton" aria-hidden="true">
+      <span className="state-skeleton__header" />
+      {Array.from({ length: rows }, (_, row) => (
+        <span key={row} className="state-skeleton__row" />
+      ))}
     </div>
   );
 }

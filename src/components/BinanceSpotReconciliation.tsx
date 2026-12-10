@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/feedback';
 import { Select } from '@/components/ui/select';
 import {
   readSpotAccount,
@@ -616,11 +617,7 @@ export function BinanceSpotReconciliation({
 
       <RequestStatus busy={busy} pausedUntil={paused ? requests.pausedUntil : null} />
 
-      {requests.notice && (
-        <p className="spot-failed" role="alert">
-          {requests.notice}
-        </p>
-      )}
+      {requests.notice && <Alert tone="error">{requests.notice}</Alert>}
 
       <SessionSummary session={session} />
 

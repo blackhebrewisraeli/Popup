@@ -5,18 +5,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Click handler for a modal backdrop: closes only when the backdrop itself is
- * clicked, and stops every click inside the portal from reaching the
- * components rendered behind it. Escape closes the modals for keyboard users.
- */
-export function closeOnBackdrop(close: () => void) {
-  return (event: React.MouseEvent) => {
-    event.stopPropagation();
-    if (event.target === event.currentTarget) close();
-  };
-}
-
 /** An instant as UTC text, with milliseconds only when it has them. */
 export const utcText = (time: number | string) =>
   new Date(time).toISOString().replace('T', ' ').replace('.000Z', 'Z').replace('Z', ' UTC');

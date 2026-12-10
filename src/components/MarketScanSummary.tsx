@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { ScanComparison } from '@/lib/scanChanges';
 import type { BaselineChoice } from '@/components/ScanChanges';
 import { ScanReview } from '@/components/ScanReview';
+import { Alert, LoadingState } from '@/components/ui/feedback';
 import {
   scanStatusLabel,
   type MarketScan,
@@ -375,9 +376,11 @@ export function MarketScanSummary({
         <header className="market-scan-head">
           <h2 className="market-scan-title">Market scan</h2>
         </header>
-        <p className="market-scan-empty" role={failed ? 'alert' : 'status'}>
-          {failed ? 'The market scan could not run. Scores are unavailable.' : 'Scanning…'}
-        </p>
+        {failed ? (
+          <Alert tone="error">The market scan could not run. Scores are unavailable.</Alert>
+        ) : (
+          <LoadingState>Scanning…</LoadingState>
+        )}
       </section>
     );
   }
