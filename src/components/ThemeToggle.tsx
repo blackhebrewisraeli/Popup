@@ -33,7 +33,8 @@ export function ThemeToggle() {
     if (!open) return;
     items.current[PREFERENCES.indexOf(current)]?.focus();
     const dismiss = (event: PointerEvent) => {
-      if (!menu.current?.contains(event.target as Node) && event.target !== trigger.current) {
+      const target = event.target as Node;
+      if (!menu.current?.contains(target) && !trigger.current?.contains(target)) {
         setOpen(false);
       }
     };

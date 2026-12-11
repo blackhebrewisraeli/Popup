@@ -26,7 +26,35 @@ afterEach(() => {
   themeState.theme = 'system';
   themeState.resolvedTheme = 'light';
   themeState.setTheme.mockReset();
+  vi.restoreAllMocks();
 });
+
+function mockHeaderNavigationMedia(initial = false) {
+  let matches = initial;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        get matches() {
+          return matches;
+        },
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+        dispatchEvent: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  return {
+    listeners,
+    setMatches(next: boolean) {
+      matches = next;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
 
 describe('application shell', () => {
   it('keeps the same two named destinations and current route in both placements', () => {
@@ -41,36 +69,51 @@ describe('application shell', () => {
     expect(container.querySelector('[data-destination="journal"][aria-current]')).toBeNull();
   });
 
-  it('hands focus from bottom navigation to the matching header destination on rotation', async () => {
-    let matches = false;
-    const listeners = new Set<() => void>();
-    vi.spyOn(window, 'matchMedia').mockImplementation(
-      (query) =>
-        ({
-          get matches() {
-            return matches;
-          },
-          media: query,
-          onchange: null,
-          addListener: vi.fn(),
-          removeListener: vi.fn(),
-          addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-          removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-          dispatchEvent: vi.fn(),
-        }) as unknown as MediaQueryList,
+  it.each([
+    { destination: 'research', onJournal: false },
+    { destination: 'journal', onJournal: true },
+  ] as const)(
+    'hands $destination focus between bottom and header navigation in both directions',
+    async ({ destination, onJournal }) => {
+      const media = mockHeaderNavigationMedia();
+      const { container, unmount } = render(<WorkspaceNavigation onJournal={onJournal} />);
+      const bottom = container.querySelector<HTMLAnchorElement>(
+        `.workspace-nav--bottom [data-destination="${destination}"]`,
+      )!;
+      const header = container.querySelector<HTMLAnchorElement>(
+        `.workspace-nav--header [data-destination="${destination}"]`,
+      )!;
+      expect(bottom).toHaveAttribute('aria-current', 'page');
+      expect(header).toHaveAttribute('aria-current', 'page');
+
+      bottom.focus();
+      media.setMatches(true);
+      await waitFor(() => expect(header).toHaveFocus());
+
+      media.setMatches(false);
+      await waitFor(() => expect(bottom).toHaveFocus());
+
+      unmount();
+      expect(media.listeners).toHaveLength(0);
+    },
+  );
+
+  it('does not steal focus after focus leaves workspace navigation', async () => {
+    const media = mockHeaderNavigationMedia();
+    const { container } = render(
+      <>
+        <WorkspaceNavigation onJournal={false} />
+        <button type="button">Outside navigation</button>
+      </>,
     );
-    const { container } = render(<WorkspaceNavigation onJournal={false} />);
-    const bottomResearch = container.querySelector<HTMLAnchorElement>(
-      '.workspace-nav--bottom [data-destination="research"]',
-    )!;
-    const headerResearch = container.querySelector<HTMLAnchorElement>(
-      '.workspace-nav--header [data-destination="research"]',
-    )!;
-    bottomResearch.focus();
-    matches = true;
-    listeners.forEach((listener) => listener());
-    await waitFor(() => expect(headerResearch).toHaveFocus());
-    vi.restoreAllMocks();
+    container
+      .querySelector<HTMLAnchorElement>('.workspace-nav--bottom [data-destination="research"]')!
+      .focus();
+    const outside = screen.getByRole('button', { name: 'Outside navigation' });
+    outside.focus();
+
+    media.setMatches(true);
+    await waitFor(() => expect(outside).toHaveFocus());
   });
 
   it('offers a keyboard radio menu, reports System separately from its effective theme, and returns focus', async () => {
@@ -99,5 +142,62 @@ describe('application shell', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('supports reverse, boundary, and Tab keyboard navigation', async () => {
+    render(<ThemeToggle />);
+    const trigger = await screen.findByRole('button', {
+      name: 'Theme preference: System (Light)',
+    });
+    fireEvent.click(trigger);
+    const system = screen.getByRole('menuitemradio', { name: /System/ });
+    const dark = screen.getByRole('menuitemradio', { name: 'Dark' });
+
+    fireEvent.keyDown(system, { key: 'ArrowUp' });
+    expect(dark).toHaveFocus();
+    fireEvent.keyDown(dark, { key: 'Home' });
+    expect(system).toHaveFocus();
+    fireEvent.keyDown(system, { key: 'End' });
+    expect(dark).toHaveFocus();
+    fireEvent.keyDown(dark, { key: 'Tab' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('keeps inside pointer interactions open and dismisses on an outside pointerdown', async () => {
+    render(<ThemeToggle />);
+    const trigger = await screen.findByRole('button', {
+      name: 'Theme preference: System (Light)',
+    });
+    fireEvent.click(trigger);
+    fireEvent.pointerDown(screen.getByRole('menuitemradio', { name: 'Light' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('lets the SVG inside an open theme trigger close the menu normally', async () => {
+    render(<ThemeToggle />);
+    const trigger = await screen.findByRole('button', {
+      name: 'Theme preference: System (Light)',
+    });
+    fireEvent.click(trigger);
+    const icon = trigger.querySelector('svg')!;
+
+    fireEvent.pointerDown(icon);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.click(icon);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('focuses the stored Dark choice and reports the effective Dark theme', async () => {
+    themeState.theme = 'dark';
+    themeState.resolvedTheme = 'dark';
+    render(<ThemeToggle />);
+    const trigger = await screen.findByRole('button', { name: 'Theme preference: Dark' });
+    fireEvent.click(trigger);
+    const dark = screen.getByRole('menuitemradio', { name: 'Dark' });
+    expect(dark).toHaveAttribute('aria-checked', 'true');
+    expect(dark).toHaveFocus();
   });
 });
