@@ -370,6 +370,82 @@ screens pass. No algorithm, policy, ordering, or evidence calculation changes.
 Gate: long records, missing data, stale balances, table keyboard scrolling, and mobile access to all
 actions pass. No Journal time offers UTC only by hover; every one opens by keyboard, pointer and touch.
 
+### Stage 6 implementation result — 2026-12-12
+
+- The Journal is one page, "Spot journal", with a one-line lede and stacked `h2` sections: Manual
+  Spot experiments, No-entry decisions (owner only, as before), Received TradingView alerts, then
+  Balances | Quantity reconciliation (side by side from 1024px) and Executions. Sections have a
+  border only; records inside them are separated by rules, never boxed, and no section is nested in
+  another. Headings no longer skip levels (record subheadings are `h3`). Read-only status uses the
+  canonical `Status`; the old Journal-only chips, card and filter-control overrides are removed.
+- Order: decision records first, Binance account data last. The prototype put Balances first; the
+  balance read answers last, so every section below it moved when it arrived. Placing the records
+  first keeps access checks, queries and visibility unchanged. The experiments list also holds two
+  skeleton rows while it loads. The owner approved this order on 2026-12-12 as a deliberate
+  deviation from the prototype; DESIGN.md §3.4 names the sections but fixes no order.
+- All four Journal tables (balances, received alerts, execution history, conflicting evidence) sit
+  in `ScrollRegion`. When, and only when, a table overflows, its region is focusable, named
+  "… (scrolls sideways)" and followed by a "Scroll sideways to see every column." hint
+  (`ScrollRegion` gained an optional `hint`; Research passes none and is unchanged). Cells do not
+  wrap; quantities, prices, quote quantities and commissions are right-aligned tabular figures;
+  identifiers and times stay left-aligned. This fixes the wrapped Action and Received headers and
+  the wrapped long balances, and removes the 435–505px page overflow at 320–390px with records open.
+  Record summaries reach 44px on touch.
+- Times: `RecordedTime` now covers execution trade times (to the second, Binance milliseconds),
+  copied-from read times, linked times, stated and recorded times of decisions, rules,
+  observations and closes, no-entry records, scenario and provenance times, link-panel read times,
+  balance read times and stale notices. Record summaries name the record by local time and zone
+  (`LocalTime`, because a disclosure cannot sit inside a `summary`); the exact UTC is the record's
+  first fact. Save confirmations use `TechnicalTime` (local, exact UTC and source as text). UTC
+  text that echoes a UTC input, a requested window, or an experiment name in a select option now
+  comes from `exactUtcText`, keeping microseconds. The reconciliation eligibility time shows seconds
+  and a zone. The saved-scan SHA-256 is shown in full instead of truncated with a `title`.
+- Unchanged: financial values, calculations, ordering, linked-fill review and single write,
+  confirmation wording, owner checks, query policies, read-only boundaries, the indeterminate
+  reconciliation gate with hidden figures, stored timestamps and UTC inputs.
+- Synthetic Chromium headless verification against merged main `b9bbd80`, every non-local request
+  blocked:
+  - Financial: 541 values compared before and after, current and long records. Numbers, signs,
+    units, precision, order and instants are identical. The only change is two experiment summaries
+    whose UTC moved into the record. No write in either build.
+  - Sweep: 13 widths from 320 to 2560 in both themes (26 runs). No document overflow, wrapped
+    header or figure, unfocusable overflowing table, stray hint, clipped or off-page control,
+    heading skip, nested panel, `title` attribute or rendered-contrast failure. After one fix,
+    every touch target is 44px or larger.
+  - Flows: Tab reaches the overflowing execution table and the arrows scroll it, with a 2px focus
+    ring. A trade-time disclosure opens by Enter, Space, click and tap. Linking a fill writes once
+    after three Confirm presses. Reconciliation stays "Indeterminate — commission coverage
+    unverified" with no figures.
+  - States: non-owner, hidden, not configured, rate-limited, empty, stale and the read errors each
+    say what they are, with no zero for an unknown value.
+  - Mobile access: all 95 Journal controls at 320px can be reached clear of the bottom navigation,
+    and `#spot-experiments` lands below the header.
+  - Times: 21 recorded times with current records and 51 with long records. All have a zone,
+    microseconds are kept, Binance milliseconds are shown, the source text is selectable, and no
+    `title` attribute is used.
+- Layout shift on load, median of three, same harness for both builds, at 390/375/320/1440:
+  - Data arriving at once: from 0.589/0.645/0.502/0.331 on main to 0.072/0.038/0/0.045.
+  - Staggered arrival: from 0.484/0.306/0.149/0.298 to 0.072/0.038/0.001/0.034.
+  - What remains is the owner-only No-entry section and the experiments list arriving after the
+    alerts. It is not hidden or pre-rendered before the owner check.
+- Research regression: the Stage 5 financial and flow checks give identical results on this code.
+- Node 26.12.1 checks: 141 test files / 2,593 tests, typecheck, lint, Prettier, the design-token
+  audit and the production build pass.
+- Still open:
+  - Real devices, Firefox, WebKit and real Safari, browser zoom, forced colours and screen readers
+    (Stage 7).
+  - Clean-checkout Node 22 verification in CI.
+- Review addendum (2026-12-12): the private synthetic reconciliation fixture placed its fills
+  outside the short reconciliation window, so the evidence read as malformed. It now places valid
+  fills inside the guarded interval. The consistent, one-satoshi-short and one-satoshi-over cases
+  each reach only the D3 reason ("No other reason blocks this evidence"); a fill within 60 s of a
+  read adds its own reason. All four stay "Indeterminate — commission coverage unverified" and show
+  no figure. No production calculation, coverage rule or policy changed. For all three linkable
+  trades, the linked-fill review shows the Binance execution record exactly: pair, side, trade and
+  order IDs, quantity, price, quote quantity, commission and asset, trade time in UTC with Binance
+  milliseconds, the retrieval time, and the requested window. Three Confirm presses produce one
+  write, equal to that record.
+
 ## Stage 7 — Motion, performance, and hardening
 
 - Apply the restrained motion timings and JavaScript reduced-motion behavior.

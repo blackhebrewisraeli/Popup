@@ -280,7 +280,7 @@ describe('Review another saved scan', () => {
     expect(region).toHaveTextContent(
       `Scan ${later.snapshot.scanId}. It reproduced in this browser from its own inputs, which shows it is internally consistent, not that it is authentic: nothing signs it.`,
     );
-    expect(within(region).getByTitle(sha256(later.bytes))).toBeInTheDocument();
+    expect(within(region).getByText(sha256(later.bytes))).toBeVisible();
 
     // The stored copy as stored; what it does not keep is named, never filled in.
     for (const [name, value] of ENTRY.facts) {

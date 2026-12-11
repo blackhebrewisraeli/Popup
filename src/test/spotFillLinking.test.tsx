@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { withTimes } from '@/test/recordedTimeText';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -161,8 +162,11 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function fact(scope: HTMLElement, name: string) {
+function rawFact(scope: HTMLElement, name: string) {
   return within(scope).getAllByText(name, { selector: 'dt' })[0]?.nextElementSibling?.textContent;
+}
+function fact(scope: HTMLElement, name: string) {
+  return withTimes(within(scope).getAllByText(name, { selector: 'dt' })[0]?.nextElementSibling);
 }
 
 describe('a fill row', () => {
@@ -378,7 +382,7 @@ describe('Link to experiment in the execution view', () => {
       .map((option) => option.textContent);
     expect(options).toEqual([
       'Choose an experiment',
-      'BTCUSDT · main · recorded 2026-10-28 07:00:00.500 UTC',
+      'BTCUSDT · main · recorded 2026-10-28 07:00:00.5 UTC',
       'BTCUSDT · main · recorded 2026-10-28 07:30:00 UTC',
     ]);
     // Nothing is chosen for the owner when more than one experiment matches.
@@ -391,24 +395,24 @@ describe('Link to experiment in the execution view', () => {
     const { read } = await loadView(page([fill('1')]));
     fireEvent.click(await linkButton('1'));
     const region = panel();
-    expect(region.querySelector('h5')).toHaveFocus();
+    expect(region.querySelector('h3')).toHaveFocus();
     expect(fact(region, 'Experiment')).toBe(
-      'BTCUSDT · main · recorded 2026-10-28 07:00:00.500 UTC: Synthetic decision a',
+      'BTCUSDT · main · recorded 2026-10-28 07:00:00.5 UTC: Synthetic decision a',
     );
     expect(fact(region, 'Account label')).toBe('main (the label you gave this retrieval)');
     expect(fact(region, 'Side')).toBe('Buy');
     expect(fact(region, 'Trade ID')).toBe('1');
     expect(fact(region, 'Order ID')).toBe('9000000000000000001');
-    expect(fact(region, 'Trade time')).toContain('2026-10-28T08:00:01.234Z');
+    expect(rawFact(region, 'Trade time')).toContain('2026-10-28T08:00:01.234Z');
     // Binance reported this time, so its integer milliseconds are labelled as Binance's.
-    expect(fact(region, 'Trade time')).toContain('Binance milliseconds');
-    expect(fact(region, 'Trade time')).not.toContain('Derived by Popup');
+    expect(rawFact(region, 'Trade time')).toContain('Binance milliseconds');
+    expect(rawFact(region, 'Trade time')).not.toContain('Derived by Popup');
     expect(fact(region, 'Quantity')).toBe('0.00100000');
     expect(fact(region, 'Price')).toBe('64000.12000000');
     expect(fact(region, 'Quote quantity')).toBe('64.00012000');
     expect(fact(region, 'Commission')).toBe('0.000000000123456789 BNB');
     expect(fact(region, 'Retrieved')).toBe(
-      '2026-10-28 09:00:01.250 UTC, the function’s clock for this retrieval’s latest page',
+      '[2026-10-28T09:00:01.250Z], the function’s clock for this retrieval’s latest page',
     );
     expect(fact(region, 'Requested window')).toBe(
       '2026-10-28 08:00:00 UTC – 2026-10-28 09:00:00 UTC',
@@ -435,7 +439,7 @@ describe('Link to experiment in the execution view', () => {
     });
     await act(async () => answer.resolve({ data: stored(row), error: null }));
     expect(within(panel()).getByText(/^Linked\. The database stored link/)).toHaveTextContent(
-      'f0000000-0000-4000-8000-000000000001 at 2026-10-28 09:05:00.750 UTC, by its own clock',
+      /f0000000-0000-4000-8000-000000000001 at .+UTC 2026-10-28T09:05:00\.75ZSource 2026-10-28T09:05:00\.75\+00:00, by its own clock/,
     );
     expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
     // The experiments are read again, and the row now says where it is linked.
@@ -491,7 +495,7 @@ describe('Link to experiment in the execution view', () => {
     db.lookupResult.mockResolvedValueOnce({ data: stored(row), error: null });
     fireEvent.click(confirmButton());
     expect(await within(panel()).findByRole('alert')).toHaveTextContent(
-      /^Not linked again\. The database already holds a link for trade 1 under the label main, stored 2026-10-28 09:05:00\.750 UTC\. Its fill values are the same as this read\.$/,
+      /^Not linked again\. The database already holds a link for trade 1 under the label main, stored 2026-10-28 09:05:00\.75 UTC\. Its fill values are the same as this read\.$/,
     );
     expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
     expect(db.inserts).toHaveLength(2);
@@ -536,7 +540,7 @@ describe('Link to experiment in the execution view', () => {
       }),
     ]);
     const cells = await screen.findAllByText(
-      /^Linked: BTCUSDT recorded 2026-10-28 07:00:00\.500 UTC/,
+      /^Linked: BTCUSDT recorded 2026-10-28 07:00:00\.5 UTC/,
     );
     expect(cells).toHaveLength(2);
     expect(cells[0]).not.toHaveTextContent('differs');
@@ -648,15 +652,17 @@ describe('Linked fills in Account', () => {
     if (!first || !second) throw new Error('fills');
     expect(first).toHaveTextContent('Buy trade 1 · order 9000000000000000001');
     expect(first).not.toHaveTextContent('Linked after the close');
-    expect(fact(first, 'Trade time')).toBe('2026-10-28 08:00:01.234 UTC');
+    expect(fact(first, 'Trade time')).toBe('[2026-10-28T08:00:01.234Z]');
+    expect(within(first).getByText('1793174401234')).toBeInTheDocument();
+    expect(first).toHaveTextContent('Binance milliseconds1793174401234');
     expect(fact(first, 'Quantity')).toBe('0.00100000');
     expect(fact(first, 'Price')).toBe('64000.12000000');
     expect(fact(first, 'Quote quantity')).toBe('64.00012000');
     expect(fact(first, 'Commission')).toBe('0.000000000123456789 BNB');
     expect(fact(first, 'Copied from')).toBe(
-      'A read retrieved 2026-10-28 09:00:01.250 UTC (the function’s clock) for 2026-10-28 08:00:00 UTC – 2026-10-28 09:00:00 UTC; coverage complete for that pair and window',
+      'A read retrieved [2026-10-28T09:00:01.250Z] (the function’s clock) for 2026-10-28 08:00:00 UTC – 2026-10-28 09:00:00 UTC; coverage complete for that pair and window',
     );
-    expect(fact(first, 'Linked')).toBe('2026-10-28 09:05:00.750 UTC, the database’s clock');
+    expect(fact(first, 'Linked')).toBe('[2026-10-28T09:05:00.75Z], the database’s clock');
     expect(second).toHaveTextContent('Sell trade 2');
     expect(second).toHaveTextContent('Linked after the close');
     expect(fact(second, 'Copied from')).toMatch(/; coverage incomplete$/);

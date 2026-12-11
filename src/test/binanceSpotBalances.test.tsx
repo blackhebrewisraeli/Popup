@@ -91,7 +91,7 @@ describe('Binance Spot balance view', () => {
         { asset: 'USDT', free: '4723846.89208129', locked: '30.00000000' },
       ]),
     );
-    expect(screen.getByRole('heading', { name: /Binance Spot\s*Read-only/ })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Balances' })).toBeVisible();
     const rows = within(screen.getByRole('table', { name: 'Binance Spot balances' })).getAllByRole(
       'row',
     );

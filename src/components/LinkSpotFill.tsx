@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { RecordedTime } from '@/components/RecordedTime';
+import { exactUtcText, RecordedTime, TechnicalTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/feedback';
 import { Select } from '@/components/ui/select';
@@ -42,7 +42,7 @@ const closed = (experiment: SpotExperimentRecord) =>
 
 /** How an experiment is named wherever a fill may join it. */
 function experimentName(experiment: SpotExperimentRecord): string {
-  return `${experiment.symbol} · ${experiment.account_label} · recorded ${utcText(experiment.recorded_at)}${closed(experiment) ? ' · closed' : ''}`;
+  return `${experiment.symbol} · ${experiment.account_label} · recorded ${exactUtcText(experiment.recorded_at)}${closed(experiment) ? ' · closed' : ''}`;
 }
 
 /** What the database's refusal of a second link means for this one. */
@@ -56,7 +56,7 @@ function alreadyText(
     return `Not linked again. The database already holds a link for ${trade} and stored nothing new, but that link could not be read back here: check ${EXPERIMENTS_PLACE}.`;
   }
   const parts = [
-    `Not linked again. The database already holds a link for ${trade}, stored ${utcText(stored.recorded_at)}.`,
+    `Not linked again. The database already holds a link for ${trade}, stored ${exactUtcText(stored.recorded_at)}.`,
   ];
   if (stored.experiment_id !== row.experiment_id) {
     const other = experiments.find((experiment) => experiment.id === stored.experiment_id);
@@ -94,8 +94,8 @@ function OutcomeText({
     return (
       <output className="spot-record-status">
         Linked. The database stored link <code>{outcome.fill.id}</code> at{' '}
-        <time dateTime={outcome.fill.recorded_at}>{utcText(outcome.fill.recorded_at)}</time>, by its
-        own clock. It is under {EXPERIMENTS_PLACE}.
+        <TechnicalTime value={outcome.fill.recorded_at} />, by its own clock. It is under{' '}
+        {EXPERIMENTS_PLACE}.
       </output>
     );
   }
@@ -186,9 +186,9 @@ function LinkPanel({
 
   return (
     <section aria-labelledby={`${id}-title`} className="spot-record-review spot-link-panel">
-      <h5 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="scan-effects-title">
+      <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="journal-subtitle">
         Link {execution.symbol} trade {execution.tradeId} to an experiment
-      </h5>
+      </h3>
       {!current && (
         <p role="alert" className="spot-field-error">
           This fill is no longer a consistent record in this retrieval: a later page returned a
@@ -247,7 +247,12 @@ function LinkPanel({
         />
         <Fact
           name="Retrieved"
-          value={`${utcText(read.retrievedAt)}, the function’s clock for this retrieval’s latest page`}
+          value={
+            <div className="time-line">
+              <RecordedTime value={read.retrievedAt} seconds />, the function’s clock for this
+              retrieval’s latest page
+            </div>
+          }
         />
         <Fact
           name="Requested window"
@@ -386,7 +391,7 @@ export function FillLinking({
         fillDifferences(stored.fill, fillRow(stored.experiment.id, execution, read)).length > 0;
       content = (
         <>
-          Linked: {stored.experiment.symbol} recorded {utcText(stored.experiment.recorded_at)}
+          Linked: {stored.experiment.symbol} recorded {exactUtcText(stored.experiment.recorded_at)}
           {differs && (
             <span className="spot-field-error"> · stored copy differs from this read</span>
           )}

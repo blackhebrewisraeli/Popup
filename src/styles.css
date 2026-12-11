@@ -2355,7 +2355,7 @@ td.discovery-number {
   resize: vertical;
   line-height: 1.45;
 }
-.spot-record-review > h5:focus {
+.spot-record-review > :is(h3, h5):focus {
   outline: none;
 }
 /* <output> is inline by default; these status lines read as paragraphs. */
@@ -2600,349 +2600,395 @@ td.discovery-number {
   }
 }
 
-/* ===== Spot journal ===== */
-.portfolio {
-  margin-top: 4px;
+/* ===== Journal (DESIGN.md §3.4) =====
+   Stacked sections with restrained boundaries: each a Level 1 panel (border only, no shadow), with
+   records inside separated by rules, never boxed again. From 1024px Balances and Quantity
+   reconciliation sit side by side; every other section spans the row. */
+.journal-grid {
+  display: grid;
+  gap: var(--layout-gap);
 }
-.portfolio-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-}
-.portfolio-title {
-  font: 600 var(--type-page-size) var(--font-sans);
-  letter-spacing: -0.02em;
-}
-.pnl-up {
-  color: var(--positive);
-}
-.pnl-down {
-  color: var(--negative);
-}
-.portfolio-workspace-card {
+.journal-panel {
+  display: grid;
   min-width: 0;
-  margin-top: 0;
-  padding: 24px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--size-border) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
-.portfolio-section-title {
-  font: 600 var(--type-section-size) var(--font-sans);
-  letter-spacing: -0.025em;
-}
-@media (max-width: 480px) {
-  .portfolio-workspace-card {
-    padding: 16px;
+@media (width >= 1024px) {
+  .journal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
+  .journal-panel {
+    grid-column: 1 / -1;
+  }
+  .journal-panel--half {
+    grid-column: auto;
+  }
+}
+.workspace-title:has(+ .workspace-lede) {
+  margin-bottom: var(--space-2);
+}
+.workspace-lede {
+  max-width: var(--layout-prose-max);
+  margin: 0 0 var(--space-6);
+  color: var(--text-secondary);
+  font-size: var(--type-compact-size);
+  line-height: var(--type-compact-line);
+}
+.journal-section-head,
+.spot-executions-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.journal-section-head > div,
+.spot-executions-head > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.journal-section-title {
+  font: var(--font-weight-semibold) var(--type-section-size) / var(--type-section-line)
+    var(--font-sans);
+  letter-spacing: var(--tracking-heading);
+}
+.journal-meta {
+  max-width: var(--layout-prose-max);
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--type-compact-size);
+  line-height: var(--type-compact-line);
+}
+.journal-meta > .control-status {
+  margin-inline-end: var(--space-1);
+}
+.journal-subtitle {
+  margin-top: var(--space-2);
+  color: var(--text-primary);
+  font: var(--font-weight-semibold) var(--type-component-size) / var(--type-component-line)
+    var(--font-sans);
+}
+.journal-subtitle:focus {
+  outline: none;
+}
+.journal-subtitle:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: var(--size-focus-offset);
+}
+.journal-disclosure > summary {
+  width: fit-content;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-size: var(--type-compact-size);
+  font-weight: var(--font-weight-medium);
+}
+.journal-disclosure[open] > summary {
+  margin-bottom: var(--space-3);
+}
+.journal-disclosure > summary:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: var(--size-focus-offset);
+}
+/* A recorded time inside running text: the disclosure stays in the line it belongs to. */
+.time-line {
+  overflow-wrap: anywhere;
+}
+.time-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--type-compact-size);
+}
+.experiment-statement {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* A wide table's sideways scroll (components/ui/scroll-region): never page-level overflow. */
+.journal-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: var(--size-border) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+.journal-scroll:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: var(--size-focus-offset);
+}
+.scroll-hint {
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--text-secondary);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
 }
 
 /* Manual Spot experiments (docs/MANUAL_SPOT_EXPERIMENTS.md). */
-.spot-experiments {
-  display: grid;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-subtle);
-}
 /* Keep linked journal entries clear of the sticky header. */
 .spot-experiments,
-.spot-experiments > h2 {
-  scroll-margin-top: 88px;
+.spot-experiments h2 {
+  scroll-margin-top: calc(var(--size-header) + var(--space-4));
 }
 .experiment-list {
   display: grid;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.experiment-list > li {
+  min-width: 0;
+  border-top: var(--size-border) solid var(--border-subtle);
+}
+.experiment-list > li:first-child {
+  border-top: 0;
+}
 .experiment-item {
-  padding: 10px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  padding-block: var(--space-2);
 }
 .experiment-item > summary {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  border-radius: 4px;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-control-compact);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
+.experiment-item > summary .market-scan-rule {
+  overflow-wrap: anywhere;
+}
 .experiment-item > summary:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: var(--size-focus-offset);
 }
 .experiment-detail {
   display: grid;
-  gap: 6px;
-  margin-top: 12px;
+  min-width: 0;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 .experiment-entry-actions {
   display: grid;
-  gap: 8px;
-  margin: 6px 0;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
 }
 .experiment-entry-actions > details,
 .experiment-history,
 .experiment-observations > li {
-  padding: 8px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  min-width: 0;
+  padding-block: var(--space-2);
+  border-top: var(--size-border) solid var(--border-subtle);
 }
 .experiment-entry-actions summary,
 .experiment-history > summary {
+  width: fit-content;
+  border-radius: var(--radius-control);
   cursor: pointer;
   font-size: var(--type-compact-size);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .experiment-entry-actions .spot-textarea {
-  min-height: 72px;
-  padding: 8px 10px;
+  min-height: calc(3 * var(--type-body-line));
   resize: vertical;
-  line-height: 1.45;
 }
 .experiment-history > ol,
 .experiment-observations {
   display: grid;
-  gap: 8px;
-  margin: 8px 0 0;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
+.experiment-history > ol > li,
+.experiment-observations > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
 .experiment-observations p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 /* The overview: the decision and the copied entry evidence take the full width. */
 .experiment-overview-wide {
   grid-column: 1 / -1;
 }
 .experiment-overview dd > .scan-facts {
-  margin: 6px 0 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--border-subtle);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-3);
+  border-left: var(--size-selection-indicator) solid var(--border-subtle);
 }
-.experiment-provenance[open] > summary {
-  margin-bottom: 8px;
-}
-/* Review another saved scan: the stored entry evidence and the chosen file's, side by side. */
+.experiment-provenance[open] > summary,
 .experiment-scan-review[open] > summary {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .experiment-scan-review > .market-scan-fit {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 .experiment-scan-compare {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
+/* Review another saved scan: the stored entry evidence and the chosen file's, side by side. */
 .experiment-compare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
+  gap: var(--space-3) var(--space-4);
 }
 .experiment-compare-side {
   min-width: 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--border-subtle);
+  padding-left: var(--space-3);
+  border-left: var(--size-selection-indicator) solid var(--border-subtle);
 }
 .experiment-compare-side > .market-scan-fit {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 .experiment-compare .scan-facts,
 .scan-facts.experiment-compare-facts {
   grid-template-columns: minmax(0, 1fr);
 }
-@media (max-width: 560px) {
+@media (width < 560px) {
   .experiment-detail .scan-facts,
   .spot-record-review .scan-facts,
   .experiment-compare {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Owner-only Binance Spot balances (docs/BINANCE_SPOT_ACCOUNT.md). */
-.spot-card {
-  display: grid;
-  gap: 14px;
-  margin-top: 24px;
-}
-.spot-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.spot-head > div {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-.spot-chip {
-  margin-left: 6px;
-  padding: 2px 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  vertical-align: middle;
-  color: var(--text-secondary);
-  font: 600 var(--type-caption-size) var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
+
+/* Binance Spot account data, read-only (docs/BINANCE_SPOT_ACCOUNT.md). */
 .spot-note,
 .spot-status {
-  font-size: var(--type-compact-size);
-  line-height: 1.6;
   color: var(--text-secondary);
+  font-size: var(--type-compact-size);
+  line-height: var(--type-compact-line);
 }
 .spot-note {
-  margin-top: 6px;
-  max-width: 68ch;
+  max-width: var(--layout-prose-max);
+  margin-top: var(--space-1);
 }
 /* <output> is inline by default; a status line reads as a paragraph. */
 .spot-status {
   display: block;
+  overflow-wrap: anywhere;
 }
 .spot-status:empty {
   display: none;
 }
+/* Figures exactly as Binance reports them: never wrapped inside a cell, never regrouped. A table
+   wider than its section scrolls sideways in its own region instead. */
 .spot-table {
   width: 100%;
   border-collapse: collapse;
   color: var(--text-primary);
-  font: 500 var(--type-compact-size) var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-compact-size);
+  line-height: var(--type-compact-line);
 }
 .spot-table th,
 .spot-table td {
-  padding: 9px 0 9px 12px;
-  border-top: 1px solid var(--border-subtle);
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.spot-table th:first-child {
-  padding-left: 0;
+  height: var(--size-table-row);
+  padding: var(--space-1) var(--space-3);
+  border-top: var(--size-border) solid var(--border-subtle);
   text-align: left;
+  vertical-align: middle;
   white-space: nowrap;
+  font-weight: var(--font-weight-regular);
 }
 .spot-table thead th {
+  height: var(--size-table-header);
   border-top: 0;
+  background: var(--surface-secondary);
   color: var(--text-secondary);
   font-size: var(--type-caption-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
 }
-.spot-executions {
-  display: grid;
-  gap: 14px;
-  margin-top: 10px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-subtle);
+.spot-table tbody th {
+  font-weight: var(--font-weight-medium);
 }
-.spot-executions-head {
-  display: grid;
-  gap: 14px;
+.spot-table tbody th,
+.spot-table td {
+  font-family: var(--font-mono);
+  font-variant-numeric: var(--font-numeric);
 }
-.spot-executions h4 {
-  font: 600 var(--type-component-size) var(--font-sans);
-  letter-spacing: -0.01em;
+.spot-table .spot-figure {
+  text-align: right;
+}
+.spot-table .recorded-time__details {
+  white-space: normal;
+}
+@media (width < 768px), (pointer: coarse) {
+  .spot-table th,
+  .spot-table td {
+    height: var(--size-table-row-touch);
+  }
+  .spot-table thead th {
+    height: var(--size-table-header-touch);
+  }
+  .experiment-item > summary {
+    min-height: var(--size-touch-target);
+  }
 }
 .spot-execution-controls {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   align-items: end;
-  gap: 10px;
+  gap: var(--space-2) var(--space-3);
 }
 .spot-execution-controls label {
   display: grid;
-  gap: 5px;
+  gap: var(--space-1);
   color: var(--text-secondary);
-  font: 600 var(--type-caption-size) var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.spot-execution-controls select,
-.spot-execution-controls input {
-  min-height: 34px;
-  padding: 0 30px 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font: 500 var(--type-caption-size) var(--font-mono);
-}
-.spot-execution-controls input {
-  padding: 0 10px;
-}
-.spot-execution-controls select:focus-visible,
-.spot-execution-controls input:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
 }
 .spot-coverage {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--size-border);
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border: var(--size-border) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
   background: var(--border-subtle);
 }
 .spot-coverage > div {
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   background: var(--surface);
 }
 .spot-coverage dt {
   color: var(--text-secondary);
-  font: 600 var(--type-caption-size) var(--font-mono);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
 }
 .spot-coverage dd {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   overflow-wrap: anywhere;
+  font-family: var(--font-mono);
   font-size: var(--type-caption-size);
-  line-height: 1.45;
-}
-.spot-execution-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-}
-.spot-execution-table {
-  min-width: 1040px;
-  white-space: nowrap;
-}
-.spot-execution-table th,
-.spot-execution-table td {
-  padding-inline: 10px;
-}
-.spot-execution-table th:first-child,
-.spot-execution-table td:first-child {
-  padding-left: 10px;
-  text-align: left;
+  font-variant-numeric: var(--font-numeric);
+  line-height: var(--type-caption-line);
 }
 .spot-reconcile-result {
   display: grid;
-  gap: 10px;
-}
-.spot-executions h5 {
-  font: 600 var(--type-compact-size) var(--font-sans);
+  gap: var(--space-2);
 }
 .spot-reasons {
   display: grid;
-  gap: 6px;
-  max-width: 72ch;
-  padding-left: 18px;
+  gap: var(--space-1);
+  max-width: var(--layout-prose-max);
+  padding-left: var(--space-5);
   list-style: disc;
   color: var(--text-secondary);
   font-size: var(--type-compact-size);
-  line-height: 1.55;
+  line-height: var(--type-compact-line);
 }
-@media (max-width: 480px) {
+@media (width < 480px) {
   .spot-execution-controls {
     align-items: stretch;
   }
@@ -2950,8 +2996,7 @@ td.discovery-number {
   .spot-execution-controls .control-button {
     flex: 1 1 100%;
   }
-  .spot-execution-controls select,
-  .spot-execution-controls input {
+  .spot-execution-controls .control-field {
     width: 100%;
   }
 }

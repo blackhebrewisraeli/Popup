@@ -195,7 +195,7 @@ async function answerInvoke(body: unknown) {
   await act(async () => sb.invokes.at(-1)?.({ data: body, error: null }));
 }
 
-const BALANCES = /^Binance Spot\s*Read-only$/;
+const BALANCES = /^Balances$/;
 const balances = () => screen.getByRole('region', { name: BALANCES });
 const received = () => screen.getByRole('region', { name: 'Received TradingView alerts' });
 /** The balance readout line: shown in place, not a live region (the read repeats every minute). */
@@ -270,6 +270,10 @@ describe('owner gate and placement', () => {
     ).toBeVisible();
     await answerInvoke(connected());
     expect(within(balances()).getByText('0.50000000')).toBeVisible();
+    // Stage 6: one h2 per section, records before the Binance account data (experiments,
+    // reconciliation and executions are stubbed in this file).
+    const sections = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(sections).toEqual(['Received TradingView alerts', 'Balances']);
     expect(sb.invokes).toHaveLength(1);
     expect(sb.alertQueries[0]).toEqual([
       ['from', 'trading_signals'],

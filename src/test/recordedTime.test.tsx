@@ -1,6 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { parseRecordedTime, RecordedTime, TechnicalTime } from '@/components/RecordedTime';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  exactUtcText,
+  LocalTime,
+  parseRecordedTime,
+  RecordedTime,
+  TechnicalTime,
+} from '@/components/RecordedTime';
+import { ScrollRegion } from '@/components/ui/scroll-region';
 
 describe('RecordedTime precision', () => {
   it.each([
@@ -129,5 +136,48 @@ describe('TechnicalTime (evidence panel)', () => {
       <TechnicalTime value={1_763_598_783_000} provenance={{ derived: 'this browser’s clock' }} />,
     );
     expect(container).toHaveTextContent('Derived by Popup: this browser’s clock');
+  });
+});
+
+describe('Journal time text (Stage 6)', () => {
+  it('writes exact UTC text with the source fraction, never shortened to milliseconds', () => {
+    expect(exactUtcText('2026-10-28T17:00:01.500123+00:00')).toBe('2026-10-28 17:00:01.500123 UTC');
+    expect(exactUtcText('2026-10-28T19:00:01.5+02:00')).toBe('2026-10-28 17:00:01.5 UTC');
+    expect(exactUtcText(1_793_174_401_234)).toBe('2026-10-28 08:00:01.234 UTC');
+  });
+
+  it('names a summary line by local time and zone, with no disclosure inside the summary', () => {
+    const { container } = render(
+      <LocalTime value="2026-10-28T17:00:01.500123+00:00" locale="en-GB" timeZone="Asia/Tokyo" />,
+    );
+    expect(container.querySelector('details')).toBeNull();
+    expect(container.querySelector('time')).toHaveTextContent(/29 Oct 2026, 02:00 GMT\+9/);
+    // Six fractional digits do not fit the attribute, so none is given rather than a rounded one.
+    expect(container.querySelector('time')).not.toHaveAttribute('datetime');
+  });
+});
+
+describe('ScrollRegion hint', () => {
+  it('shows the sideways hint only while the table overflows', () => {
+    const table = (
+      <ScrollRegion label="Binance Spot balances" hint="Scroll sideways to see every column.">
+        <table>
+          <caption>Binance Spot balances</caption>
+        </table>
+      </ScrollRegion>
+    );
+    render(table);
+    expect(screen.queryByText('Scroll sideways to see every column.')).toBeNull();
+    expect(screen.queryByRole('region')).toBeNull();
+    cleanup();
+    const scrollWidth = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(900);
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    render(table);
+    expect(
+      screen.getByRole('region', { name: 'Binance Spot balances (scrolls sideways)' }),
+    ).toHaveAttribute('tabindex', '0');
+    expect(screen.getByText('Scroll sideways to see every column.')).toBeVisible();
+    scrollWidth.mockRestore();
+    clientWidth.mockRestore();
   });
 });
