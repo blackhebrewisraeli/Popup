@@ -402,7 +402,7 @@ describe('Binance Spot balances in the summary', () => {
     await answerInvoke(connected());
     expect(within(balances()).getByText('0.50000000')).toBeVisible();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Journal' }));
+    fireEvent.click(screen.getAllByRole('link', { name: 'Journal' })[0]!);
     const journal = await screen.findByRole('region', { name: /^Binance Spot\s*Read-only$/ });
     expect(within(journal).getByText('0.50000000')).toBeVisible();
     expect(sb.invokes).toHaveLength(1);

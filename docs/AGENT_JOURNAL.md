@@ -21,6 +21,43 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-11 · Stage 4: app shell and responsive navigation · Branch
+  `design/stage-4-app-shell`, from `1b12c470` (`origin/main`). Local implementation and review
+  package accepted with SHA-256 `de060658…52b7f2`; authorized for a non-draft PR, not merged or
+  deployed.**
+  - **Shell:** one `AppShell` mounts the Research and Journal destinations in both approved
+    placements. CSS shows header navigation from 768px, portrait-phone bottom navigation below it,
+    and a sticky 56px header at 480–767px by no more than 500px tall. Changing placement transfers a
+    focused destination to its twin while the route and workspace remain mounted. Research now has a
+    visible `h1`; a skip link reaches the main region.
+  - **Responsive contract:** adaptive gutters, safe-area padding, standalone top inset, bounded
+    Research (1600px), Journal (1440px) and auth (400px) widths, 44px coarse-pointer targets and
+    `scroll-padding-top` for the short sticky header. The signed-in 320px shell is now 320px wide,
+    fixing the inherited 7px overflow without hiding overflow.
+  - **Theme menu:** the old cycle button is now an accessible, non-modal System/Light/Dark radio
+    menu. Arrow keys, Home/End, Escape, Tab, outside pointer, focus return and persistent selection are
+    covered. System follows the OS live; explicit choices persist and synchronize across tabs through
+    `next-themes` without losing route, filters or selection.
+  - **Evidence:** synthetic fixtures only and all non-local browser requests blocked. Chromium
+    151.0.7922.34, headless; Node 26.12.1 (CI uses 22, unavailable here). The reused 52-scene suite and
+    96-capture, 12-width sweep are clean in both themes: no document overflow, clipping, rendered
+    contrast failure or undersized control. Focus transfers in both rotation directions with the
+    Research route, Model Scan tab and filter retained. Coarse-pointer targets pass from 768 to
+    1440px. Theme keyboard behavior, persistence, cross-tab sync and no-flash first paint pass.
+    Safe-area results used an explicit CSS inset override and are simulation only.
+  - **Layout shift:** Research at 390/375/320px improved from 0.0635/0.0518/0.0417 to
+    0.0573/0.0379/0.0212; desktop is 0.0500 versus 0.0483. Journal remains deferred to Stages 6–7
+    (0.1042/0.1055/0.0923 on phones, 0.0378 desktop). Model Scan remains 0.
+  - **Checks:** 140 test files / 2,579 tests pass. Typecheck, tracked-source lint, Prettier,
+    production build and the standalone design-token audit pass; all 129 tokens are documented and
+    all 136 configured contrast pairs meet their thresholds. The build retains its existing Vite
+    plugin migration notice and large-chunk warning.
+  - **Not done / deferred:** real phones/tablets, real touch/rotation/safe areas, Firefox, WebKit,
+    real Safari, browser zoom, forced colours and screen readers. The text-size and effective-
+    viewport checks are not browser-zoom proof. Journal and remaining Research redesign belong to
+    Stages 5–7; no financial, data-source, authentication, schema or execution behavior changed.
+  - **Next:** independent PR review. Do not merge, deploy or begin Stage 5 from this handoff.
+
 - **2026-12-10 · Stage 3: shared overlays and state patterns · Branch
   `design/stage-3-overlays-states`, from `c855054` (Stage 2, PR #252, merged). Local
   implementation and review package only. Nothing staged, committed, pushed or deployed;

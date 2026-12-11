@@ -2,6 +2,7 @@ import { Link, Outlet, useMatch } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
+import { WorkspaceNavigation } from '@/components/AppShell';
 import { BrandLogo } from '@/components/Brand';
 import { DailyCandidates } from '@/components/DailyCandidates';
 import { MarketScanSummary } from '@/components/MarketScanSummary';
@@ -150,17 +151,20 @@ export function DailyResearch() {
 export function Home() {
   const { user } = useAuth();
   return (
-    <>
+    <section aria-labelledby="research-heading">
+      <h1 id="research-heading" className="workspace-title">
+        Research
+      </h1>
       {user && <OwnerSummary userId={user.id} />}
       <DailyResearch />
-    </>
+    </section>
   );
 }
 
 function SignIn() {
   const [open, setOpen] = useState(false);
   return (
-    <main className="page-width mx-auto flex min-h-screen flex-col items-start justify-center gap-5">
+    <main className="auth-shell mx-auto flex min-h-screen flex-col items-start justify-center gap-5">
       <BrandLogo />
       <h1 className="text-page font-semibold">Private Spot workspace</h1>
       <p className="text-text-secondary">
@@ -188,37 +192,17 @@ function PrivateWorkspace({ userId, signOut }: Readonly<{ userId: string; signOu
   useEffect(() => {
     if (lostAccess) forgetOwnerSummary(queryClient, null);
   }, [queryClient, lostAccess]);
-  const linkClass = (active: boolean) =>
-    cn(
-      'rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-secondary',
-      active ? 'bg-surface-secondary text-text-primary' : 'text-text-secondary',
-    );
-
   return (
     <div className="min-h-screen text-text-primary">
+      <a className="skip-link" href="#workspace-main">
+        Skip to main content
+      </a>
       <header className="terminal-header">
-        <div className="page-width flex h-full items-center justify-between gap-2">
-          <Link to="/" className="shrink-0" aria-label="Popup home">
+        <div className="page-width shell-header__inner flex items-center justify-between gap-2">
+          <Link to="/" className="shell-brand shrink-0" aria-label="Popup home">
             <BrandLogo />
           </Link>
-          {owner.isSuccess && owner.data === true && (
-            <nav aria-label="Workspace" className="flex items-center gap-1">
-              <Link
-                to="/"
-                aria-current={onAccount ? undefined : 'page'}
-                className={linkClass(!onAccount)}
-              >
-                Research
-              </Link>
-              <Link
-                to="/account"
-                aria-current={onAccount ? 'page' : undefined}
-                className={linkClass(onAccount)}
-              >
-                Journal
-              </Link>
-            </nav>
-          )}
+          {owner.isSuccess && owner.data === true && <WorkspaceNavigation onJournal={onAccount} />}
           <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
             <IconButton variant="ghost" aria-label="Log out" onClick={signOut}>
@@ -227,7 +211,14 @@ function PrivateWorkspace({ userId, signOut }: Readonly<{ userId: string; signOu
           </div>
         </div>
       </header>
-      <main className="page-width mx-auto w-full pb-16 pt-8">
+      <main
+        id="workspace-main"
+        className={cn(
+          'page-width workspace-main mx-auto w-full',
+          onAccount ? 'workspace-main--journal' : 'workspace-main--research',
+        )}
+        tabIndex={-1}
+      >
         {owner.isPending && <LoadingState>Checking workspace access…</LoadingState>}
         {owner.isError && (
           <Alert
