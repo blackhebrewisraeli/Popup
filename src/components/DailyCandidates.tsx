@@ -689,29 +689,32 @@ function EvidenceFact({ label, children }: Readonly<{ label: string; children: R
  * cached batch. Whatever the board withholds, including a batch kept from before a failed re-read
  * or one that failed verification, shows no figures here either.
  */
+/** Why the evidence shows no batch, in the board's own order; null once a batch may be shown. */
+function withheldNote({ userId, owner, feed }: ReturnType<typeof useDailyFeed>): string | null {
+  if (userId === null || owner.isPending) {
+    return 'Checking whether this sign-in may read daily candidates…';
+  }
+  if (owner.isError) return 'Couldn’t check access to daily candidates.';
+  if (!owner.data) {
+    return 'During the private beta, daily candidates are visible only to the configured owner.';
+  }
+  if (feed.isError) return 'Couldn’t read daily batches. Nothing is shown in their place.';
+  return feed.data ? null : 'Reading the daily batch…';
+}
+
 export function DailyCandidateEvidence({ symbol }: Readonly<{ symbol: string }>) {
-  const { userId, owner, feed } = useDailyFeed(true);
-  const data = owner.data === true && !feed.isError ? feed.data : undefined;
+  const daily = useDailyFeed(true);
+  const withheld = withheldNote(daily);
+  const data = withheld === null ? daily.feed.data : undefined;
   const verified = data?.verification?.ok ? data.verification.evidence : null;
   const refused = data?.verification && !data.verification.ok;
   const member = verified?.result.members.find((item) => item.symbol === symbol);
-  const state = data
-    ? discoveryFeedState(verified ? data.batchDate : null, data.attempt, Date.now())
-    : null;
+  const batchDate = verified ? data?.batchDate : null;
+  const state = data && discoveryFeedState(batchDate ?? null, data.attempt, Date.now());
   const note = (text: string) => <p className="research-evidence-note">{text}</p>;
   let body: ReactNode;
-  if (userId === null || owner.isPending) {
-    body = note('Checking whether this sign-in may read daily candidates…');
-  } else if (owner.isError) {
-    body = note('Couldn’t check access to daily candidates.');
-  } else if (!owner.data) {
-    body = note(
-      'During the private beta, daily candidates are visible only to the configured owner.',
-    );
-  } else if (feed.isError) {
-    body = note('Couldn’t read daily batches. Nothing is shown in their place.');
-  } else if (!data) {
-    body = note('Reading the daily batch…');
+  if (!data) {
+    body = note(withheld ?? 'Reading the daily batch…');
   } else if (refused) {
     body = (
       <p className="research-evidence-note">

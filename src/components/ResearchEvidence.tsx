@@ -161,7 +161,7 @@ export function EvidencePanel({
     if (panelRef.current) panelRef.current.scrollTop = 0;
   }, [panelRef, symbol]);
   return (
-    <section
+    <section // NOSONAR(S6847): a focusable region; Escape here returns focus to the pair's row
       id={id}
       ref={panelRef}
       className="research-evidence"
