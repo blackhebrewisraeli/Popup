@@ -552,12 +552,10 @@ export function SpotExperiments({
     );
   } else {
     body = (
-      <>
-        <ExperimentList
-          experiments={query.data.experiments}
-          onRefresh={async () => (await query.refetch()).isSuccess}
-        />
-      </>
+      <ExperimentList
+        experiments={query.data.experiments}
+        onRefresh={async () => (await query.refetch()).isSuccess}
+      />
     );
   }
 
