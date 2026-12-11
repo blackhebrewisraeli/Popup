@@ -186,12 +186,15 @@ describe('Private Spot workspace', () => {
     expect(place('Daily candidates')).toHaveAttribute('aria-selected', 'true');
     expect(fetchAssets).not.toHaveBeenCalled();
 
-    const nav = screen.getByRole('navigation', { name: 'Workspace' });
-    const journal = within(nav).getByRole('link', { name: 'Journal' });
-    expect(journal).toHaveAttribute('href', '/account');
-    fireEvent.click(journal);
+    const navs = screen.getAllByRole('navigation', { name: 'Workspace' });
+    expect(navs).toHaveLength(2);
+    const journalLinks = navs.map((nav) => within(nav).getByRole('link', { name: 'Journal' }));
+    journalLinks.forEach((journal) => expect(journal).toHaveAttribute('href', '/account'));
+    fireEvent.click(journalLinks[0]!);
     expect(await screen.findByText('Spot journal test outlet')).toBeInTheDocument();
-    expect(journal).toHaveAttribute('aria-current', 'page');
+    screen
+      .getAllByRole('link', { name: 'Journal' })
+      .forEach((journal) => expect(journal).toHaveAttribute('aria-current', 'page'));
   });
 
   it('reads neither candidates nor the model universe for a different sign-in', async () => {
@@ -229,7 +232,7 @@ describe('Private Spot workspace', () => {
 
     db.ownerError = false;
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByRole('navigation', { name: 'Workspace' })).toBeInTheDocument();
+    expect(await screen.findAllByRole('navigation', { name: 'Workspace' })).toHaveLength(2);
     expect(await board()).toBeInTheDocument();
   });
 

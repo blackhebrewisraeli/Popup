@@ -261,6 +261,40 @@ Gate: full shell matrix at 320–2560px, rotation both ways on real phones, touc
 touch tablet at 768px and wider, real safe-area insets, 200% zoom, 400% reflow, keyboard/touch, and
 theme changes with no state loss.
 
+### Stage 4 implementation result — 2026-12-11
+
+- `AppShell` renders both destination placements so CSS alone changes the shell at its approved
+  breakpoints: header navigation at 768px and wider, bottom navigation on portrait phones, and a
+  sticky 56px header for 480–767px viewports no taller than 500px. A media-query listener transfers
+  focus between the matching Research or Journal link when the active placement changes. Route,
+  tab, search and evidence state stay mounted.
+- The theme control is a non-modal, keyboard-operated `menu` with System, Light and Dark
+  `menuitemradio` choices. It supports arrow, Home/End, Escape, Tab and outside-pointer dismissal;
+  choosing an option or pressing Escape returns focus. `next-themes` remains responsible for the
+  persisted choice, live System changes and cross-tab synchronization.
+- Shell spacing now uses the approved adaptive gutter and bounded Research (1600px), Journal
+  (1440px), and authentication (400px) widths. Touch/coarse-pointer controls reach 44px, standalone
+  top and side/bottom safe areas are represented, the document has a skip link, and Research has a
+  visible `h1`. The pre-existing signed-in 320px document width of 327px is now exactly 320px with
+  the theme menu closed or open; no clipping or `overflow-x` suppression was introduced.
+- Synthetic Chromium verification blocked every non-local request. The 52-scene desktop/mobile
+  set and the 96-capture sweep (four views, 12 widths from 320 to 2560, both themes) have no document
+  overflow, clipping, rendered-contrast failures or undersized controls. Focus transfers in both
+  rotation directions while route, Model Scan tab and filter remain unchanged. Emulated
+  coarse-pointer widths from 768 to 1440, reduced viewport reflow, keyboard focus, theme persistence,
+  cross-tab synchronization and no-flash first paint pass. A safe-area check used an explicit CSS
+  inset override and is supporting evidence only.
+- Stage 3's exact layout-shift timing was rerun. Research improved at 390/375/320px from
+  0.0635/0.0518/0.0417 to 0.0573/0.0379/0.0212; desktop changed from 0.0483 to 0.0500. Journal remains
+  deferred to Stages 6–7 and measured 0.1042/0.1055/0.0923 on phones and 0.0378 on desktop. Model
+  Scan remains 0.
+- Node 26.12.1 checks: 140 test files / 2,579 tests, typecheck, tracked-source lint, the standalone
+  design-token audit (129 documented tokens and 136 contrast pairs), formatting and production build
+  pass. The build retains its existing Vite plugin migration notice and large-chunk warning.
+- The real-device portions of the gate remain open: real phone/tablet rotation, touch and safe areas;
+  Firefox, WebKit and real Safari; real browser zoom; forced colours; and screen readers. The completed
+  Chromium emulation and 200% text-size checks do not close those items.
+
 ## Stage 5 — Research redesign
 
 - Remove account-summary duplication by moving account information to Journal.
