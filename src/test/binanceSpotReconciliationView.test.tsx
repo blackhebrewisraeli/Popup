@@ -102,7 +102,7 @@ function deferred<T>() {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const detail = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling;
-const title = () => screen.getByRole('heading', { level: 5 });
+const title = () => screen.getByRole('heading', { level: 3 });
 const reasons = () =>
   within(screen.getByRole('list', { name: /^Result:/ }))
     .getAllByRole('listitem')
@@ -237,7 +237,10 @@ describe('quantity reconciliation flow: reads', () => {
     await balances.answer(1, balanceRead(C, CONSISTENT_BTC));
 
     expect(button('Retrieve executions')).toHaveAttribute('aria-disabled', 'true');
-    expect(reasons().join(' ')).toMatch(/can be requested from .*\(in 59 s\)/);
+    // Local time to the second, with its zone: never a bare clock time.
+    expect(reasons().join(' ')).toMatch(
+      /can be requested from \d{2}:\d{2}:\d{2}\s?(AM |PM )?(GMT[+−-]?\d*|UTC)\S*, 60 s after the closing read \(in 59 s\)/,
+    );
     fireEvent.click(button('Retrieve executions'));
     await act(async () => vi.advanceTimersByTime(30_000));
     expect(reasons().join(' ')).toMatch(/\(in 29 s\)/);

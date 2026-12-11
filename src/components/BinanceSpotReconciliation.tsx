@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert } from '@/components/ui/feedback';
+import { Alert, Status } from '@/components/ui/feedback';
 import { Select } from '@/components/ui/select';
 import {
   readSpotAccount,
@@ -124,6 +124,15 @@ function guardedWindow(session: Session): SpotExecutionSelection | null {
 }
 
 /** Why the guarded execution read cannot be requested yet, or null when it can. */
+/** Local time to the second with its zone, for a sentence; the window's UTC is in the summary. */
+const localSecond = (time: number) =>
+  new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZoneName: 'shortOffset',
+  }).format(time);
+
 function notYetEligible(session: Session, now: number): string | null {
   const guarded = guardedWindow(session);
   if (!session.opening) return 'Capture an opening balance read.';
@@ -139,7 +148,7 @@ function notYetEligible(session: Session, now: number): string | null {
   }
   if (now < guarded.endTime) {
     const seconds = Math.ceil((guarded.endTime - now) / 1000);
-    return `Executions can be requested from ${new Date(guarded.endTime).toLocaleTimeString()}, ${GUARD_SECONDS} s after the closing read (in ${seconds} s). Nothing is requested automatically.`;
+    return `Executions can be requested from ${localSecond(guarded.endTime)}, ${GUARD_SECONDS} s after the closing read (in ${seconds} s). Nothing is requested automatically.`;
   }
   return null;
 }
@@ -207,7 +216,9 @@ function ResultView({
 
   return (
     <div className="spot-reconcile-result">
-      <h5 id="spot-reconcile-result">Result: {resultTitle(result, gated)}</h5>
+      <h3 id="spot-reconcile-result" className="journal-subtitle">
+        Result: {resultTitle(result, gated)}
+      </h3>
       {figures?.status === 'CONSISTENT' && (
         <p className="spot-note">
           The {symbol} fills counted change {subject} by exactly the difference between the two
@@ -545,15 +556,18 @@ export function BinanceSpotReconciliation({
   };
 
   return (
-    <section className="spot-executions" aria-labelledby="spot-reconcile-title">
+    <section className="journal-panel journal-panel--half" aria-labelledby="spot-reconcile-title">
       <div className="spot-executions-head">
         <div>
-          <h4 id="spot-reconcile-title">Quantity reconciliation — manual, read-only</h4>
-          <p className="spot-note">
-            Checks whether one asset&apos;s Spot quantity (available + locked) changed between two
-            balance reads by exactly what its USDT pair&apos;s fills explain. Every read happens
-            only when you press a button. Nothing is saved, and refreshing the balances above never
-            replaces a captured read.
+          <h2 id="spot-reconcile-title" className="journal-section-title">
+            Quantity reconciliation
+          </h2>
+          <p className="journal-meta">
+            <Status tone="read-only">Manual · read-only · Binance Spot</Status> Checks whether one
+            asset&apos;s Spot quantity (available + locked) changed between two balance reads by
+            exactly what its USDT pair&apos;s fills explain. Every read happens only when you press
+            a button. Nothing is saved, and refreshing the Balances section never replaces a
+            captured read.
           </p>
         </div>
         <div className="spot-execution-controls">

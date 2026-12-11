@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { CloseComposer, ExperimentEntries } from '@/components/ExperimentEntries';
+import { CloseComposer, ExperimentEntries, StatedRecorded } from '@/components/ExperimentEntries';
 import { ExperimentScanReview } from '@/components/ExperimentScanReview';
+import { LocalTime, RecordedTime } from '@/components/RecordedTime';
 import { SpotNoEntryHistory } from '@/components/SpotNoEntryHistory';
 import { ScenarioSnapshotFacts } from '@/components/ScenarioFacts';
 import { Button } from '@/components/ui/button';
-import { Alert } from '@/components/ui/feedback';
+import { Alert, TableSkeleton } from '@/components/ui/feedback';
 import { isDevAuthUser } from '@/lib/authStore';
 import {
   afterClose,
@@ -83,19 +84,15 @@ function EntryEvidence({ evidence }: Readonly<{ evidence: CandidateEvidence | nu
   );
 }
 
-function Time({ value }: Readonly<{ value: string }>) {
-  return <time dateTime={value}>{utcText(value)}</time>;
-}
-
 /** An owner's statement with its stated and recorded times. */
-function Statement({ entry }: Readonly<{ entry: ExperimentEntry }>) {
+function Statement({ entry, note }: Readonly<{ entry: ExperimentEntry; note?: string }>) {
   return (
     <>
-      {entry.statement}{' '}
-      <span className="market-scan-rule">
-        (stated {entry.stated_at ? <Time value={entry.stated_at} /> : 'not stated'}; recorded{' '}
-        <Time value={entry.recorded_at} />)
-      </span>
+      <p className="experiment-statement">
+        {entry.statement}
+        {note && <span className="market-scan-rule"> {note}</span>}
+      </p>
+      <StatedRecorded stated={entry.stated_at} recorded={entry.recorded_at} />
     </>
   );
 }
@@ -115,11 +112,7 @@ function Fill({ fill, closedAt }: Readonly<{ fill: LinkedFill; closedAt: string 
       <dl className="scan-facts">
         <Fact
           name="Trade time"
-          value={
-            <time dateTime={new Date(fill.trade_time_ms).toISOString()}>
-              {utcText(fill.trade_time_ms)}
-            </time>
-          }
+          value={<RecordedTime value={fill.trade_time_ms} provenance="binance" seconds />}
         />
         <Fact name="Quantity" value={<code>{fill.quantity}</code>} />
         <Fact name="Price" value={<code>{fill.price}</code>} />
@@ -135,21 +128,22 @@ function Fill({ fill, closedAt }: Readonly<{ fill: LinkedFill; closedAt: string 
         <Fact
           name="Copied from"
           value={
-            <>
-              A read retrieved <Time value={fill.retrieved_at} /> (the function&rsquo;s clock) for{' '}
-              {utcText(fill.window_start_ms)} – {utcText(fill.window_end_ms)};{' '}
+            <div className="time-line">
+              A read retrieved <RecordedTime value={fill.retrieved_at} seconds /> (the
+              function&rsquo;s clock) for {utcText(fill.window_start_ms)} –{' '}
+              {utcText(fill.window_end_ms)};{' '}
               {fill.coverage_complete
                 ? 'coverage complete for that pair and window'
                 : 'coverage incomplete'}
-            </>
+            </div>
           }
         />
         <Fact
           name="Linked"
           value={
-            <>
-              <Time value={fill.recorded_at} />, the database&rsquo;s clock
-            </>
+            <div className="time-line">
+              <RecordedTime value={fill.recorded_at} />, the database&rsquo;s clock
+            </div>
           }
         />
       </dl>
@@ -205,10 +199,11 @@ function RecordedScenario({
   } else {
     body = (
       <>
-        <p className="market-scan-fit">
+        <div className="market-scan-fit time-line">
           Included when you recorded this experiment, as its review showed it, and stored with it at{' '}
-          <Time value={experiment.recorded_at} /> (the database&rsquo;s clock). Shown as stored.
-        </p>
+          <RecordedTime value={experiment.recorded_at} /> (the database&rsquo;s clock). Shown as
+          stored.
+        </div>
         <ScenarioSnapshotFacts
           snapshot={stored.snapshot}
           base={experiment.symbol.replace(/USDT$/, '')}
@@ -220,9 +215,9 @@ function RecordedScenario({
   }
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h5 id={`${id}-title`} className="scan-effects-title">
+      <h3 id={`${id}-title`} className="journal-subtitle">
         Scenario, as recorded
-      </h5>
+      </h3>
       {body}
     </section>
   );
@@ -266,16 +261,11 @@ function RecordSummary({
         name="Decision"
         value={
           <>
-            {experiment.decision}{' '}
-            <span className="market-scan-rule">
-              (stated{' '}
-              {experiment.decision_stated_at ? (
-                <Time value={experiment.decision_stated_at} />
-              ) : (
-                'not stated'
-              )}
-              ; recorded <Time value={experiment.recorded_at} />)
-            </span>
+            <p className="experiment-statement">{experiment.decision}</p>
+            <StatedRecorded
+              stated={experiment.decision_stated_at}
+              recorded={experiment.recorded_at}
+            />
           </>
         }
       />
@@ -323,10 +313,7 @@ function RecordSummary({
         name="Close"
         value={
           close ? (
-            <>
-              <Statement entry={close} />{' '}
-              <span className="market-scan-rule">Ends the record; not evidence of a sale.</span>
-            </>
+            <Statement entry={close} note="Ends the record; not evidence of a sale." />
           ) : (
             'Not closed: no close recorded'
           )
@@ -361,9 +348,9 @@ function Detail({
   return (
     <div className="experiment-detail">
       <section aria-labelledby={`${id}-overview`} className="experiment-overview">
-        <h5 id={`${id}-overview`} className="scan-effects-title">
+        <h3 id={`${id}-overview`} className="journal-subtitle">
           Experiment overview
-        </h5>
+        </h3>
         <RecordSummary experiment={experiment} overview />
       </section>
 
@@ -374,9 +361,9 @@ function Detail({
             name="Stated decision time"
             value={
               experiment.decision_stated_at ? (
-                <>
-                  <Time value={experiment.decision_stated_at} />, your statement
-                </>
+                <div className="time-line">
+                  <RecordedTime value={experiment.decision_stated_at} />, your statement
+                </div>
               ) : (
                 'Not stated'
               )
@@ -385,9 +372,9 @@ function Detail({
           <Fact
             name="Recorded"
             value={
-              <>
-                <Time value={experiment.recorded_at} />, the database&rsquo;s clock
-              </>
+              <div className="time-line">
+                <RecordedTime value={experiment.recorded_at} />, the database&rsquo;s clock
+              </div>
             }
           />
           <Fact
@@ -396,7 +383,7 @@ function Detail({
           />
         </dl>
 
-        <h5 className="scan-effects-title">Source</h5>
+        <h3 className="journal-subtitle">Source</h3>
         <dl className="scan-facts">
           <Fact name="Scan" value={<code>{experiment.source_scan_id}</code>} />
           <Fact name="Snapshot SHA-256" value={<code>{experiment.source_snapshot_sha256}</code>} />
@@ -407,7 +394,7 @@ function Detail({
           <Fact name="Authenticity" value="Not established: local snapshots are unsigned" />
         </dl>
 
-        <h5 className="scan-effects-title">Candidate evidence, as copied when recorded</h5>
+        <h3 className="journal-subtitle">Candidate evidence, as copied when recorded</h3>
         {evidence ? (
           <dl className="scan-facts">
             {evidence.facts.map(([name, value]) => (
@@ -427,7 +414,7 @@ function Detail({
 
       <ExperimentEntries experiment={experiment} onRefresh={onRefresh} />
 
-      <h5 className="scan-effects-title">Linked fills</h5>
+      <h3 className="journal-subtitle">Linked fills</h3>
       <Fills fills={experiment.spot_experiment_fills} closedAt={close?.recorded_at ?? null} />
 
       <div className="experiment-entry-actions">
@@ -464,7 +451,8 @@ function ExperimentList({
                 <summary>
                   <span className="market-scan-ticker">{experiment.symbol}</span>{' '}
                   <span className="market-scan-rule">
-                    {experiment.account_label} · recorded <Time value={experiment.recorded_at} />
+                    {experiment.account_label} · recorded{' '}
+                    <LocalTime value={experiment.recorded_at} />
                   </span>
                   {(experiment.decision_stated_at || stale) && (
                     <span className="market-scan-tag">Retrospective</span>
@@ -522,11 +510,18 @@ export function SpotExperiments({
     retry: false,
   });
 
+  // The first read: hold room for the list, so the sections below do not jump when it arrives.
+  const loading = (
+    <>
+      <output className="spot-status">Loading experiments…</output>
+      <TableSkeleton rows={2} />
+    </>
+  );
   let body: ReactNode;
   if (devAuth) {
     body = <p className="spot-note">The ?devAuth preview has no session to read them with.</p>;
   } else if (query.isPending) {
-    body = <output className="spot-status">Loading experiments…</output>;
+    body = loading;
   } else if (query.isError && query.data === undefined) {
     body = (
       <Alert
@@ -547,7 +542,7 @@ export function SpotExperiments({
       </Alert>
     );
   } else if (query.data === undefined) {
-    body = <output className="spot-status">Loading experiments…</output>;
+    body = loading;
   } else if (!query.data.owner) {
     body = (
       <p className="spot-note">
@@ -557,36 +552,41 @@ export function SpotExperiments({
     );
   } else {
     body = (
-      <>
-        <ExperimentList
-          experiments={query.data.experiments}
-          onRefresh={async () => (await query.refetch()).isSuccess}
-        />
-        <SpotNoEntryHistory userId={userId} />
-      </>
+      <ExperimentList
+        experiments={query.data.experiments}
+        onRefresh={async () => (await query.refetch()).isSuccess}
+      />
     );
   }
 
   return (
-    <section
-      id={SPOT_EXPERIMENTS_ANCHOR}
-      aria-labelledby="spot-experiments-title"
-      className="spot-experiments"
-    >
-      <h2
-        id="spot-experiments-title"
-        ref={headingRef}
-        tabIndex={-1}
-        className="portfolio-section-title"
+    <>
+      <section
+        id={SPOT_EXPERIMENTS_ANCHOR}
+        aria-labelledby="spot-experiments-title"
+        className="journal-panel spot-experiments"
       >
-        Manual Spot experiments
-      </h2>
-      <p className="spot-note">
-        Your recorded decisions on real Spot trades you place yourself on Binance, and the scans
-        they came from. Link an execution to the decision that led to it. Balances and current
-        holdings are shown separately.
-      </p>
-      {body}
-    </section>
+        <div className="journal-section-head">
+          <div>
+            <h2
+              id="spot-experiments-title"
+              ref={headingRef}
+              tabIndex={-1}
+              className="journal-section-title"
+            >
+              Manual Spot experiments
+            </h2>
+            <p className="journal-meta">
+              Popup records · evidence copied when recorded. Your recorded decisions on real Spot
+              trades you place yourself on Binance, and the scans they came from. Link an execution
+              to the decision that led to it. Balances and current holdings are shown separately.
+            </p>
+          </div>
+        </div>
+        {body}
+      </section>
+      {/* Only the owner has no-entry decisions to read, by the same database check. */}
+      {query.data?.owner && <SpotNoEntryHistory userId={userId} />}
+    </>
   );
 }

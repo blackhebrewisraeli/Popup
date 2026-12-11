@@ -120,6 +120,16 @@ function localText(
   }).format(date);
 }
 
+/**
+ * A recorded time as exact UTC text ("2026-10-28 17:00:01.500123 UTC"), keeping the source's full
+ * fraction, for places a disclosure cannot go: option labels, live status text, quoted identifiers.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function exactUtcText(value: string | number): string {
+  const parsed = parseRecordedTime(value);
+  return parsed ? parsed.utc.replace('T', ' ').replace('Z', ' UTC') : String(value);
+}
+
 /** HTML allows at most three fractional digits; a longer source value gets no attribute. */
 function timeAttribute(parsed: ParsedRecordedTime): string | undefined {
   const fraction = /\.(\d+)Z$/.exec(parsed.utc)?.[1];
@@ -189,6 +199,32 @@ export function RecordedTime({
         )}
       </div>
     </details>
+  );
+}
+
+/**
+ * The local time with its zone and nothing to open, for a disclosure's own summary line, where a
+ * RecordedTime cannot nest. The record it names must show its RecordedTime once opened.
+ */
+export function LocalTime({
+  value,
+  locale,
+  timeZone,
+  seconds = false,
+  fallback = '—',
+}: Readonly<{
+  value: string | null | undefined;
+  locale?: string;
+  timeZone?: string;
+  seconds?: boolean;
+  fallback?: string;
+}>) {
+  const parsed = value ? parseRecordedTime(value) : null;
+  if (!parsed) return <span>{fallback}</span>;
+  return (
+    <time dateTime={timeAttribute(parsed)}>
+      {localText(parsed.date, locale, timeZone, seconds)}
+    </time>
   );
 }
 

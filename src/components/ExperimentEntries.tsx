@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { RecordedTime, TechnicalTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -37,8 +38,20 @@ function Fact({ name, value }: Readonly<{ name: string; value: ReactNode }>) {
   );
 }
 
-function Time({ value }: Readonly<{ value: string }>) {
-  return <time dateTime={value}>{utcText(value)}</time>;
+/**
+ * When the owner said it happened and when the database stored it, each a RecordedTime. A missing
+ * stated time reads "Not stated", never a time.
+ */
+export function StatedRecorded({
+  stated,
+  recorded,
+}: Readonly<{ stated: string | null; recorded: string }>) {
+  return (
+    <div className="time-pair">
+      {stated ? <RecordedTime value={stated} label="Stated" /> : <span>Not stated</span>}
+      <RecordedTime value={recorded} label="Recorded" />
+    </div>
+  );
 }
 
 function AfterCloseTag() {
@@ -48,20 +61,28 @@ function AfterCloseTag() {
 function Statement({
   entry,
   closedAt = null,
-}: Readonly<{ entry: ExperimentEntry; closedAt?: string | null }>) {
+  lead,
+  trail,
+}: Readonly<{
+  entry: ExperimentEntry;
+  closedAt?: string | null;
+  lead?: ReactNode;
+  trail?: ReactNode;
+}>) {
   return (
     <>
-      {entry.statement}{' '}
-      <span className="market-scan-rule">
-        (stated {entry.stated_at ? <Time value={entry.stated_at} /> : 'not stated'}; recorded{' '}
-        <Time value={entry.recorded_at} />)
-      </span>
-      {afterClose(entry.recorded_at, closedAt) && (
-        <>
-          {' '}
-          <AfterCloseTag />
-        </>
-      )}
+      <p className="experiment-statement">
+        {lead}
+        {entry.statement}
+        {trail}
+        {afterClose(entry.recorded_at, closedAt) && (
+          <>
+            {' '}
+            <AfterCloseTag />
+          </>
+        )}
+      </p>
+      <StatedRecorded stated={entry.stated_at} recorded={entry.recorded_at} />
     </>
   );
 }
@@ -73,10 +94,16 @@ function RuleValue({
   if (!entry) return <>Not decided</>;
   const status = STATUS_NAME[entry.rule_status as keyof typeof STATUS_NAME];
   return (
-    <>
-      <strong>{status}</strong> — <Statement entry={entry} closedAt={closedAt} />
-      {entry.rule_status !== 'approved' && <> · Not decided</>}
-    </>
+    <Statement
+      entry={entry}
+      closedAt={closedAt}
+      lead={
+        <>
+          <strong>{status}</strong> —{' '}
+        </>
+      }
+      trail={entry.rule_status !== 'approved' && <> · Not decided</>}
+    />
   );
 }
 
@@ -87,7 +114,7 @@ function Rules({
   const rules = ruleVersions(entries);
   return (
     <>
-      <h5 className="scan-effects-title">Rules</h5>
+      <h3 className="journal-subtitle">Rules</h3>
       <dl className="scan-facts">
         {NAMED_RULES.map((rule) => (
           <Fact
@@ -110,11 +137,19 @@ function Rules({
           <ol aria-label="Rule history">
             {rules.history.map((entry) => (
               <li key={entry.id}>
-                <strong>
-                  {RULE_NAME[entry.rule as RuleName]} ·{' '}
-                  {STATUS_NAME[entry.rule_status as keyof typeof STATUS_NAME]}
-                </strong>{' '}
-                — <Statement entry={entry} closedAt={closedAt} />
+                <Statement
+                  entry={entry}
+                  closedAt={closedAt}
+                  lead={
+                    <>
+                      <strong>
+                        {RULE_NAME[entry.rule as RuleName]} ·{' '}
+                        {STATUS_NAME[entry.rule_status as keyof typeof STATUS_NAME]}
+                      </strong>{' '}
+                      —{' '}
+                    </>
+                  }
+                />
               </li>
             ))}
           </ol>
@@ -135,7 +170,7 @@ function Observations({
     );
   return (
     <>
-      <h5 className="scan-effects-title">Dated observations</h5>
+      <h3 className="journal-subtitle">Dated observations</h3>
       {observations.length === 0 ? (
         <p className="market-scan-fit">None recorded</p>
       ) : (
@@ -150,10 +185,7 @@ function Observations({
                 {afterClose(entry.recorded_at, closedAt) && <AfterCloseTag />}
               </p>
               <p>{entry.statement}</p>
-              <p className="market-scan-rule">
-                Stated <Time value={entry.stated_at!} /> · Recorded{' '}
-                <Time value={entry.recorded_at} />
-              </p>
+              <StatedRecorded stated={entry.stated_at} recorded={entry.recorded_at} />
               <p className="market-scan-fit">
                 This records what was observed then; it does not state what is true now.
               </p>
@@ -180,8 +212,8 @@ function SaveOutcome({
   if (state?.state === 'recorded') {
     return (
       <output className="spot-record-status">
-        Saved. The database recorded this {noun} at <Time value={state.entry.recorded_at} />, by its
-        own clock.
+        Saved. The database recorded this {noun} at{' '}
+        <TechnicalTime value={state.entry.recorded_at} />, by its own clock.
       </output>
     );
   }
@@ -368,9 +400,9 @@ function RuleComposer({
     const replaced = knownEntries.find((entry) => entry.id === review.supersedes) ?? null;
     return (
       <section className="spot-record-review" aria-label="Check rule before saving">
-        <h5 ref={heading} tabIndex={-1} className="scan-effects-title">
+        <h3 ref={heading} tabIndex={-1} className="journal-subtitle">
           Check rule before saving
-        </h5>
+        </h3>
         {review.stated_at && (
           <p className="spot-standing">
             <span className="market-scan-tag">Retrospective record</span>
@@ -543,9 +575,9 @@ function ObservationComposer({
   if (review) {
     return (
       <section className="spot-record-review" aria-label="Check observation before saving">
-        <h5 ref={heading} tabIndex={-1} className="scan-effects-title">
+        <h3 ref={heading} tabIndex={-1} className="journal-subtitle">
           Check observation before saving
-        </h5>
+        </h3>
         <p className="spot-standing">
           <span className="market-scan-tag">Retrospective record</span>
         </p>
@@ -689,9 +721,9 @@ export function CloseComposer({
       <summary>Close experiment record</summary>
       {review ? (
         <section className="spot-record-review" aria-label="Check close before saving">
-          <h5 ref={heading} tabIndex={-1} className="scan-effects-title">
+          <h3 ref={heading} tabIndex={-1} className="journal-subtitle">
             Check close before saving
-          </h5>
+          </h3>
           {review.stated_at && (
             <p className="spot-standing">
               <span className="market-scan-tag">Retrospective record</span>
@@ -716,7 +748,7 @@ export function CloseComposer({
             to later rules, observations and fills, each marked as recorded after the close.
           </p>
           <section aria-label="What the record holds now">
-            <h5 className="scan-effects-title">What the record holds now</h5>
+            <h3 className="journal-subtitle">What the record holds now</h3>
             {summary}
           </section>
           <Actions

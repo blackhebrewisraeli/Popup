@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { withTimes } from '@/test/recordedTimeText';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -233,7 +234,7 @@ const confirmButton = (section: HTMLElement) =>
   within(section).getByRole('button', { name: /^(Confirm and record|Recording…|Recorded)$/ });
 
 function fact(scope: HTMLElement, name: string) {
-  return within(scope).getAllByText(name, { selector: 'dt' })[0]?.nextElementSibling?.textContent;
+  return withTimes(within(scope).getAllByText(name, { selector: 'dt' })[0]?.nextElementSibling);
 }
 
 /** A promise the test settles when it chooses. */
@@ -300,7 +301,7 @@ describe('recording and retrieving a decision to stay out', () => {
       .mockResolvedValueOnce({ data: [], error: null })
       .mockResolvedValueOnce({ data: [{ ...first.row, recorded_at }], error: null });
     render(wrap(<SpotExperiments userId={OWNER} />));
-    fireEvent.click(await screen.findByText('No-entry decisions'));
+    fireEvent.click(await screen.findByText('Show no-entry decisions'));
     const list = await screen.findByRole('list', { name: 'Recorded no-entry decisions' });
     fireEvent.click(within(list).getByText('ZCTLONGUSDT'));
     expect(within(list).getByText(note)).toBeVisible();
@@ -926,15 +927,17 @@ describe('Manual Spot experiments in Journal', () => {
     const item = (await screen.findByText('ZCTLONGUSDT')).closest('details');
     if (!item) throw new Error('item');
     const summary = within(item).getByText('ZCTLONGUSDT').closest('summary');
-    expect(summary).toHaveTextContent('main · recorded 2026-10-28 17:00:01.500 UTC');
+    // The summary names the record by local time and zone; its UTC is one step in, in the overview.
+    expect(summary).toHaveTextContent(/main · recorded .+ (GMT|UTC)/);
+    expect(summary?.querySelector('time')).toHaveAttribute('datetime', '2026-10-28T17:00:01.5Z');
     expect(summary).toHaveTextContent('Retrospective');
     expect(summary).toHaveTextContent('Historical scan');
     fireEvent.click(within(item).getByText('ZCTLONGUSDT'));
     expect(fact(item, 'Decision')).toBe(
-      'Bought a small ZCT position. (stated 2026-10-27 21:15:00 UTC; recorded 2026-10-28 17:00:01.500 UTC)',
+      'Bought a small ZCT position.Stated [2026-10-27T21:15:00Z]Recorded [2026-10-28T17:00:01.5Z]',
     );
-    expect(fact(item, 'Stated decision time')).toBe('2026-10-27 21:15:00 UTC, your statement');
-    expect(fact(item, 'Recorded')).toBe('2026-10-28 17:00:01.500 UTC, the database’s clock');
+    expect(fact(item, 'Stated decision time')).toBe('[2026-10-27T21:15:00Z], your statement');
+    expect(fact(item, 'Recorded')).toBe('[2026-10-28T17:00:01.5Z], the database’s clock');
     expect(fact(item, 'Scan')).toBe(SCAN_ID);
     expect(fact(item, 'Snapshot SHA-256')).toBe(SHA);
     expect(fact(item, 'Reproduction')).toMatch(/^Match: reproduced offline when recorded/);
@@ -944,7 +947,7 @@ describe('Manual Spot experiments in Journal', () => {
       expect(fact(item, rule)).toBe('Not decided');
     }
     expect(
-      within(item).getByText('Linked fills', { selector: 'h5' }).nextElementSibling,
+      within(item).getByText('Linked fills', { selector: 'h3' }).nextElementSibling,
     ).toHaveTextContent(/^No linked fills$/);
     expect(fact(item, 'Observations')).toBe('None recorded');
     expect(fact(item, 'Close')).toBe('Not closed: no close recorded');
@@ -972,7 +975,7 @@ describe('Manual Spot experiments in Journal', () => {
     fireEvent.click(within(item).getByText('ZCTLONGUSDT'));
     expect(fact(item, 'Stated decision time')).toBe('Not stated');
     expect(fact(item, 'Stop')).toBe(
-      'Approved — Synthetic stop rule (stated 2026-10-28 16:00:00 UTC; recorded 2026-10-28 17:05:00 UTC)',
+      'Approved — Synthetic stop ruleStated [2026-10-28T16:00:00Z]Recorded [2026-10-28T17:05:00Z]',
     );
     expect(fact(item, 'Target')).toBe('Not decided');
     expect(item).toHaveTextContent('This copy is not in a form this view can read');
@@ -1039,8 +1042,9 @@ describe('Manual Spot experiments in Journal', () => {
     const observations = within(item).getByRole('list', { name: 'Dated observations' });
     expect(observations).toHaveTextContent('Binance interface');
     expect(observations).toHaveTextContent('Synthetic stop appeared open.');
-    expect(observations).toHaveTextContent('Stated 2026-10-27 22:00:00 UTC');
-    expect(observations).toHaveTextContent('Recorded 2026-10-28 17:06:00 UTC');
+    expect(withTimes(observations)).toContain(
+      'Stated [2026-10-27T22:00:00Z]Recorded [2026-10-28T17:06:00Z]',
+    );
     expect(observations).toHaveTextContent(
       'This records what was observed then; it does not state what is true now.',
     );
@@ -1108,7 +1112,7 @@ describe('Manual Spot experiments in Journal', () => {
         error: null,
       }),
     );
-    expect(within(review).getByText(/^Saved\./)).toHaveTextContent('2026-10-28 17:07:00 UTC');
+    expect(within(review).getByText(/^Saved\./)).toHaveTextContent('UTC 2026-10-28T17:07:00Z');
     expect(within(review).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     fireEvent.click(within(review).getByRole('button', { name: 'Add another rule' }));
     expect(within(item).getByLabelText('Rule statement')).toHaveValue('');
@@ -1257,7 +1261,7 @@ describe('Manual Spot experiments in Journal', () => {
     });
     fireEvent.click(confirm);
     expect(await within(review).findByText(/^Saved\./)).toHaveTextContent(
-      'observation at 2026-10-28 17:08:00 UTC',
+      /observation at .+UTC 2026-10-28T17:08:00Z.*, by its own clock\.$/,
     );
     expect(db.inserts).toHaveLength(2);
     expect(db.inserts[1]?.row).toMatchObject({ kind: 'observation', observed_in: 'elsewhere' });
@@ -1527,7 +1531,7 @@ describe('closing an experiment record', () => {
     );
     const summary = within(review).getByRole('region', { name: 'What the record holds now' });
     expect(fact(summary, 'Decision')).toBe(
-      'Bought a small ZCT position. (stated 2026-10-27 21:15:00 UTC; recorded 2026-10-28 17:00:01.500 UTC)',
+      'Bought a small ZCT position.Stated [2026-10-27T21:15:00Z]Recorded [2026-10-28T17:00:01.5Z]',
     );
     expect(fact(summary, 'Source scan')).toBe(
       `${SCAN_ID} · reproduction: match · authenticity not established`,
@@ -1562,13 +1566,13 @@ describe('closing an experiment record', () => {
     ]);
     await act(async () => answer.resolve({ data: stored, error: null }));
     expect(within(review).getByText(/^Saved\./)).toHaveTextContent(
-      'The database recorded this close entry at 2026-10-28 17:10:00 UTC',
+      /The database recorded this close entry at .+UTC 2026-10-28T17:10:00Z/,
     );
     expect(within(review).queryByRole('button', { name: /Add another/ })).not.toBeInTheDocument();
     expect(within(review).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(fact(item, 'Close')).toBe(
-        'Synthetic close reason. (stated 2026-10-28 16:30:00 UTC; recorded 2026-10-28 17:10:00 UTC) Ends the record; not evidence of a sale.',
+        'Synthetic close reason. Ends the record; not evidence of a sale.Stated [2026-10-28T16:30:00.000Z]Recorded [2026-10-28T17:10:00Z]',
       ),
     );
     expect(db.inserts).toHaveLength(1);
@@ -1603,7 +1607,7 @@ describe('closing an experiment record', () => {
     expect(confirmClose(review)).toHaveAttribute('aria-disabled', 'true');
     await waitFor(() =>
       expect(fact(item, 'Close')).toMatch(
-        /^Synthetic close from another tab\. \(stated not stated/,
+        /^Synthetic close from another tab\. Ends the record; not evidence of a sale\.Not stated/,
       ),
     );
     fireEvent.click(within(review).getByRole('button', { name: 'Edit' }));
@@ -1706,7 +1710,7 @@ describe('closing an experiment record', () => {
     const item = await open();
     const overview = within(item).getByRole('region', { name: 'Experiment overview' });
     expect(fact(overview, 'Close')).toBe(
-      'Synthetic close reason. (stated 2026-10-28 16:30:00 UTC; recorded 2026-10-28 17:10:00 UTC) Ends the record; not evidence of a sale.',
+      'Synthetic close reason. Ends the record; not evidence of a sale.Stated [2026-10-28T16:30:00.000Z]Recorded [2026-10-28T17:10:00Z]',
     );
     expect(fact(overview, 'Linked fills')).toBe(
       '2 linked: 1 buy, 1 sell. Counts only, not a holding: nothing is derived from them.',
@@ -1786,7 +1790,7 @@ describe('the experiment overview', () => {
     expect(provenance).not.toHaveAttribute('open');
 
     expect(fact(overview, 'Decision')).toBe(
-      'Bought a small ZCT position. (stated 2026-10-27 21:15:00 UTC; recorded 2026-10-28 17:00:01.500 UTC)',
+      'Bought a small ZCT position.Stated [2026-10-27T21:15:00Z]Recorded [2026-10-28T17:00:01.5Z]',
     );
     // Both stored facts, side by side; neither takes precedence or becomes one verdict.
     expect(fact(overview, 'ZC LONG')).toBe('Holds');
@@ -1829,7 +1833,7 @@ describe('the experiment overview', () => {
     expect(within(item).getByRole('region', { name: 'Scenario, as recorded' })).toBeInTheDocument();
     expect(within(item).getByText('Add a rule')).toBeInTheDocument();
     expect(within(item).getByText('Add an observation')).toBeInTheDocument();
-    expect(within(item).getByText('Dated observations', { selector: 'h5' })).toBeInTheDocument();
+    expect(within(item).getByText('Dated observations', { selector: 'h3' })).toBeInTheDocument();
     expect(within(item).getByText('Close experiment record')).toBeInTheDocument();
     // Opening the record and its disclosure reads and writes nothing.
     expect(db.listed).toHaveLength(reads.listed);
@@ -2035,8 +2039,8 @@ describe('including the scenario in a recorded experiment', () => {
     expect(db.listed[0]?.columns).toMatch(/decision_stated_at, scenario_snapshot, /);
     const shown = scenarioRegion(item, 'Scenario, as recorded');
     expect(facts(shown)).toEqual(reviewed);
-    expect(shown).toHaveTextContent(
-      'stored with it at 2026-10-28 17:00:01.500 UTC (the database’s clock). Shown as stored.',
+    expect(withTimes(shown)).toContain(
+      'stored with it at [2026-10-28T17:00:01.5Z] (the database’s clock). Shown as stored.',
     );
   });
 
@@ -2219,7 +2223,7 @@ describe('a recorded scenario in Account', () => {
     const item = await openItem(experiment());
     const shown = scenarioRegion(item, 'Scenario, as recorded');
     expect(shown).toHaveTextContent(/^Scenario, as recordedNo scenario recorded$/);
-    expect(fact(item, 'Decision')).toMatch(/^Bought a small ZCT position\. \(stated /);
+    expect(fact(item, 'Decision')).toMatch(/^Bought a small ZCT position\.(Stated \[|Not stated)/);
   });
 
   it('shows the figures as stored, never worked out again, and decides no rule', async () => {
@@ -2256,7 +2260,7 @@ describe('a recorded scenario in Account', () => {
     expect(scenarioRegion(item, 'Scenario, as recorded')).toHaveTextContent(
       'A scenario is stored in a format this view does not read (format 2, calculation spot-scenario-1), so none of it is shown.',
     );
-    expect(fact(item, 'Decision')).toMatch(/^Bought a small ZCT position\. \(stated /);
+    expect(fact(item, 'Decision')).toMatch(/^Bought a small ZCT position\.(Stated \[|Not stated)/);
     expect(fact(item, 'Technical rank')).toBe('#1 of 2');
     cleanup();
     item = await openItem(

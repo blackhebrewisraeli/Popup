@@ -21,6 +21,38 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-12 · Stage 6: Journal redesign · Branch `design/stage-6-journal`, from `b9bbd805`
+  (`origin/main`, Stage 5 merged). Local implementation and review package only: nothing staged,
+  committed, pushed or deployed.**
+  - **Journal:**
+    - One "Spot journal" page with stacked, border-only sections: experiments, no-entry (owner only),
+      received alerts, Balances | Quantity reconciliation, then Executions.
+    - Records are separated by rules, not boxes. Headings run h1 → h2 → h3.
+    - All four tables are semantic tables in `ScrollRegion`. When they overflow they are named and
+      focusable and show a hint. Figures are right-aligned and nothing wraps.
+    - The 320–390px page overflow and the wrapped Action, Received and balance cells are gone.
+  - **Times:** `RecordedTime` on every Journal time: executions to the second with Binance
+    milliseconds, observations, records, no-entry, balance reads and stale notices. Record
+    summaries show local time and zone, and the exact UTC is the record's first fact. Save
+    confirmations use `TechnicalTime`. Echoed UTC inputs and windows keep microseconds
+    (`exactUtcText`). The full SHA-256 is visible.
+  - **Order decision:** records come before Binance data, the reverse of the prototype, so the late
+    balance read moves nothing. Load shift at 390/375/320/1440 (data arriving at once) fell from 0.33–0.65 on main to
+    0–0.072. Access checks, queries and visibility are unchanged. The owner approved the order on
+    2026-12-12 as a deliberate deviation from the prototype.
+  - **Verification:**
+    - Synthetic fixtures, all non-local requests blocked, Chromium headless against `b9bbd80`.
+    - 541 financial values are identical before and after.
+    - The 26-run sweep (320–2560, both themes) is clean.
+    - Keyboard scroll, disclosures (Enter, Space, click, tap), a single linked-fill write,
+      indeterminate reconciliation with no figures, all states, and mobile access pass.
+    - Research matches Stage 5 exactly.
+    - 141 files / 2,593 tests, typecheck, lint, Prettier, token audit and build pass.
+  - **Not done:** real devices, other engines, zoom, forced colours, screen readers (Stage 7); the
+    Node 22 clean-checkout CI gate. No financial, trading, policy, auth, schema or configuration
+    behaviour changed.
+  - **Next:** owner review of the private package; staging, PR and merge only on the owner's word.
+
 - **2026-12-11 · Stage 5: Research redesign · Branch `design/stage-5-research`, from `282e24f8`
   (`origin/main`, Stage 4 merged). Review package SHA-256 `f5c82ceb…f2184a6` independently
   verified; review correction added; non-draft PR opened, not merged or deployed.**

@@ -11,6 +11,7 @@ import {
   type SpotExperimentRecord,
 } from '@/lib/spotExperiments';
 import type { TradingViewDevScan } from '@/lib/tradingViewDevScan';
+import { exactUtcText } from '@/components/RecordedTime';
 import { utcText } from '@/lib/utils';
 
 const NOT_STORED = 'Not stored in this copy';
@@ -55,7 +56,7 @@ function entryValues(evidence: CandidateEvidence, recordedAt: string): Record<st
     'Candle close': `${NOT_STORED}: it keeps the day and month only`,
     'Scan evaluated': NOT_STORED,
     Score: NOT_STORED,
-    'Freshness judged': `When the evidence was copied, before this record was stored at ${utcText(recordedAt)}; the copy keeps no exact time`,
+    'Freshness judged': `When the evidence was copied, before this record was stored at ${exactUtcText(recordedAt)}; the copy keeps no exact time`,
   };
   return Object.fromEntries(
     ROWS.map((name) => [name, extra[name] ?? stored.get(name) ?? 'Unknown: not in this copy']),
@@ -86,9 +87,9 @@ function Side({
   const id = useId();
   return (
     <section aria-labelledby={id} className="experiment-compare-side">
-      <h6 id={id} className="scan-effects-title">
+      <h4 id={id} className="journal-subtitle">
         {title}
-      </h6>
+      </h4>
       <p className="market-scan-fit">{note}</p>
       {children}
     </section>
@@ -113,7 +114,7 @@ function Comparison({
       <output className="devscan-saved saved-file-note">
         Scan <code>{view.scanId}</code>. It reproduced in this browser from its own inputs, which
         shows it is internally consistent, not that it is authentic: nothing signs it. File SHA-256{' '}
-        <code title={sha}>{sha.slice(0, 12)}…</code> names these bytes only. A historical file you
+        <code className="wrap-anywhere">{sha}</code> names these bytes only. A historical file you
         chose by hand, not a live or automatically refreshed assessment: it describes its cutoff,{' '}
         {utcText(view.scan.evaluationTime)}, not the market now.
       </output>

@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert, TableSkeleton } from '@/components/ui/feedback';
+import { Alert, Status, TableSkeleton } from '@/components/ui/feedback';
+import { ScrollRegion } from '@/components/ui/scroll-region';
 import {
   fetchReceivedAlerts,
   RECEIVED_ALERT_LIMIT,
@@ -48,15 +49,15 @@ export function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
 
   const rows = alerts.data;
   return (
-    <section className="portfolio-workspace-card spot-card" aria-labelledby="received-alerts-title">
-      <div className="spot-head">
+    <section className="journal-panel" aria-labelledby="received-alerts-title">
+      <div className="journal-section-head">
         <div>
-          <h2 id="received-alerts-title" className="portfolio-section-title">
+          <h2 id="received-alerts-title" className="journal-section-title">
             Received TradingView alerts
           </h2>
-          <p className="spot-note">
-            The {RECEIVED_ALERT_LIMIT} most recent alerts your TradingView webhook delivered, as
-            recorded. This list places no orders.
+          <p className="journal-meta">
+            <Status tone="read-only">Read-only</Status> The {RECEIVED_ALERT_LIMIT} most recent
+            alerts your TradingView webhook delivered, as recorded. This list places no orders.
           </p>
         </div>
         <Button
@@ -91,27 +92,33 @@ export function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
         (rows.length === 0 ? (
           <p className="spot-note">No TradingView alerts have been received for this account.</p>
         ) : (
-          <table className="spot-table">
-            <caption className="sr-only">Received TradingView alerts</caption>
-            <thead>
-              <tr>
-                <th scope="col">Symbol</th>
-                <th scope="col">Action</th>
-                <th scope="col">Received</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((alert) => (
-                <tr key={alert.id}>
-                  <th scope="row">{alert.ticker}</th>
-                  <td>{alert.action}</td>
-                  <td>
-                    <RecordedTime value={alert.created_at} />
-                  </td>
+          <ScrollRegion
+            className="journal-scroll"
+            label="Received TradingView alerts"
+            hint="Scroll sideways to see every column."
+          >
+            <table className="spot-table">
+              <caption className="sr-only">Received TradingView alerts</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Symbol</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Received</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((alert) => (
+                  <tr key={alert.id}>
+                    <th scope="row">{alert.ticker}</th>
+                    <td>{alert.action}</td>
+                    <td>
+                      <RecordedTime value={alert.created_at} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
         ))}
     </section>
   );

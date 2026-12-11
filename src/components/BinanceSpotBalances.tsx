@@ -1,7 +1,8 @@
 import { RefreshCw } from 'lucide-react';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Status, TableSkeleton } from '@/components/ui/feedback';
+import { Alert, Status, TableSkeleton } from '@/components/ui/feedback';
+import { ScrollRegion } from '@/components/ui/scroll-region';
 import { BinanceSpotExecutions } from '@/components/BinanceSpotExecutions';
 import { BinanceSpotReconciliation } from '@/components/BinanceSpotReconciliation';
 import {
@@ -102,36 +103,46 @@ export function SpotBalanceReadout({ balances }: Readonly<{ balances: SpotBalanc
         (snapshot.balances.length === 0 ? (
           <p className="spot-note">Binance reports no non-zero Spot balances.</p>
         ) : (
-          <table className="spot-table">
-            <caption className="sr-only">Binance Spot balances</caption>
-            <thead>
-              <tr>
-                <th scope="col">Asset</th>
-                <th scope="col">Available</th>
-                <th scope="col">Locked</th>
-              </tr>
-            </thead>
-            <tbody>
-              {snapshot.balances.map((balance) => (
-                <tr key={balance.asset}>
-                  <th scope="row">{balance.asset}</th>
-                  <td>{balance.free}</td>
-                  <td>{balance.locked}</td>
+          <ScrollRegion
+            className="journal-scroll"
+            label="Binance Spot balances"
+            hint="Scroll sideways to see every column."
+          >
+            <table className="spot-table">
+              <caption className="sr-only">Binance Spot balances</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Asset</th>
+                  <th scope="col" className="spot-figure">
+                    Available
+                  </th>
+                  <th scope="col" className="spot-figure">
+                    Locked
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {snapshot.balances.map((balance) => (
+                  <tr key={balance.asset}>
+                    <th scope="row">{balance.asset}</th>
+                    <td className="spot-figure">{balance.free}</td>
+                    <td className="spot-figure">{balance.locked}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
         ))}
     </>
   );
 }
 
 /**
- * The owner's Binance Spot balances, read-only. Renders nothing until the
- * server has answered, and nothing at all for anyone but the configured owner.
- * The read is shared across views (lib/spotBalanceSession) and is
- * display-only: it never becomes a deposit, position or transaction in any
- * Popup ledger.
+ * The owner's Binance Spot account data, read-only: balances, quantity reconciliation and
+ * executions, each its own Journal section. Renders nothing until the server has answered, and
+ * nothing at all for anyone but the configured owner. The read is shared across views
+ * (lib/spotBalanceSession) and is display-only: it never becomes a deposit, position or transaction
+ * in any Popup ledger.
  */
 export function BinanceSpotBalances({
   accountContext,
@@ -146,24 +157,24 @@ export function BinanceSpotBalances({
   if (access === 'unknown' || access === 'hidden') return null;
 
   return (
-    <section className="portfolio-workspace-card spot-card" aria-labelledby="spot-title">
-      <div className="spot-head">
-        <div>
-          <h2 id="spot-title" className="portfolio-section-title">
-            Binance Spot <Badge tone="neutral">Read-only</Badge>
-          </h2>
-          <p className="spot-note">
-            Read balances and executions reported by Binance, then link fills to your recorded
-            decisions.
-          </p>
+    <>
+      <section className="journal-panel journal-panel--half" aria-labelledby="spot-title">
+        <div className="journal-section-head">
+          <div>
+            <h2 id="spot-title" className="journal-section-title">
+              Balances
+            </h2>
+            <p className="journal-meta">
+              <Status tone="read-only">Read-only · Binance Spot</Status> Shown exactly as Binance
+              reports them.
+            </p>
+          </div>
+          <RefreshBalancesButton balances={balances} />
         </div>
-        <RefreshBalancesButton balances={balances} />
-      </div>
-
-      <SpotBalanceReadout balances={balances} />
-
-      <BinanceSpotExecutions linkFor={accountContext} />
+        <SpotBalanceReadout balances={balances} />
+      </section>
       <BinanceSpotReconciliation key={accountContext} accountContext={accountContext} />
-    </section>
+      <BinanceSpotExecutions linkFor={accountContext} />
+    </>
   );
 }

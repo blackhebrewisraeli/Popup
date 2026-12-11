@@ -9,8 +9,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 export function ScrollRegion({
   label,
   className,
+  hint,
   children,
-}: Readonly<{ label: string; className?: string; children: ReactNode }>) {
+}: Readonly<{
+  label: string;
+  className?: string;
+  /** Visible text shown below the region while, and only while, it overflows. */
+  hint?: string;
+  children: ReactNode;
+}>) {
   const ref = useRef<HTMLElement>(null);
   const [overflows, setOverflows] = useState(false);
   useEffect(() => {
@@ -25,13 +32,20 @@ export function ScrollRegion({
     return () => observer.disconnect();
   }, []);
   return (
-    <section
-      ref={ref}
-      className={className}
-      aria-label={overflows ? `${label} (scrolls sideways)` : undefined}
-      tabIndex={overflows ? 0 : undefined} // NOSONAR(S6845): only while it scrolls, so the keyboard can scroll it
-    >
-      {children}
-    </section>
+    <>
+      <section
+        ref={ref}
+        className={className}
+        aria-label={overflows ? `${label} (scrolls sideways)` : undefined}
+        tabIndex={overflows ? 0 : undefined} // NOSONAR(S6845): only while it scrolls, so the keyboard can scroll it
+      >
+        {children}
+      </section>
+      {hint && overflows && (
+        <p className="scroll-hint" aria-hidden="true">
+          {hint}
+        </p>
+      )}
+    </>
   );
 }

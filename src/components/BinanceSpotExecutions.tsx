@@ -2,8 +2,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { History } from 'lucide-react';
 import { FillLinking, type FillLinkingView } from '@/components/LinkSpotFill';
 import { RecordedTime } from '@/components/RecordedTime';
+import { ScrollRegion } from '@/components/ui/scroll-region';
 import { Button } from '@/components/ui/button';
-import { Alert } from '@/components/ui/feedback';
+import { Alert, Status } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import {
@@ -209,20 +210,16 @@ function ExecutionResults({
             : 'Binance returned no executions for the selected pair in this requested range. That does not show the account had none: Binance does not state how long it keeps this history.'}
         </p>
       ) : (
-        <div className="spot-execution-scroll">
+        <ScrollRegion
+          className="journal-scroll"
+          label="Binance Spot execution history"
+          hint="Scroll sideways to see every column."
+        >
           <table className="spot-table spot-execution-table">
             <caption className="sr-only">Binance Spot execution history</caption>
             <thead>
               <tr>
-                <th scope="col">Local time</th>
-                <th scope="col">Pair</th>
-                <th scope="col">Side</th>
-                <th scope="col">Trade ID</th>
-                <th scope="col">Order ID</th>
-                <th scope="col">Quantity</th>
-                <th scope="col">Price</th>
-                <th scope="col">Quote quantity</th>
-                <th scope="col">Commission</th>
+                <FillHeaders />
                 {linkCell && <th scope="col">Experiment</th>}
               </tr>
             </thead>
@@ -233,41 +230,29 @@ function ExecutionResults({
                     <RecordedTime value={execution.time} provenance="binance" seconds />
                   </td>
                   <th scope="row">{execution.symbol}</th>
-                  <td>{execution.side}</td>
-                  <td>{execution.tradeId}</td>
-                  <td>{execution.orderId}</td>
-                  <td>{execution.quantity}</td>
-                  <td>{execution.price}</td>
-                  <td>{execution.quoteQuantity}</td>
-                  <td>
-                    {execution.commission} {execution.commissionAsset}
-                  </td>
+                  <FillCells fill={execution} />
                   {linkCell && <td>{linkCell(execution)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
 
       {linkArea}
 
       {snapshot.conflicts.length > 0 && (
-        <div className="spot-execution-scroll">
+        <ScrollRegion
+          className="journal-scroll"
+          label="Conflicting Binance Spot execution evidence"
+          hint="Scroll sideways to see every column."
+        >
           <table className="spot-table spot-execution-table">
             <caption className="sr-only">Conflicting Binance Spot execution evidence</caption>
             <thead>
               <tr>
                 <th scope="col">Variant</th>
-                <th scope="col">Local time</th>
-                <th scope="col">Pair</th>
-                <th scope="col">Side</th>
-                <th scope="col">Trade ID</th>
-                <th scope="col">Order ID</th>
-                <th scope="col">Quantity</th>
-                <th scope="col">Price</th>
-                <th scope="col">Quote quantity</th>
-                <th scope="col">Commission</th>
+                <FillHeaders />
               </tr>
             </thead>
             <tbody>
@@ -279,21 +264,13 @@ function ExecutionResults({
                       <RecordedTime value={variant.time} provenance="binance" seconds />
                     </td>
                     <td>{variant.symbol}</td>
-                    <td>{variant.side}</td>
-                    <td>{variant.tradeId}</td>
-                    <td>{variant.orderId}</td>
-                    <td>{variant.quantity}</td>
-                    <td>{variant.price}</td>
-                    <td>{variant.quoteQuantity}</td>
-                    <td>
-                      {variant.commission} {variant.commissionAsset}
-                    </td>
+                    <FillCells fill={variant} />
                   </tr>
                 )),
               )}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
 
       <p className="spot-note">
@@ -309,6 +286,48 @@ function ExecutionResults({
       >
         {busy ?? (next ? 'Load next page' : 'No continuation')}
       </Button>
+    </>
+  );
+}
+
+/** The columns both execution tables share: time, pair, identity and the exact figures. */
+function FillHeaders() {
+  return (
+    <>
+      <th scope="col">Local time</th>
+      <th scope="col">Pair</th>
+      <th scope="col">Side</th>
+      <th scope="col">Trade ID</th>
+      <th scope="col">Order ID</th>
+      <th scope="col" className="spot-figure">
+        Quantity
+      </th>
+      <th scope="col" className="spot-figure">
+        Price
+      </th>
+      <th scope="col" className="spot-figure">
+        Quote quantity
+      </th>
+      <th scope="col" className="spot-figure">
+        Commission
+      </th>
+    </>
+  );
+}
+
+/** A fill's side, identity and figures exactly as Binance reported them. */
+function FillCells({ fill }: Readonly<{ fill: SpotExecution }>) {
+  return (
+    <>
+      <td>{fill.side}</td>
+      <td>{fill.tradeId}</td>
+      <td>{fill.orderId}</td>
+      <td className="spot-figure">{fill.quantity}</td>
+      <td className="spot-figure">{fill.price}</td>
+      <td className="spot-figure">{fill.quoteQuantity}</td>
+      <td className="spot-figure">
+        {fill.commission} {fill.commissionAsset}
+      </td>
     </>
   );
 }
@@ -413,13 +432,16 @@ export function BinanceSpotExecutions({
   );
 
   return (
-    <section className="spot-executions" aria-labelledby="spot-executions-title">
+    <section className="journal-panel" aria-labelledby="spot-executions-title">
       <div className="spot-executions-head">
         <div>
-          <h4 id="spot-executions-title">Binance Spot executions — read-only</h4>
-          <p className="spot-note">
-            Executed fills for selected pairs and a finite window. This is not complete account
-            history, and it does not include deposits, withdrawals, transfers or conversions.
+          <h2 id="spot-executions-title" className="journal-section-title">
+            Executions
+          </h2>
+          <p className="journal-meta">
+            <Status tone="read-only">Read-only · Binance Spot</Status> Executed fills for selected
+            pairs and a finite window. This is not complete account history, and it does not include
+            deposits, withdrawals, transfers or conversions.
           </p>
         </div>
         <div className="spot-execution-controls">
