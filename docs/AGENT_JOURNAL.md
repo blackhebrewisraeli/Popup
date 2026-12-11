@@ -21,6 +21,34 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-11 · Stage 5: Research redesign · Branch `design/stage-5-research`, from `282e24f8`
+  (`origin/main`, Stage 4 merged). Review package SHA-256 `f5c82ceb…f2184a6` independently
+  verified; review correction added; non-draft PR opened, not merged or deployed.**
+  - **Research:** account balances and received alerts left Research; alerts now sit in the Journal
+    beside the balances (`ReceivedAlerts.tsx`). Daily rows are asset-first with rank and exchange
+    symbol; the secondary place is renamed Model Evidence (internal ids and routes unchanged).
+    USDT | BTC quote markets are separate; BTC shows a future-capability notice and no data.
+  - **Evidence:** one shared selection drives a panel beside the list from 1024px, a modal sheet
+    below (bottom under 768px, side from 768px) and a dock that keeps the pair one step away.
+    Selection, tab and filters survive resizing, rotation and theme changes; crossing 1024px opens
+    no modal and keeps focus. Daily facts come first, Model Evidence only from this session's check.
+    `RecordedTime` covers batch Collected and model Calculated; the panel shows exact UTC as text.
+  - **Verification:** synthetic fixtures, all non-local requests blocked, Chromium 151 headless,
+    compared with merged main `282e24f` served from a git-archive copy. Daily and model figures,
+    units, signs, precision and order identical; exact volumes equal stored strings. 28-state sweep
+    (14 sizes × 2 themes) clean; keyboard, touch, rotation and theme flows pass. Research load shift
+    0 at 390/375/320/1440 (main 0.024–0.077). 141 files / 2,587 tests, typecheck, lint, Prettier,
+    token audit and build pass.
+  - **Not done / deferred:** real devices, other engines, zoom, forced colours, screen readers
+    (Stage 7); Journal table polish including the alerts header wrap (Stage 6); daily search and
+    classification filters. No financial, ranking, eligibility, data-collection, evidence,
+    execution, auth, schema or deployment behaviour changed.
+  - **Review correction:** the evidence follows the board's state order (access, failed read, then
+    cached batch) and opens without a read of its own; Model Evidence states re-scanning, a failed
+    check or universe refresh, and unreadable inputs as the page does. Regression tests cover each.
+  - **Next:** independent PR review and CI. Do not merge, deploy or begin Stage 6 from this
+    handoff.
+
 - **2026-12-11 · Stage 4: app shell and responsive navigation · Branch
   `design/stage-4-app-shell`, from `1b12c470` (`origin/main`). Local implementation and review
   package accepted with SHA-256 `de060658…52b7f2`; authorized for a non-draft PR, not merged or

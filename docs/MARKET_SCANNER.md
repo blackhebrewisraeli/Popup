@@ -128,7 +128,7 @@ full answer only for a complete cohort.
 ## Reviewing a scan
 
 Research opens on **Daily candidates**, the dated Binance Spot liquidity shortlist. Each row
-links to an intraday TradingView chart for that exact pair. The **Model scan (1D)** tab evaluates
+links to an intraday TradingView chart for that exact pair. The **Model Evidence** tab evaluates
 the configured crypto symbols on closed Binance daily candles and opens saved TradingView crypto
 snapshots. The daily shortlist and the model scan read their own data. The configured owner
 accesses both through the same private workspace.
@@ -683,7 +683,7 @@ and reproduces. Local only: never commit, publish or send anything you retrieve.
    before.scanId with before.session and after.session, the Long, Risk and score counts, reason,
    and every entry under skipped with its reason.
 7. For the crypto universe, open the original `.zerochart-scans/<SCAN_ID>.json` under
-   Research → Model scan (1D) → Open saved crypto scan. Use `scan-reproduce` for offline checks.
+   Research → Model Evidence → Open saved crypto scan. Use `scan-reproduce` for offline checks.
 ```
 
 What the helper (`scripts/tradingViewImport.ts`) does at each step:
@@ -785,7 +785,7 @@ baseline choices. The former local scan picker is documented in the
 
 ### Opening a saved crypto scan file
 
-In any build, the hosted app included, **Open saved crypto scan** in Research's Model scan (1D)
+In any build, the hosted app included, **Open saved crypto scan** in Research's Model Evidence
 place opens one saved TradingView crypto scan from a file the owner chooses. It
 reviews a scan that already exists. It fetches no bars, runs no new scan and connects to nothing:
 a new scan still needs the owner's agent session and the [runbook](#refreshing-it-owner-runbook).

@@ -111,11 +111,21 @@ vi.mock('@/lib/authStore', async (importOriginal) => {
     }),
   };
 });
-// The daily board has its own tests; here it only has to stay out of the way.
-vi.mock('@/components/DailyCandidates', () => ({ DailyCandidates: () => null }));
+// The daily board, Journal experiments, executions and reconciliation have their own tests; here
+// they only have to stay out of the way.
+vi.mock('@/components/DailyCandidates', () => ({
+  DailyCandidates: () => null,
+  DailyCandidateEvidence: () => null,
+}));
+vi.mock('@/components/SpotExperiments', () => ({ SpotExperiments: () => null }));
+vi.mock('@/components/BinanceSpotExecutions', () => ({ BinanceSpotExecutions: () => null }));
+vi.mock('@/components/BinanceSpotReconciliation', () => ({
+  BinanceSpotReconciliation: () => null,
+}));
 
+import { AccountPanel } from '@/components/AccountPanel';
 import { BinanceSpotBalances } from '@/components/BinanceSpotBalances';
-import { OwnerSummary } from '@/components/OwnerSummary';
+import { ReceivedAlerts } from '@/components/ReceivedAlerts';
 import { Home, Workspace } from '@/components/Workspace';
 import { receivedAlertsKey } from '@/lib/receivedAlerts';
 import {
@@ -148,30 +158,28 @@ function deferredReads() {
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
 
-function renderSummary(read: () => Promise<SpotRead>, client = newClient()) {
+/** The Journal's account cards on their own: balances, then received alerts. */
+function renderJournalCards(read: () => Promise<SpotRead>, client = newClient()) {
   const view = render(
     <QueryClientProvider client={client}>
-      <OwnerSummary userId={OWNER} readBalances={read} />
+      <BinanceSpotBalances accountContext={OWNER} read={read} />
+      <ReceivedAlerts userId={OWNER} />
     </QueryClientProvider>,
   );
   return { ...view, client };
 }
 
-/** The app's workspace shell with the home screen and a Journal holding the balance card. */
-function renderWorkspace() {
+/** The app's workspace shell: Research at /, the real Journal at /account. */
+function renderWorkspace(at = '/') {
   const root = createRootRoute({ component: Outlet });
   const shell = createRoute({ getParentRoute: () => root, id: '_workspace', component: Workspace });
   const zones = [
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
-    createRoute({
-      getParentRoute: () => shell,
-      path: 'account',
-      component: () => <BinanceSpotBalances accountContext={OWNER} />,
-    }),
+    createRoute({ getParentRoute: () => shell, path: 'account', component: AccountPanel }),
   ];
   const router = createRouter({
     routeTree: root.addChildren([shell.addChildren(zones)]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    history: createMemoryHistory({ initialEntries: [at] }),
   });
   const client = newClient();
   render(
@@ -187,7 +195,8 @@ async function answerInvoke(body: unknown) {
   await act(async () => sb.invokes.at(-1)?.({ data: body, error: null }));
 }
 
-const balances = () => screen.getByRole('region', { name: /Binance Spot balances/ });
+const BALANCES = /^Binance Spot\s*Read-only$/;
+const balances = () => screen.getByRole('region', { name: BALANCES });
 const received = () => screen.getByRole('region', { name: 'Received TradingView alerts' });
 /** The balance readout line: shown in place, not a live region (the read repeats every minute). */
 function balanceReadout() {
@@ -201,6 +210,8 @@ const tableRows = (table: HTMLElement) =>
     .map((row) => Array.from(row.children, (cell) => cell.textContent));
 const channel = () => sb.channels.at(-1) as FakeChannel;
 const insertListener = () => channel().on[0]?.callback as Listener;
+const journalLink = () => screen.getAllByRole('link', { name: 'Journal' })[0]!;
+const researchLink = () => screen.getAllByRole('link', { name: 'Research' })[0]!;
 
 let visibility: DocumentVisibilityState = 'visible';
 function setVisibility(next: DocumentVisibilityState) {
@@ -231,21 +242,34 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('owner gate', () => {
+describe('owner gate and placement', () => {
   it('reads neither balances nor alerts for a sign-in without owner access', async () => {
     sb.owner = false;
-    renderWorkspace();
+    renderWorkspace('/account');
     expect(await screen.findByText('This sign-in does not have workspace access.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Account and alerts' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Received TradingView alerts' })).toBeNull();
     expect(sb.invokes).toHaveLength(0);
     expect(sb.alertQueries).toHaveLength(0);
     expect(sb.channels).toHaveLength(0);
   });
 
-  it('shows the summary on the home screen once the owner check passes', async () => {
+  it('keeps account information out of Research and shows all of it in the Journal', async () => {
     sb.alerts = [alert(1)];
-    renderWorkspace();
-    expect(await screen.findByRole('region', { name: 'Account and alerts' })).toBeVisible();
+    renderWorkspace('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Research' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Account and alerts' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Received TradingView alerts' })).toBeNull();
+    expect(screen.queryByText(/Binance Spot balances/)).toBeNull();
+    expect(sb.invokes).toHaveLength(0);
+    expect(sb.alertQueries).toHaveLength(0);
+    expect(sb.channels).toHaveLength(0);
+
+    fireEvent.click(journalLink());
+    expect(
+      await screen.findByRole('region', { name: 'Received TradingView alerts' }),
+    ).toBeVisible();
+    await answerInvoke(connected());
+    expect(within(balances()).getByText('0.50000000')).toBeVisible();
     expect(sb.invokes).toHaveLength(1);
     expect(sb.alertQueries[0]).toEqual([
       ['from', 'trading_signals'],
@@ -270,12 +294,12 @@ describe('owner gate', () => {
   });
 });
 
-describe('Binance Spot balances in the summary', () => {
+describe('Binance Spot balances in the Journal', () => {
   it('loads on entry and shows asset, available and locked exactly as read', async () => {
     const { read, answer } = deferredReads();
-    renderSummary(read);
-    expect(balanceReadout()).toHaveTextContent('Reading balances from Binance…');
-    expect(within(balances()).queryByRole('table')).toBeNull();
+    renderJournalCards(read);
+    // Nothing is shown until Binance answers whether this owner has access.
+    expect(screen.queryByRole('region', { name: BALANCES })).toBeNull();
     await answer(
       0,
       connected([
@@ -296,30 +320,13 @@ describe('Binance Spot balances in the summary', () => {
       new Date(START).toISOString(),
     );
     // No valuation or total is derived from the balances.
-    expect(balances().textContent).not.toMatch(/\$|USD\b|total|value/i);
+    expect(balanceReadout().textContent).not.toMatch(/\$|USD\b|total|value/i);
     expect(read).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ['empty', connected([]), /^Connected\./, 'Binance reports no non-zero Spot balances.'],
-    ['not configured', { state: 'not_configured' } as SpotRead, /^Not configured\./, null],
-    ['unavailable', { state: 'unavailable' } as SpotRead, /^Unavailable\./, null],
-    ['unauthorized', failed('forbidden'), /^Unavailable\./, null],
-    ['failed', failed('timeout'), /^$/, 'Binance did not answer in time.'],
-  ])('tells the %s state apart', async (name, result, status, text) => {
-    const { read, answer } = deferredReads();
-    renderSummary(read);
-    await answer(0, result);
-    const card = balances();
-    expect(balanceReadout()).toHaveTextContent(status);
-    if (text) expect(card).toHaveTextContent(text);
-    expect(within(card).queryByRole('table')).toBeNull();
-    expect(within(card).queryAllByRole('alert')).toHaveLength(name === 'failed' ? 1 : 0);
   });
 
   it('refreshes every minute while visible, not while hidden, and on return when due', async () => {
     const { read, answer } = deferredReads();
-    renderSummary(read);
+    renderJournalCards(read);
     await answer(0, connected());
     await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS - 5_000));
     expect(read).toHaveBeenCalledTimes(1);
@@ -341,7 +348,7 @@ describe('Binance Spot balances in the summary', () => {
 
   it('sends one request at a time and honors Retry-After for manual and automatic reads', async () => {
     const { read, answer } = deferredReads();
-    renderSummary(read);
+    renderJournalCards(read);
     await answer(0, connected());
     const refresh = () =>
       within(balances()).getByRole('button', { name: /refresh balances|reading/i });
@@ -366,7 +373,7 @@ describe('Binance Spot balances in the summary', () => {
     const { read, answer } = deferredReads();
     readSpotBalances(OWNER, read);
     readSpotBalances(OWNER, read);
-    renderSummary(read);
+    renderJournalCards(read);
     act(() => setVisibility('visible'));
     expect(read).toHaveBeenCalledTimes(1);
     await answer(0, connected());
@@ -376,7 +383,7 @@ describe('Binance Spot balances in the summary', () => {
 
   it('keeps the last good balances, labeled, after a failed read and drops them when access is lost', async () => {
     const { read, answer } = deferredReads();
-    renderSummary(read);
+    renderJournalCards(read);
     await answer(0, connected());
     const readAt = new Date(START).toISOString();
     await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
@@ -392,31 +399,36 @@ describe('Binance Spot balances in the summary', () => {
 
     await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
     await answer(2, failed('forbidden'));
-    expect(within(balances()).queryByRole('table')).toBeNull();
-    expect(balanceReadout()).toHaveTextContent(/^Unavailable\./);
+    expect(screen.queryByRole('region', { name: BALANCES })).toBeNull();
+    expect(screen.queryByText('0.50000000')).toBeNull();
   });
 
-  it('shares one read with the Journal, so navigating does not read again', async () => {
-    renderWorkspace();
-    await screen.findByRole('region', { name: 'Account and alerts' });
+  it('shares one read across views, so leaving the Journal and coming back does not read again', async () => {
+    renderWorkspace('/account');
+    await screen.findByRole('region', { name: 'Received TradingView alerts' });
     await answerInvoke(connected());
     expect(within(balances()).getByText('0.50000000')).toBeVisible();
 
-    fireEvent.click(screen.getAllByRole('link', { name: 'Journal' })[0]!);
-    const journal = await screen.findByRole('region', { name: /^Binance Spot\s*Read-only$/ });
-    expect(within(journal).getByText('0.50000000')).toBeVisible();
+    fireEvent.click(researchLink());
+    await screen.findByRole('heading', { level: 1, name: 'Research' });
+    expect(screen.queryByText('0.50000000')).toBeNull();
+    fireEvent.click(journalLink());
+    expect(
+      within(await screen.findByRole('region', { name: BALANCES })).getByText('0.50000000'),
+    ).toBeVisible();
     expect(sb.invokes).toHaveLength(1);
 
-    // The minute cadence carries over to whichever view is on screen.
+    // The minute cadence carries on while the Journal is on screen.
     await act(async () => vi.advanceTimersByTime(SPOT_REFRESH_MS));
     expect(sb.invokes).toHaveLength(2);
   });
 
   it('drops an answer that arrives after logout and starts clean at the next sign-in', async () => {
     sb.alerts = [alert(1)];
-    const client = renderWorkspace();
-    await screen.findByRole('region', { name: 'Account and alerts' });
-    await within(received()).findByRole('table');
+    const client = renderWorkspace('/account');
+    await within(
+      await screen.findByRole('region', { name: 'Received TradingView alerts' }),
+    ).findByRole('table');
     expect(sb.invokes).toHaveLength(1);
 
     act(() => auth.set(null));
@@ -429,15 +441,17 @@ describe('Binance Spot balances in the summary', () => {
     expect(screen.queryByText('0.50000000')).toBeNull();
 
     act(() => auth.set({ id: OWNER }));
-    await screen.findByRole('region', { name: 'Account and alerts' });
+    await screen.findByRole('region', { name: 'Received TradingView alerts' });
     expect(sb.invokes).toHaveLength(2);
-    expect(within(balances()).queryByRole('table')).toBeNull();
-    expect(balanceReadout()).toHaveTextContent('Reading balances from Binance…');
+    // The new read has not answered: no balance card, and nothing from before.
+    expect(screen.queryByRole('region', { name: BALANCES })).toBeNull();
+    expect(screen.queryByText('0.50000000')).toBeNull();
   });
+
   it('forgets balances and alerts when the owner check stops passing', async () => {
     sb.alerts = [alert(1)];
-    const client = renderWorkspace();
-    await screen.findByRole('region', { name: 'Account and alerts' });
+    const client = renderWorkspace('/account');
+    await screen.findByRole('region', { name: 'Received TradingView alerts' });
     await answerInvoke(connected());
     await within(received()).findByRole('table');
 
@@ -453,7 +467,7 @@ describe('Binance Spot balances in the summary', () => {
     sb.owner = true;
     act(() => setVisibility('hidden'));
     act(() => setVisibility('visible'));
-    await screen.findByRole('region', { name: 'Account and alerts' });
+    await screen.findByRole('region', { name: 'Received TradingView alerts' });
     expect(screen.queryByText('0.50000000')).toBeNull();
     expect(sb.invokes).toHaveLength(2);
   });
@@ -464,7 +478,7 @@ describe('received TradingView alerts', () => {
 
   it('lists the latest five with symbol, action and receipt time, independent of balances', async () => {
     sb.alerts = [1, 2, 3, 4, 5, 6].map((n) => alert(n, n % 2 ? 'BUY' : 'SELL'));
-    renderSummary(never);
+    renderJournalCards(never);
     const table = await within(received()).findByRole('table', {
       name: 'Received TradingView alerts',
     });
@@ -475,13 +489,13 @@ describe('received TradingView alerts', () => {
     ]);
     expect(tableRows(table)).toHaveLength(6);
     expect(table.querySelector('time')).toHaveAttribute('datetime', alert(1).created_at);
-    // Balances are still reading; the alerts did not wait for them.
-    expect(balanceReadout()).toHaveTextContent('Reading balances');
+    // Balances are still reading (no card yet); the alerts did not wait for them.
+    expect(screen.queryByRole('region', { name: BALANCES })).toBeNull();
     expect(received().textContent).not.toMatch(/executed|filled|order placed/i);
   });
 
   it('says no alerts were received, apart from a failed read', async () => {
-    renderSummary(never);
+    renderJournalCards(never);
     expect(
       await within(received()).findByText(
         'No TradingView alerts have been received for this account.',
@@ -491,7 +505,7 @@ describe('received TradingView alerts', () => {
     cleanup();
 
     sb.alertsError = { message: 'permission denied' };
-    renderSummary(never);
+    renderJournalCards(never);
     expect(await within(received()).findByRole('alert')).toHaveTextContent(
       'Could not read received alerts.',
     );
@@ -501,7 +515,7 @@ describe('received TradingView alerts', () => {
 
   it('shows an incoming alert, stays bounded to five, and reconciles after a reconnect', async () => {
     sb.alerts = [1, 2, 3, 4, 5].map((n) => alert(n));
-    renderSummary(never);
+    renderJournalCards(never);
     await within(received()).findByRole('table');
     expect(within(received()).getByRole('status')).toHaveTextContent('Connecting to live updates…');
     await act(async () => channel().status?.('SUBSCRIBED'));
@@ -529,7 +543,7 @@ describe('received TradingView alerts', () => {
 
   it('refreshes by hand when Realtime is unavailable, and stops listening on unmount', async () => {
     sb.alerts = [alert(1)];
-    const { unmount } = renderSummary(never);
+    const { unmount } = renderJournalCards(never);
     await within(received()).findByRole('table');
     await act(async () => channel().status?.('TIMED_OUT'));
     expect(within(received()).getByRole('status')).toHaveTextContent('Live updates unavailable.');

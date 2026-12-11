@@ -100,6 +100,14 @@ function show(now: number) {
 
 const board = () => screen.findByRole('region', { name: 'Daily candidates' });
 
+/** "Batch collected": local time with its zone, and the source's exact UTC one step away. */
+function collected(scope: HTMLElement) {
+  const fact = within(scope).getByText('Batch collected').closest('div')!;
+  const time = fact.querySelector('details.recorded-time')!;
+  expect(time.querySelector('summary')).toHaveAccessibleName(/^.+, UTC equivalent$/);
+  return time.querySelector('code')?.textContent;
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   db.owner = true;
@@ -124,7 +132,7 @@ describe('Daily candidates', () => {
     // The batch summary: date, collection time and freshness, counts, latest attempt.
     const summary = within(section).getByText('Batch date').closest('dl')!;
     expect(within(summary).getByText('2026-11-20')).toBeTruthy();
-    expect(within(summary).getByText('20 Nov, 00:33 UTC')).toBeTruthy();
+    expect(collected(summary)).toMatch(/^2026-11-20T00:33:\d{2}(\.\d+)?Z$/);
     expect(within(summary).getByText('8h 27m ago')).toBeTruthy();
     expect(within(summary).getByText('50 of 62 eligible')).toBeTruthy();
     expect(within(summary).getByText('Batch collected')).toBeTruthy();
@@ -148,17 +156,20 @@ describe('Daily candidates', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
-    ).toEqual(['Pair', '24h quote volume (USDT)', 'Classification', 'Chart']);
+    ).toEqual(['#', 'Pair', '24h quote volume (USDT)', 'Classification', 'Chart']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(50);
     // The highest-volume pair appears first, with its exact reported volume.
-    expect(within(rows[0]!).getByRole('rowheader').textContent).toMatch(/^ZCT001USDT/);
-    const [volume, category] = within(rows[0]!).getAllByRole('cell');
+    // Asset first: the pair as base/quote, the exchange symbol under it.
+    expect(within(rows[0]!).getByRole('rowheader').textContent).toMatch(/^ZCT001\/USDTZCT001USDT/);
+    const [rank, volume, category] = within(rows[0]!).getAllByRole('cell');
+    expect(rank!.textContent).toBe('1');
     expect(volume!.textContent).toBe('60,000,000');
-    expect(volume!.title).toBe('60000000.5 USDT, exactly as reported');
+    // The exact value is one step away in the evidence, never a hover-only title.
+    expect(volume).not.toHaveAttribute('title');
     expect(category!.textContent).toBe('Not classified');
-    expect(within(rows[15]!).getByRole('rowheader').textContent).toMatch(/^BTCUSDT/);
-    expect(within(rows[31]!).getAllByRole('cell')[1]!.textContent).toBe('Tokenized commodity');
+    expect(within(rows[15]!).getByRole('rowheader').textContent).toMatch(/^BTC\/USDTBTCUSDT/);
+    expect(within(rows[31]!).getAllByRole('cell')[2]!.textContent).toBe('Tokenized commodity');
     // No prices from the ticker are shown as if they were refreshed evidence.
     expect(within(section).queryByText('1.10')).toBeNull();
     expect(db.reads.every((read) => read.filters.some((f) => f[1] === 'policy_id'))).toBe(true);
@@ -197,11 +208,21 @@ describe('Daily candidates', () => {
     }
   });
 
-  it('keeps the wide table in a keyboard-scrollable region', async () => {
+  it('makes the table a keyboard-scrollable region only while it overflows', async () => {
     await collect([at(0, 33, 5)]);
+    const scrollWidth = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(900);
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
     show(at(9));
-    const region = await screen.findByRole('region', { name: 'Candidates, scrollable' });
+    const region = await screen.findByRole('region', { name: 'Candidates (scrolls sideways)' });
     expect(region.tabIndex).toBe(0);
+    cleanup();
+    scrollWidth.mockRestore();
+    clientWidth.mockRestore();
+
+    show(at(9));
+    const table = await screen.findByRole('table', { name: /Candidates for 2026-11-20/ });
+    expect(screen.queryByRole('region', { name: /Candidates/ })).toBeNull();
+    expect(table.parentElement).not.toHaveAttribute('tabindex');
   });
 
   it('lists exclusions and unranked pairs by reason', async () => {
@@ -239,7 +260,7 @@ describe('Daily candidates', () => {
     );
     // The shown batch's collection time stays apart from the latest attempt's.
     expect(within(section).getByText('2026-11-20')).toBeTruthy();
-    expect(within(section).getByText('20 Nov, 00:33 UTC')).toBeTruthy();
+    expect(collected(section)).toMatch(/^2026-11-20T00:33:\d{2}(\.\d+)?Z$/);
     const attempt = within(section).getByText('Failed').closest('div');
     expect(attempt?.textContent).toContain('slot 2026-11-21 · REGION_BLOCKED');
     expect(attempt?.textContent).toContain('3m after the slot');
@@ -369,9 +390,9 @@ describe('Research › Daily candidates', () => {
     expect(screen.getByText('daily body')).toBeTruthy();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Daily candidates',
-      'Model scan (1D)',
+      'Model Evidence',
     ]);
-    // Opening a saved TradingView scan stays under Model scan (1D).
+    // Opening a saved TradingView scan stays under Model Evidence.
     expect(screen.queryByRole('button', { name: /saved crypto scan/i })).toBeNull();
   });
 });

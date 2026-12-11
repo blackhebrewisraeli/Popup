@@ -489,10 +489,11 @@ describe('Candidates to review first', () => {
     );
     const { rerender } = render(summary(market([PAIRS.CALM, PAIRS.WAVE])));
     expect(shown().map(([ticker]) => ticker)).toEqual(['CALM-USDT', 'WAVE-USDT']);
-    // A live browser check: never saved, no scan ID, and computed when this page scanned.
+    // A live browser check: never saved, no scan ID, computed in this browser. When is stated once,
+    // as the header's Calculated time.
     expect(viewing()).toHaveTextContent(
       'Live browser check not saved, no scan ID' +
-        'Binance spot klines · candles to 27 Oct close (UTC) · 2 of 2 crypto evaluated · computed in this browser at 28 Oct, 17:00 UTC',
+        'Binance spot klines · candles to 27 Oct close (UTC) · 2 of 2 crypto evaluated · computed in this browser',
     );
     expect(viewing().querySelector('code')).toBeNull();
     // No scan ID and no stale verdict: the header states source, data time and freshness.

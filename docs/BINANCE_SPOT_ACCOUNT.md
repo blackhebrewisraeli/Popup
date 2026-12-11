@@ -125,7 +125,7 @@ cost and P&L statuses, and works through synthetic examples.
 | Rate limit / did not answer in time / could not reach / could not be read / reported an error | Binance 429 or 418 (refresh pauses for `Retry-After`), timeout, network, malformed response, other error |
 
 Only one balance read is in flight at a time, and a snapshot is never replaced by one Binance
-produced earlier, so refreshes cannot move the view backwards. While the home summary or the Journal
+produced earlier, so refreshes cannot move the view backwards. While the Journal
 is on screen in a visible tab, balances are read on entry when no read is under a minute old, then
 once a minute, and again on return to the tab once a read is due.
 

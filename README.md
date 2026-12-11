@@ -22,7 +22,7 @@ recording manual trading decisions.
 
 1. Open **Research → Daily candidates** and check the date and coverage. The shortlist is ranked
    by rolling 24-hour quote volume. Each pair links to its intraday chart on TradingView.
-2. Open **Model scan (1D)** for context from closed daily candles. For a journal decision tied
+2. Select a pair to read its evidence, then open **Model Evidence** for context from closed daily candles. For a journal decision tied
    to a scan, open and reproduce a saved TradingView crypto snapshot in this tab.
 3. Record a reason to stay out or a Manual Spot experiment from the snapshot. In **Journal**,
    review recorded decisions and linked Binance Spot fills and maintain your own exit rules and

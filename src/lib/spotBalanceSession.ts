@@ -1,5 +1,5 @@
-// One in-memory Binance Spot balance read shared by the home summary and the
-// Journal for the signed-in owner (docs/BINANCE_SPOT_ACCOUNT.md). Nothing here
+// One in-memory Binance Spot balance read shared by every view that shows it
+// for the signed-in owner (docs/BINANCE_SPOT_ACCOUNT.md). Nothing here
 // is stored, cached elsewhere or written to any Popup ledger, and
 // clearSpotBalanceSession drops it on logout or an owner change.
 import { useEffect, useState, useSyncExternalStore } from 'react';

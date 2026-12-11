@@ -87,7 +87,7 @@ function ChangeRow({
   sessions: { before: string | null; after: string | null };
   selected: boolean;
   wide: boolean;
-  evidenceId: string;
+  evidenceId: string | undefined;
   onSelect: (ticker: string, opener: HTMLElement) => void;
   children?: ReactNode;
 }>) {
@@ -194,7 +194,7 @@ export function ScanChanges({
   symbols: Readonly<Record<string, string>>;
   selected: string | null;
   wide: boolean;
-  evidenceId: string;
+  evidenceId: string | undefined;
   onSelect: (ticker: string, opener: HTMLElement) => void;
 }>) {
   const titleId = useId();

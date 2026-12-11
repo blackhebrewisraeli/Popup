@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { parseRecordedTime, RecordedTime } from '@/components/RecordedTime';
+import { parseRecordedTime, RecordedTime, TechnicalTime } from '@/components/RecordedTime';
 
 describe('RecordedTime precision', () => {
   it.each([
@@ -104,5 +104,30 @@ describe('RecordedTime precision', () => {
     fireEvent.click(summary!);
     expect(summary).toHaveFocus();
     expect(screen.getAllByText('2026-12-10T16:04:05Z')).toHaveLength(2);
+  });
+});
+
+describe('TechnicalTime (evidence panel)', () => {
+  it('shows local time and exact UTC side by side, with no disclosure step', () => {
+    const { container } = render(
+      <TechnicalTime value="2026-11-20T00:33:03.123456Z" locale="en-GB" timeZone="Asia/Tokyo" />,
+    );
+    expect(container.querySelector('details')).toBeNull();
+    expect(container.querySelector('time')).toHaveTextContent(/09:33:03/);
+    // Microseconds survive; the dateTime attribute takes only what it can hold.
+    expect(container.querySelector('time')).not.toHaveAttribute('datetime');
+    expect(container).toHaveTextContent('UTC 2026-11-20T00:33:03.123456Z');
+  });
+
+  it('names where a number came from: Binance milliseconds, or derived by Popup', () => {
+    const { container, rerender } = render(
+      <TechnicalTime value={1_763_598_783_000} provenance="binance" />,
+    );
+    expect(container).toHaveTextContent('Binance milliseconds 1763598783000');
+    expect(container.querySelector('time')).toHaveAttribute('datetime', '2025-11-20T00:33:03.000Z');
+    rerender(
+      <TechnicalTime value={1_763_598_783_000} provenance={{ derived: 'this browser’s clock' }} />,
+    );
+    expect(container).toHaveTextContent('Derived by Popup: this browser’s clock');
   });
 });
