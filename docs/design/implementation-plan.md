@@ -309,6 +309,52 @@ theme changes with no state loss.
 Gate: all verification/provenance states, selection retention, table overflow, and synthetic fixture
 screens pass. No algorithm, policy, ordering, or evidence calculation changes.
 
+### Stage 5 implementation result — 2026-12-11
+
+- Research no longer shows account information. Binance Spot balances were already in the Journal;
+  the five most recent received TradingView alerts now sit beside them (`ReceivedAlerts.tsx`, words
+  unchanged), behind the same owner check and Realtime subscription. Research reads neither.
+- Daily rows are asset-first: rank, the pair as base/quote with the exchange symbol under it, 24h
+  quote volume (whole units), classification and chart link. Values, order and eligibility are
+  unchanged. The secondary place is now **Model Evidence** (internal value `scan`, tab and panel ids,
+  routes and saved-scan behaviour unchanged); a lede states it explains and never recommends.
+- One selection, keyed by Binance symbol, is shared by Daily candidates and live Model Evidence rows.
+  From 1024px the evidence sits beside the list (sticky, own scroll; focus stays on the row; Escape in
+  the panel or Close returns to the row). Below 1024px it is a modal sheet (bottom below 768px, side
+  from 768px); closing it leaves a dock above the bottom navigation (on the bottom edge where there is
+  none) that reopens the sheet or clears the selection. Crossing 1024px never opens a modal and never
+  drops focus to the body. Evidence is measurable first (rank of N, quote volume with its exact value
+  one step away, 24h window end, collection time, policy), then Model Evidence from this session's
+  check only; opening evidence starts no read or scan. Saved scan files keep their own review.
+- USDT and BTC are separate quote markets; the BTC view states it is a future capability and shows
+  no data. The batch "Collected" time and the model "Calculated" time use `RecordedTime`; the
+  evidence panel shows local time with exact UTC (and Binance milliseconds or derivation) as text.
+- The remaining Research hover-only values are now in view: exact quote volume (evidence), applied
+  factor weight, the compare-disabled reason (`aria-describedby`) and the saved file's full SHA-256.
+  Daily and model rows use one tab stop with Up/Down/Home/End; the candidates table is a named,
+  focusable scroll region only while it overflows.
+- Synthetic Chromium 151 (headless) verification against merged main `282e24f` blocked every
+  non-local request. Financial comparison: 50/50 daily rows identical in order, volume and
+  classification; all 50 exact values equal the stored strings; 8/8 Model Evidence rows and every
+  modelled figure identical (the panel adds the five provenance rows the narrow sheet already
+  showed). Sweep of 14 sizes from 320×568 to 2560×1440 in both themes: no document overflow, the
+  expected panel, bottom sheet or side sheet at each width, dock clear of the bottom navigation,
+  44px touch targets, no rendered-contrast failure. Keyboard, touch, rotation, 1024px crossing,
+  theme change (selection, panel and, for System changes, scroll kept) and Model Evidence filters
+  pass.
+- Layout shift on load, median of three, same harness for both builds: Research 390/375/320/1440
+  from 0.0765/0.0600/0.0239/0.0507 on main to 0 at every size; Model Evidence stays 0.
+- Node 26.12.1 checks: 141 test files / 2,587 tests, typecheck, lint, Prettier, the design-token
+  audit and the production build pass (existing large-chunk warning kept).
+- Still open: real devices, Firefox, WebKit and real Safari, browser zoom, forced colours and screen
+  readers (Stage 7). The Journal alerts table header wraps at 390px exactly as it did on Research
+  (Stage 6). Daily search and classification filters were not added.
+- Review correction: the evidence now follows the board's own state order. It shares the board's
+  reads without starting one when it opens, and shows no daily figures after a failed re-read, an
+  access check failure or for a non-owner. Model Evidence says when it is re-scanning, when the
+  latest check or universe refresh failed (keeping the earlier check and its Calculated time, as the
+  page does) and when nothing could be read. DESIGN.md §3.3 now says Model Evidence.
+
 ## Stage 6 — Journal redesign
 
 - Apply content-first sectioning to balances, executions, experiments, no-entry, and reconciliation.

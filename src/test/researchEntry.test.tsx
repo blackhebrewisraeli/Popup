@@ -182,7 +182,7 @@ describe('Private Spot workspace', () => {
       within(places())
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Daily candidates', 'Model scan (1D)']);
+    ).toEqual(['Daily candidates', 'Model Evidence']);
     expect(place('Daily candidates')).toHaveAttribute('aria-selected', 'true');
     expect(fetchAssets).not.toHaveBeenCalled();
 
@@ -242,7 +242,7 @@ describe('Private Spot workspace', () => {
     db.scanFailed = true;
     load();
     await board();
-    fireEvent.click(place('Model scan (1D)'));
+    fireEvent.click(place('Model Evidence'));
     await waitFor(() =>
       expect(db.scanInputs).toHaveBeenLastCalledWith(['BTC-USD'], 'assets_status', true),
     );
@@ -255,7 +255,7 @@ describe('Private Spot workspace', () => {
     vi.mocked(fetchAssets).mockRejectedValue(new Error('assets_status unavailable'));
     load();
     await board();
-    fireEvent.click(place('Model scan (1D)'));
+    fireEvent.click(place('Model Evidence'));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Could not load the Binance Spot scan universe.');
     expect(db.scanInputs).toHaveBeenLastCalledWith([], 'assets_status', true);
@@ -272,7 +272,7 @@ describe('Private Spot workspace', () => {
     vi.mocked(fetchAssets).mockResolvedValue([]);
     load();
     await board();
-    fireEvent.click(place('Model scan (1D)'));
+    fireEvent.click(place('Model Evidence'));
     expect(
       await screen.findByText('No Binance Spot pairs are configured for the daily model scan.'),
     ).toBeInTheDocument();

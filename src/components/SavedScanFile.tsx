@@ -137,8 +137,7 @@ export function SavedScanFileView({
             <code>{view.saved.repositoryCommit.slice(0, 7)}</code>. It reproduced in this browser
             from its own inputs: evaluation time, universe and input hashes, and every result match.
             That shows the file is internally consistent, not that it is authentic: nothing signs
-            it. File SHA-256{' '}
-            <code title={view.saved.snapshotSha256}>{view.saved.snapshotSha256.slice(0, 12)}…</code>{' '}
+            it. File SHA-256 <code className="saved-file-hash">{view.saved.snapshotSha256}</code>{' '}
             names these bytes only. Opening it fetched no market data and ran no new scan: it
             describes the scan&rsquo;s cutoff, {UTC_TIME.format(view.scan.evaluationTime)} UTC, not
             the market now. Only its snapshot is kept: no retrieval window, notice, selection rule,

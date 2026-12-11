@@ -8,7 +8,8 @@ export const Route = createFileRoute('/_workspace/account')({
       { title: 'Spot journal — Popup' },
       {
         name: 'description',
-        content: 'Review Binance Spot executions and recorded entry and no-entry decisions.',
+        content:
+          'Review Binance Spot balances, executions, received TradingView alerts and recorded entry and no-entry decisions.',
       },
     ],
   }),

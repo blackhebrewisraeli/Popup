@@ -68,7 +68,7 @@ function renderScan(inputs: ScanInput[]) {
   render(
     <MarketScanSummary scan={scanOf(inputs)} completedAt={NOW} scanning={false} failed={false} />,
   );
-  return screen.getByRole('region', { name: 'Market scan' });
+  return screen.getByRole('region', { name: 'Model Evidence' });
 }
 
 /** The value a scan-header fact shows, and the quieter line under it. */
@@ -98,7 +98,7 @@ describe('MarketScanSummary', () => {
       />,
     );
 
-    const panel = screen.getByRole('region', { name: 'Market scan' });
+    const panel = screen.getByRole('region', { name: 'Model Evidence' });
     expect(within(panel).getByRole('button', { name: /All evaluated/ })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -142,7 +142,17 @@ describe('MarketScanSummary', () => {
     expect(
       within(panel).getByText('None — all 2 supported assets were evaluated.'),
     ).toBeInTheDocument();
-    expect(within(panel).getByText(/Completed 28 Oct, 17:00 UTC/)).toBeInTheDocument();
+    // When it was calculated: local time with its zone, the exact UTC one step away.
+    const calculated = panel.querySelector<HTMLElement>('.market-scan-head .recorded-time')!;
+    expect(calculated.querySelector('summary')).toHaveAccessibleName(
+      /^Calculated, .+, UTC equivalent$/,
+    );
+    expect(calculated.querySelector('time')).toHaveAttribute(
+      'datetime',
+      new Date(Date.parse('2026-10-28T17:00:00Z')).toISOString(),
+    );
+    expect(calculated).toHaveTextContent('Derived by Popup');
+    expect(panel.querySelector('.market-scan-head')).not.toHaveTextContent(/Completed/);
     const coverage = within(panel).getByRole('region', { name: 'Coverage by asset class' });
     expect(within(coverage).getAllByRole('listitem')).toHaveLength(3);
     expect(within(coverage).getByText('2 of 2 evaluated')).toBeInTheDocument();
@@ -213,7 +223,7 @@ describe('MarketScanSummary', () => {
     render(
       <MarketScanSummary scan={scan} completedAt={EQUITY_NOW} scanning={false} failed={false} />,
     );
-    const panel = screen.getByRole('region', { name: 'Market scan' });
+    const panel = screen.getByRole('region', { name: 'Model Evidence' });
     expect(fact(panel, 'Data as of').value).toBe(
       'candles to 27 Oct close (UTC); sessions to 27 Oct close (New York)',
     );
@@ -261,7 +271,7 @@ describe('MarketScanSummary', () => {
     expect(screen.getByText('Scanning…')).toBeInTheDocument();
     rerender(<MarketScanSummary scan={undefined} completedAt={0} scanning={false} failed />);
     expect(
-      screen.getByText('The market scan could not run. Scores are unavailable.'),
+      screen.getByText('The Model Evidence check could not run. Scores are unavailable.'),
     ).toBeInTheDocument();
   });
 });
@@ -512,7 +522,7 @@ describe('Scan review: views, explanation and comparison', () => {
       />,
     );
     const panel = screen.getByRole('region', {
-      name: devSource ? 'TradingView development scan' : 'Market scan',
+      name: devSource ? 'TradingView development scan' : 'Model Evidence',
     });
     const view = (name: string) =>
       fireEvent.click(within(panel).getByRole('button', { name: new RegExp(name) }));
@@ -621,7 +631,11 @@ describe('Scan review: views, explanation and comparison', () => {
       within(panel).getByRole('checkbox', { name: `Compare ${ticker}` });
     for (const ticker of ['AAPL', 'MSFT', 'NVDA']) fireEvent.click(compare(ticker));
     expect(compare('SPY')).toBeDisabled();
-    expect(compare('SPY').closest('label')).toHaveAttribute('title', 'Compare at most 3 assets');
+    // Why it is off is said in view, not in a hover title.
+    expect(compare('SPY').closest('label')).not.toHaveAttribute('title');
+    expect(compare('SPY')).toHaveAccessibleDescription(
+      'Compare at most 3 assets. Remove one to add another.',
+    );
 
     const table = within(panel).getByRole('region', { name: 'Equities & ETFs comparison' });
     const header = [...table.querySelectorAll('thead th')].map(
@@ -663,10 +677,8 @@ describe('Scan review: views, explanation and comparison', () => {
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'Compare BTC-USD' }));
     const aapl = within(panel).getByRole('checkbox', { name: 'Compare AAPL' });
     expect(aapl).toBeDisabled();
-    expect(aapl.closest('label')).toHaveAttribute(
-      'title',
-      'Compare assets from one asset class only',
-    );
+    expect(aapl.closest('label')).not.toHaveAttribute('title');
+    expect(aapl).toHaveAccessibleDescription('Compare assets from one asset class only.');
     expect(within(panel).getByRole('region', { name: 'Crypto comparison' })).toHaveTextContent(
       'Select up to 2 more crypto to compare.',
     );
@@ -751,15 +763,22 @@ describe('Scan review: views, explanation and comparison', () => {
     );
   });
 
-  it('moves between rows with Up and Down', () => {
+  it('moves one tab stop between rows with Up, Down, Home and End', () => {
     const { panel } = renderReview(fourEquities());
     const rows = within(panel).getAllByRole('button', { name: /, rank \d+, score/ });
+    // One row in the Tab order: the first, until another is selected or reached.
+    expect(rows.map((row) => row.tabIndex)).toEqual([0, -1, -1, -1]);
     rows[0]!.focus();
     fireEvent.keyDown(rows[0]!, { key: 'ArrowDown' });
     expect(rows[1]).toHaveFocus();
+    expect(rows.map((row) => row.tabIndex)).toEqual([-1, 0, -1, -1]);
     fireEvent.keyDown(rows[1]!, { key: 'ArrowUp' });
     expect(rows[0]).toHaveFocus();
     fireEvent.keyDown(rows[0]!, { key: 'ArrowUp' });
+    expect(rows[0]).toHaveFocus();
+    fireEvent.keyDown(rows[0]!, { key: 'End' });
+    expect(rows[3]).toHaveFocus();
+    fireEvent.keyDown(rows[3]!, { key: 'Home' });
     expect(rows[0]).toHaveFocus();
   });
 

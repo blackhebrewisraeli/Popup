@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { ScanComparison } from '@/lib/scanChanges';
 import type { BaselineChoice } from '@/components/ScanChanges';
 import { ScanReview } from '@/components/ScanReview';
+import { RecordedTime } from '@/components/RecordedTime';
 import { Alert, LoadingState } from '@/components/ui/feedback';
 import {
   scanStatusLabel,
@@ -333,9 +334,7 @@ function ViewingNote({
       </p>
       <p>
         {sourcesLabel(scan)} · {asOf} · {scope} ·{' '}
-        {scanning
-          ? 'Re-scanning in this browser'
-          : `computed in this browser at ${UTC_TIME.format(completedAt)} UTC`}
+        {scanning ? 'Re-scanning in this browser' : 'computed in this browser'}
       </p>
     </div>
   );
@@ -372,12 +371,14 @@ export function MarketScanSummary({
 }>) {
   if (!scan) {
     return (
-      <section className="market-scan" aria-label="Market scan" aria-busy={scanning}>
+      <section className="market-scan" aria-label="Model Evidence" aria-busy={scanning}>
         <header className="market-scan-head">
-          <h2 className="market-scan-title">Market scan</h2>
+          <h2 className="market-scan-title">Model Evidence</h2>
         </header>
         {failed ? (
-          <Alert tone="error">The market scan could not run. Scores are unavailable.</Alert>
+          <Alert tone="error">
+            The Model Evidence check could not run. Scores are unavailable.
+          </Alert>
         ) : (
           <LoadingState>Scanning…</LoadingState>
         )}
@@ -388,7 +389,7 @@ export function MarketScanSummary({
     (result) => result.status !== 'EVALUATED' && result.status !== 'UNSUPPORTED',
   );
   const { coverage } = scan;
-  const title = source ? 'TradingView development scan' : 'Market scan';
+  const title = source ? 'TradingView development scan' : 'Model Evidence';
   const scanned = scan.cohorts.filter((cohort) => cohort.status !== 'UNSUPPORTED');
   const now = Date.now();
   const freshness = scanned.flatMap((cohort) => cohortFreshness(cohort, now) ?? []);
@@ -414,17 +415,24 @@ export function MarketScanSummary({
       <header className="market-scan-head">
         <div className="market-scan-heading">
           <h2 className="market-scan-title">{title}</h2>
-          <p className="market-scan-state">
+          <div className="market-scan-state">
             <span className={cn('market-scan-status', `market-scan-${scan.status.toLowerCase()}`)}>
               {STATUS_LABEL[scan.status]}
             </span>
             {stale && <span className="market-scan-status market-scan-partial">Stale</span>}
             {source && <DevImportBadges saved={choice?.saved} />}
-            <span>
-              {scanning ? 'Re-scanning… · ' : ''}
-              {source ? 'Imported' : 'Completed'} {UTC_TIME.format(completedAt)} UTC
-            </span>
-          </p>
+            {scanning && <span>Re-scanning…</span>}
+            {source ? (
+              <span>Imported {UTC_TIME.format(completedAt)} UTC</span>
+            ) : (
+              <RecordedTime
+                value={completedAt}
+                provenance={{ derived: 'this browser’s clock when the check finished' }}
+                label="Calculated"
+                seconds
+              />
+            )}
+          </div>
         </div>
         <ViewingNote
           scan={scan}

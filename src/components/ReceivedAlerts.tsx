@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { RefreshBalancesButton, SpotBalanceReadout } from '@/components/BinanceSpotBalances';
 import { RecordedTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, TableSkeleton } from '@/components/ui/feedback';
-import { readSpotAccount, type SpotRead } from '@/lib/binanceSpotAccount';
+import { Alert, TableSkeleton } from '@/components/ui/feedback';
 import {
   fetchReceivedAlerts,
   RECEIVED_ALERT_LIMIT,
@@ -13,7 +11,6 @@ import {
   watchReceivedAlerts,
   type LiveStatus,
 } from '@/lib/receivedAlerts';
-import { useSpotBalances } from '@/lib/spotBalanceSession';
 
 const LIVE_TEXT: Record<LiveStatus, string> = {
   connecting: 'Connecting to live updates…',
@@ -21,25 +18,11 @@ const LIVE_TEXT: Record<LiveStatus, string> = {
   unavailable: 'Live updates unavailable. Use Refresh alerts to check for new ones.',
 };
 
-function SpotBalanceSummary({
-  owner,
-  read,
-}: Readonly<{ owner: string; read: () => Promise<SpotRead> }>) {
-  const balances = useSpotBalances(owner, read);
-  return (
-    <section className="portfolio-workspace-card spot-card" aria-labelledby="summary-spot-title">
-      <div className="spot-head">
-        <h2 id="summary-spot-title" className="portfolio-section-title">
-          Binance Spot balances <Badge tone="neutral">Read-only</Badge>
-        </h2>
-        <RefreshBalancesButton balances={balances} />
-      </div>
-      <SpotBalanceReadout balances={balances} />
-    </section>
-  );
-}
-
-function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
+/**
+ * The latest received TradingView alerts, kept live over Realtime. Read-only;
+ * shown in the Journal beside the Binance Spot balances, after the owner check.
+ */
+export function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
   const queryClient = useQueryClient();
   const alerts = useQuery({
     queryKey: receivedAlertsKey(userId),
@@ -65,10 +48,10 @@ function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
 
   const rows = alerts.data;
   return (
-    <section className="portfolio-workspace-card spot-card" aria-labelledby="summary-alerts-title">
+    <section className="portfolio-workspace-card spot-card" aria-labelledby="received-alerts-title">
       <div className="spot-head">
         <div>
-          <h2 id="summary-alerts-title" className="portfolio-section-title">
+          <h2 id="received-alerts-title" className="portfolio-section-title">
             Received TradingView alerts
           </h2>
           <p className="spot-note">
@@ -130,23 +113,6 @@ function ReceivedAlerts({ userId }: Readonly<{ userId: string }>) {
             </tbody>
           </table>
         ))}
-    </section>
-  );
-}
-
-/**
- * The owner's account and alerts at a glance on the home screen: current
- * Binance Spot balances and the latest received TradingView alerts. Each half
- * loads and fails on its own. Read-only; rendered only after the owner check.
- */
-export function OwnerSummary({
-  userId,
-  readBalances = readSpotAccount,
-}: Readonly<{ userId: string; readBalances?: () => Promise<SpotRead> }>) {
-  return (
-    <section className="owner-summary" aria-label="Account and alerts">
-      <SpotBalanceSummary owner={userId} read={readBalances} />
-      <ReceivedAlerts userId={userId} />
     </section>
   );
 }

@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, Minus, X } from 'lucide-react';
 import { SpotChartLink } from '@/components/SpotChartLink';
 import { RecordSpotNoEntry } from '@/components/RecordSpotNoEntry';
@@ -18,6 +9,8 @@ import { SearchField } from '@/components/ui/search-field';
 import { SegmentedButtons } from '@/components/ui/segmented-buttons';
 import { Select } from '@/components/ui/select';
 import { SpotScenario } from '@/components/SpotScenario';
+import { moveRowFocus, useResearchSelection } from '@/hooks/useResearchSelection';
+import { useWide } from '@/hooks/useWide';
 import {
   FLAT_MOMENTUM,
   LONG_SETUP_MIN_SCORE,
@@ -68,6 +61,7 @@ import {
   type SetupCheck,
 } from '@/lib/scanReview';
 import { candidateEvidence } from '@/lib/spotExperiments';
+import { toBinanceSymbol } from '@/lib/ticker';
 import { plansSpot } from '@/lib/spotScenario';
 import type { TradingViewDevSource, TradingViewSavedScan } from '@/lib/tradingViewDevScan';
 import { cn } from '@/lib/utils';
@@ -102,9 +96,7 @@ export function FactorBars({ model }: Readonly<{ model: Pick<CanonicalScore, 'co
               <span className="quant-factor-bar" style={{ width: `${value}%` }} />
             </span>
             <span className="quant-factor-value">{Math.round(value)}</span>
-            <span className="quant-factor-weight" title="Applied weight">
-              {Math.round(weight * 100)}%
-            </span>
+            <span className="quant-factor-weight">{Math.round(weight * 100)}% weight</span>
           </li>
         );
       })}
@@ -186,20 +178,6 @@ function setupWords(result: ScanAssetResult): string {
   return words.filter(Boolean).join(', ') || 'No setup';
 }
 
-/** Up and Down move between the rows of one list, so a review needs no Tab per row. */
-function moveBetweenRows(event: ReactKeyboardEvent<HTMLButtonElement>) {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  const rows = [
-    ...(event.currentTarget
-      .closest('.scan-results')
-      ?.querySelectorAll<HTMLButtonElement>('.scan-row-main') ?? []),
-  ];
-  const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)];
-  if (!next) return;
-  event.preventDefault();
-  next.focus();
-}
-
 /**
  * One ranked asset. The row itself opens its evidence: beside the list on a wide
  * screen, in the explanation sheet on a narrow one. Compare is a small checkbox.
@@ -209,6 +187,7 @@ function ResultRow({
   symbol,
   showModelRank,
   selected,
+  tabStop,
   wide,
   evidenceId,
   compared,
@@ -220,12 +199,15 @@ function ResultRow({
   symbol: string | undefined;
   showModelRank: boolean;
   selected: boolean;
+  /** The one row the Tab key reaches: the selected row, else the first. */
+  tabStop: boolean;
   wide: boolean;
-  evidenceId: string;
+  evidenceId: string | undefined;
   compared: boolean;
+  /** The id of the visible note saying why Compare is off, or null when it is on. */
   compareDisabled: string | null;
   onCompare: (ticker: string) => void;
-  onSelect: (ticker: string) => void;
+  onSelect: (ticker: string, opener: HTMLElement | null) => void;
 }>) {
   const setup = result.setups?.long || result.setups?.risk;
   const reasonId = useId();
@@ -242,8 +224,9 @@ function ResultRow({
         aria-current={selected ? 'true' : undefined}
         aria-controls={wide ? evidenceId : undefined}
         aria-haspopup={wide ? undefined : 'dialog'}
-        onClick={() => onSelect(result.ticker)}
-        onKeyDown={moveBetweenRows}
+        tabIndex={tabStop ? 0 : -1}
+        onClick={(event) => onSelect(result.ticker, event.currentTarget)}
+        onKeyDown={(event) => moveRowFocus(event, '.scan-results', '.scan-row-main')}
       >
         {showModelRank && <span className="market-scan-rank">#{result.rank}</span>}
         <span className="scan-row-asset">
@@ -269,12 +252,13 @@ function ResultRow({
           {result.model && result.setups && rowReason(explainResult(result.model, result.setups))}
         </span>
       </button>
-      <label className="scan-compare-toggle" title={compareDisabled ?? undefined}>
+      <label className="scan-compare-toggle">
         <input
           type="checkbox"
           name="scan-compare"
           value={result.ticker}
           aria-label={`Compare ${result.ticker}`}
+          aria-describedby={compareDisabled ?? undefined}
           checked={compared}
           disabled={compareDisabled !== null}
           onChange={() => onCompare(result.ticker)}
@@ -432,7 +416,7 @@ function Candidate({
   evaluated: number;
   selected: boolean;
   wide: boolean;
-  evidenceId: string;
+  evidenceId: string | undefined;
   onSelect: (ticker: string, opener: HTMLElement) => void;
 }>) {
   const statusId = useId();
@@ -560,7 +544,7 @@ function Candidates({
   scanId: string | undefined;
   selected: string | null;
   wide: boolean;
-  evidenceId: string;
+  evidenceId: string | undefined;
   /** The first ranked class carries the review's one Start review action. */
   primary: boolean;
   onSelect: (ticker: string, opener: HTMLElement) => void;
@@ -696,10 +680,10 @@ function CohortResults({
   solo: boolean;
   selected: string | null;
   wide: boolean;
-  evidenceId: string;
+  evidenceId: string | undefined;
   compare: readonly string[];
   onCompare: (ticker: string) => void;
-  onSelect: (ticker: string) => void;
+  onSelect: (ticker: string, opener: HTMLElement | null) => void;
   onClearCompare: () => void;
   onClearFilters: () => void;
 }>) {
@@ -720,6 +704,7 @@ function CohortResults({
   const freshness = cohortFreshness(cohort, Date.now());
   const { coverage } = cohort;
   const compareId = useId();
+  const compareNoteId = useId();
 
   let empty = `None — all ${coverage.evaluated} supported assets were evaluated.`;
   if (coverage.evaluated === 0) empty = 'No asset in this class was evaluated this scan.';
@@ -727,13 +712,14 @@ function CohortResults({
     empty = `None among the ${coverage.evaluated} evaluated. This class's scan is incomplete, so this is not a full answer.`;
   }
 
-  const disabledReason = (result: ScanAssetResult): string | null => {
-    if (compare.includes(result.ticker)) return null;
-    if (compareClass && compareClass !== result.assetClass) {
-      return 'Compare assets from one asset class only';
-    }
-    return compare.length >= MAX_COMPARE ? `Compare at most ${MAX_COMPARE} assets` : null;
-  };
+  // One reason covers the whole cohort, so it is said once, in view, rather than per row.
+  let compareOff: string | null = null;
+  if (compareClass && compareClass !== cohort.assetClass) {
+    compareOff = 'Compare assets from one asset class only.';
+  } else if (compare.length >= MAX_COMPARE) {
+    compareOff = `Compare at most ${MAX_COMPARE} assets. Remove one to add another.`;
+  }
+  const tabStop = shown.find((result) => result.ticker === selected)?.ticker ?? shown[0]?.ticker;
 
   return (
     <section className="market-scan-cohort-setups" aria-label={`${label} results`}>
@@ -768,6 +754,11 @@ function CohortResults({
           </Button>
         </p>
       )}
+      {compareOff && shown.length > 0 && (
+        <p id={compareNoteId} className="market-scan-fit scan-compare-off">
+          {compareOff}
+        </p>
+      )}
       {shown.length > 0 && (
         <div className="scan-list-head" aria-hidden="true">
           <span className="scan-list-cols">
@@ -789,10 +780,13 @@ function CohortResults({
               symbol={source?.symbols[result.ticker]}
               showModelRank={!reviewByTicker}
               selected={selected === result.ticker}
+              tabStop={tabStop === result.ticker}
               wide={wide}
               evidenceId={evidenceId}
               compared={compare.includes(result.ticker)}
-              compareDisabled={disabledReason(result)}
+              compareDisabled={
+                compareOff && !compare.includes(result.ticker) ? compareNoteId : null
+              }
               onCompare={onCompare}
               onSelect={onSelect}
             />
@@ -1313,6 +1307,31 @@ function Evidence({
   );
 }
 
+/**
+ * One evaluated pair's Model Evidence for Research's shared evidence. The same published-rule
+ * evidence as the scan's own panel, with the scan's source, model and time repeated, since it may
+ * sit beside Daily candidates rather than beside the scan. Nothing for a pair without a score.
+ */
+export function ScanModelEvidence({
+  scan,
+  result,
+}: Readonly<{ scan: MarketScan; result: ScanAssetResult }>) {
+  const cohort = scan.cohorts.find(
+    (item) => item.assetClass === result.assetClass && item.status !== 'UNSUPPORTED',
+  );
+  if (!result.model || !result.setups || !cohort) return null;
+  return (
+    <Evidence
+      selection={{ result, model: result.model, setups: result.setups, cohort }}
+      scan={scan}
+      scanId={undefined}
+      source={undefined}
+      saved={undefined}
+      scanFacts
+    />
+  );
+}
+
 /** The evidence as a modal sheet, on screens too narrow to show it beside the list. */
 function ExplanationSheet({
   selection,
@@ -1437,24 +1456,6 @@ function EvidencePanel({
 
 const REGIME_OPTIONS = Object.entries(REGIME_LABELS) as [MarketRegime, string][];
 
-/** Wide enough for the evidence to sit beside the list. Matches `.scan-desk.is-wide` in styles.css. */
-const WIDE = '(min-width: 1024px)';
-
-function subscribeWide(onChange: () => void) {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-
-/** False on the server and wherever matchMedia says so: there the sheet carries the evidence. */
-function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
-}
-
 /**
  * The scan's results for review: long setups, risk warnings or every ranked
  * asset, narrowed by recorded fields, each explainable and comparable within
@@ -1483,17 +1484,36 @@ export function ScanReview({
   const [filters, setFilters] = useState<ScanFilters>(NO_FILTERS);
   const [compare, setCompare] = useState<readonly string[]>([]);
   const wide = useWide();
-  const [selected, setSelected] = useState<string | null>(null);
+  /**
+   * Research's live check shares one selection, panel, sheet and dock with Daily candidates,
+   * keyed by Binance symbol (DESIGN.md §3.3). A saved TradingView scan keeps its own.
+   */
+  const research = useResearchSelection();
+  const shared = research !== null && source === undefined ? research : null;
+  const [ownSelected, setOwnSelected] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const reviewRef = useRef<HTMLDivElement>(null);
   /** Where the sheet returns focus when the selection did not come from a ranked row. */
   const openerRef = useRef<HTMLElement | null>(null);
-  const evidenceId = useId();
+  const ownEvidenceId = useId();
+  const selected = shared
+    ? (scan.results.find((result) => toBinanceSymbol(result.ticker) === shared.selected)?.ticker ??
+      null)
+    : ownSelected;
+  const evidenceId = shared ? (shared.panelId ?? undefined) : ownEvidenceId;
   const select = (ticker: string, opener: HTMLElement | null = null) => {
+    if (shared) {
+      shared.select(toBinanceSymbol(ticker) ?? ticker, opener);
+      return;
+    }
     openerRef.current = opener;
-    setSelected(ticker);
+    setOwnSelected(ticker);
     if (!wide) setSheetOpen(true);
   };
+  // Crossing to a wide screen moves the evidence beside the list; it never reopens a sheet later.
+  useEffect(() => {
+    if (wide) setSheetOpen(false);
+  }, [wide]);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
   const focusSelectedRow = useCallback(() => {
     if (openerRef.current?.isConnected) {
@@ -1621,7 +1641,7 @@ export function ScanReview({
           </>
         )}
       </p>
-      <div className={cn('scan-desk', wide && 'is-wide')}>
+      <div className={cn('scan-desk', wide && !shared && 'is-wide')}>
         <div className="scan-desk-list">
           {!reviewByTicker &&
             cohorts.map((cohort, index) => (
@@ -1670,9 +1690,9 @@ export function ScanReview({
           ))}
           <ReadingGuide scan={scan} source={source} />
         </div>
-        {wide && (
+        {wide && !shared && (
           <EvidencePanel
-            id={evidenceId}
+            id={ownEvidenceId}
             selection={selection}
             filteredOut={filteredOut}
             scan={scan}
@@ -1682,7 +1702,7 @@ export function ScanReview({
           />
         )}
       </div>
-      {!wide && sheetOpen && selection && (
+      {!wide && !shared && sheetOpen && selection && (
         <ExplanationSheet
           selection={selection}
           scan={scan}

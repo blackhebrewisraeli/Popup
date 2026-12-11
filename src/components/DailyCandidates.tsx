@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { RecordedTime, TechnicalTime } from '@/components/RecordedTime';
 import { Button } from '@/components/ui/button';
-import { Alert, LoadingState, TableSkeleton } from '@/components/ui/feedback';
+import { Alert, Badge, LoadingState, TableSkeleton } from '@/components/ui/feedback';
+import { ScrollRegion } from '@/components/ui/scroll-region';
+import { SegmentedButtons } from '@/components/ui/segmented-buttons';
 import { Fact } from '@/components/MarketScanSummary';
+import { moveRowFocus, useResearchSelection } from '@/hooks/useResearchSelection';
 import { useAuth } from '@/lib/authStore';
 import {
   DISCOVERY_POLICY,
@@ -166,27 +170,56 @@ function CategoryLabel({ category }: Readonly<{ category: DiscoveryCategory }>) 
 function CandidateRow({
   member,
   showWindow,
+  tabStop,
 }: Readonly<{
   member: DiscoveryMember;
   /** False when every row's window closes at the same second; the caption then says it once. */
   showWindow: boolean;
+  /** The one row button the Tab key reaches: the selected row, else the first. */
+  tabStop: boolean;
 }>) {
+  const research = useResearchSelection();
+  const selected = research?.selected === member.symbol;
+  // Breaks after the slash on narrow screens, never inside a ticker.
+  const pair = (
+    <span className="discovery-asset">
+      {member.baseAsset}/<wbr />
+      USDT
+    </span>
+  );
   return (
-    <tr>
+    <tr className={cn(research && 'is-selectable', selected && 'is-selected')}>
+      <td className="discovery-rank">{member.rank}</td>
       <th scope="row" className="discovery-pair">
-        <span className="discovery-symbol">{member.symbol}</span>
-        <span className="discovery-sub">{member.baseAsset}/USDT</span>
-        {/* A phone has no Classification column: the same label rides under the pair. */}
-        <span
-          className={cn(
-            'discovery-class-inline',
-            member.category === 'unclassified' && 'is-unclassified',
-          )}
-        >
-          <CategoryLabel category={member.category} />
+        {research ? (
+          <button
+            type="button"
+            className="research-row-button"
+            data-research-row={member.symbol}
+            aria-current={selected ? 'true' : undefined}
+            aria-controls={research.wide ? (research.panelId ?? undefined) : undefined}
+            aria-haspopup={research.wide ? undefined : 'dialog'}
+            tabIndex={tabStop ? 0 : -1}
+            onClick={(event) => research.select(member.symbol, event.currentTarget)}
+            onKeyDown={(event) => moveRowFocus(event, 'tbody', '.research-row-button')}
+          >
+            {pair}
+          </button>
+        ) : (
+          pair
+        )}
+        <span className="discovery-sub discovery-exchange">{member.symbol}</span>
+        {/* A phone has no rank or Classification column: both ride under the pair. */}
+        <span className="discovery-class-inline">
+          Rank {member.rank}
+          {/* "Not classified" stays readable to assistive tech; the legend says it for everyone else. */}
+          <span className={cn(member.category === 'unclassified' && 'sr-only')}>
+            {' · '}
+            <CategoryLabel category={member.category} />
+          </span>
         </span>
       </th>
-      <td className="discovery-number" title={`${member.quoteVolume} USDT, exactly as reported`}>
+      <td className="discovery-number">
         {wholeUnits(member.quoteVolume)}
         {showWindow && (
           <span className="discovery-sub">
@@ -285,18 +318,18 @@ function CandidatesTable({
 }: Readonly<{
   evidence: DiscoveryEvidence;
 }>) {
+  const research = useResearchSelection();
   const { members, coverage } = evidence.result;
   if (members.length === 0) return null;
   const windows = new Set(members.map((member) => UTC_SECONDS.format(member.windowCloseTime)));
   const sharedWindow = windows.size === 1 ? [...windows][0] : null;
+  const selected = members.some((member) => member.symbol === research?.selected)
+    ? research?.selected
+    : members[0]?.symbol;
   return (
     <div className="daily-list">
-      <section
-        className="scan-compare-scroll daily-table-scroll"
-        aria-label="Candidates, scrollable"
-        tabIndex={0} // NOSONAR(S6845): a scrollable region must take focus so the keyboard can scroll it
-      >
-        <table className="discovery-table">
+      <ScrollRegion className="scan-compare-scroll daily-table-scroll" label="Candidates">
+        <table className={cn('discovery-table', research && 'is-selectable')}>
           <caption>
             <strong>Candidates for {evidence.slot.date}</strong>{' '}
             <span>
@@ -306,9 +339,13 @@ function CandidatesTable({
             <span className="discovery-class-legend">
               Pairs without a classification label are not classified.
             </span>
+            {research && <span className="sr-only">Select a pair to show its evidence.</span>}
           </caption>
           <thead>
             <tr>
+              <th scope="col" className="discovery-rank">
+                #
+              </th>
               <th scope="col">Pair</th>
               <th scope="col" className="discovery-number">
                 24h quote volume (USDT)
@@ -327,11 +364,12 @@ function CandidatesTable({
                 key={member.symbol}
                 member={member}
                 showWindow={sharedWindow === null}
+                tabStop={member.symbol === selected}
               />
             ))}
           </tbody>
         </table>
-      </section>
+      </ScrollRegion>
     </div>
   );
 }
@@ -418,7 +456,7 @@ function BatchDetails({
         <Fact
           label="How it is collected"
           value="Collected unattended once a day for the 00:30 UTC slot from Binance’s public Spot market data; it does not refresh between batches and shows no prices. The 24-hour window is rolling, not a UTC calendar day."
-          detail="Saved TradingView scans are a separate source: open one under Model scan (1D). They are owner-session imports and are not collected daily."
+          detail="Saved TradingView scans are a separate source: open one under Model Evidence. They are owner-session imports and are not collected daily."
         />
       </dl>
     </Disclosure>
@@ -484,7 +522,7 @@ function Board({
         />
         <Fact
           label="Batch collected"
-          value={collected === null ? '—' : `${UTC_TIME.format(collected)} UTC`}
+          value={<RecordedTime value={verified?.collection.ticker.receivedAt} />}
           detail={collected === null ? undefined : `${ageLabel(now - collected)} ago`}
         />
         <Fact
@@ -509,19 +547,21 @@ function Board({
   );
 }
 
+/** The owner check, then the newest batch and attempt: one read, shared by the board and the evidence. */
 /**
- * Research › Daily candidates: the latest verified batch from the unattended collector, with
- * its freshness and the latest attempt. Owner-only during the private beta, as the database
- * enforces. Never falls back to sample assets, assets_status or an older batch.
+ * The owner check and the daily feed. `observe` is for the evidence: it shares the board's reads
+ * and never starts one of its own on mount (a read happens only when nothing is cached at all).
  */
-export function DailyCandidates() {
+function useDailyFeed(observe = false) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
+  const onMount = observe ? { refetchOnMount: false, retryOnMount: false } : {};
   const owner = useQuery({
     queryKey: ['binance-spot-owner', userId],
     queryFn: isSpotExperimentOwner,
     enabled: userId !== null,
     retry: false,
+    ...onMount,
   });
   const feed = useQuery({
     queryKey: ['daily-discovery', DISCOVERY_POLICY_ID, userId],
@@ -529,7 +569,22 @@ export function DailyCandidates() {
     enabled: owner.data === true,
     retry: 1,
     refetchInterval: 10 * 60_000,
+    ...onMount,
   });
+  return { userId, owner, feed };
+}
+
+type QuoteMarket = 'USDT' | 'BTC';
+
+/**
+ * Research › Daily candidates: the latest verified batch from the unattended collector, with
+ * its freshness and the latest attempt. Owner-only during the private beta, as the database
+ * enforces. Never falls back to sample assets, assets_status or an older batch. USDT and BTC are
+ * separate quote markets; the BTC view is a future capability and shows no data.
+ */
+export function DailyCandidates() {
+  const { userId, owner, feed } = useDailyFeed();
+  const [market, setMarket] = useState<QuoteMarket>('USDT');
   if (userId === null || owner.isPending) {
     return (
       <LoadingState className="market-scan-fit">
@@ -564,16 +619,23 @@ export function DailyCandidates() {
       </section>
     );
   }
-  if (feed.isPending) {
-    return (
+  let view: ReactNode;
+  if (market === 'BTC') {
+    view = (
+      <Alert tone="unavailable" announce={false} title="BTC-quoted pairs are not available">
+        The daily batch covers USDT-quoted Binance Spot pairs only. A BTC-quoted list is a planned
+        capability; no BTC data exists yet.
+      </Alert>
+    );
+  } else if (feed.isPending) {
+    view = (
       <div className="daily-candidates">
         <LoadingState>Loading daily candidates…</LoadingState>
         <TableSkeleton rows={5} />
       </div>
     );
-  }
-  if (feed.isError) {
-    return (
+  } else if (feed.isError) {
+    view = (
       <Alert
         tone="error"
         actions={
@@ -585,6 +647,117 @@ export function DailyCandidates() {
         Couldn&rsquo;t read daily batches ({feed.error.message}). Nothing is shown in their place.
       </Alert>
     );
+  } else {
+    view = <Board feed={feed.data} />;
   }
-  return <Board feed={feed.data} />;
+  return (
+    <>
+      <SegmentedButtons
+        value={market}
+        ariaLabel="Quote market"
+        className="daily-markets"
+        onChange={setMarket}
+        options={[
+          { value: 'USDT', label: 'USDT' },
+          {
+            value: 'BTC',
+            label: (
+              <>
+                BTC <span className="segment-tag">Future</span>
+              </>
+            ),
+          },
+        ]}
+      />
+      {view}
+    </>
+  );
+}
+
+function EvidenceFact({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * The measurable half of a pair's Research evidence: where the latest verified batch placed it.
+ * Reads the board's own cached batch in the board's order: access, then a failed read, before any
+ * cached batch. Whatever the board withholds, including a batch kept from before a failed re-read
+ * or one that failed verification, shows no figures here either.
+ */
+export function DailyCandidateEvidence({ symbol }: Readonly<{ symbol: string }>) {
+  const { userId, owner, feed } = useDailyFeed(true);
+  const data = owner.data === true && !feed.isError ? feed.data : undefined;
+  const verified = data?.verification?.ok ? data.verification.evidence : null;
+  const refused = data?.verification && !data.verification.ok;
+  const member = verified?.result.members.find((item) => item.symbol === symbol);
+  const state = data
+    ? discoveryFeedState(verified ? data.batchDate : null, data.attempt, Date.now())
+    : null;
+  const note = (text: string) => <p className="research-evidence-note">{text}</p>;
+  let body: ReactNode;
+  if (userId === null || owner.isPending) {
+    body = note('Checking whether this sign-in may read daily candidates…');
+  } else if (owner.isError) {
+    body = note('Couldn’t check access to daily candidates.');
+  } else if (!owner.data) {
+    body = note(
+      'During the private beta, daily candidates are visible only to the configured owner.',
+    );
+  } else if (feed.isError) {
+    body = note('Couldn’t read daily batches. Nothing is shown in their place.');
+  } else if (!data) {
+    body = note('Reading the daily batch…');
+  } else if (refused) {
+    body = (
+      <p className="research-evidence-note">
+        The {data.batchDate} batch failed verification. No daily figures are shown.
+      </p>
+    );
+  } else if (!verified) {
+    body = <p className="research-evidence-note">No daily batch has been stored yet.</p>;
+  } else if (!member) {
+    body = <p className="research-evidence-note">Not in the {verified.slot.date} daily batch.</p>;
+  } else {
+    body = (
+      <dl className="research-evidence-facts">
+        <EvidenceFact label="Rank in batch">
+          {member.rank} of {verified.result.members.length}
+        </EvidenceFact>
+        <EvidenceFact label="Quote volume (24h)">
+          <span className="research-evidence-number">{wholeUnits(member.quoteVolume)} USDT</span>
+          <details className="research-evidence-exact">
+            <summary>Exact value</summary>
+            <code>{member.quoteVolume}</code>
+          </details>
+        </EvidenceFact>
+        <EvidenceFact label="24h window ends">
+          <TechnicalTime value={member.windowCloseTime} provenance="binance" />
+        </EvidenceFact>
+        <EvidenceFact label="Classification">{CATEGORY_LABEL[member.category]}</EvidenceFact>
+        <EvidenceFact label="Batch">{verified.slot.date} (UTC day)</EvidenceFact>
+        <EvidenceFact label="Collected">
+          <TechnicalTime value={verified.collection.ticker.receivedAt} />
+        </EvidenceFact>
+        <EvidenceFact label="Policy">
+          <code>{DISCOVERY_POLICY_ID}</code>
+        </EvidenceFact>
+      </dl>
+    );
+  }
+  return (
+    <section className="research-evidence-section">
+      <h3 className="research-evidence-section-title">
+        Daily candidate
+        {verified && state && state !== 'current' && (
+          <Badge tone={state === 'stale' ? 'warning' : 'neutral'}>{FEED_LABEL[state]}</Badge>
+        )}
+      </h3>
+      {body}
+    </section>
+  );
 }

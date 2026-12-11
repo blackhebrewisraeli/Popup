@@ -129,7 +129,7 @@ export function SpotBalanceReadout({ balances }: Readonly<{ balances: SpotBalanc
 /**
  * The owner's Binance Spot balances, read-only. Renders nothing until the
  * server has answered, and nothing at all for anyone but the configured owner.
- * The read is shared with the home summary (lib/spotBalanceSession) and is
+ * The read is shared across views (lib/spotBalanceSession) and is
  * display-only: it never becomes a deposit, position or transaction in any
  * Popup ledger.
  */

@@ -1,5 +1,6 @@
 import { useLocation } from '@tanstack/react-router';
 import { BinanceSpotBalances } from '@/components/BinanceSpotBalances';
+import { ReceivedAlerts } from '@/components/ReceivedAlerts';
 import { SpotExperiments } from '@/components/SpotExperiments';
 import { useAuth } from '@/lib/authStore';
 import { SPOT_EXPERIMENTS_ANCHOR } from '@/lib/spotExperiments';
@@ -16,6 +17,7 @@ export function AccountPanel() {
         <>
           <SpotExperiments userId={user.id} reveal={reveal} />
           <BinanceSpotBalances accountContext={user.id} />
+          <ReceivedAlerts userId={user.id} />
         </>
       )}
     </section>

@@ -120,6 +120,12 @@ function localText(
   }).format(date);
 }
 
+/** HTML allows at most three fractional digits; a longer source value gets no attribute. */
+function timeAttribute(parsed: ParsedRecordedTime): string | undefined {
+  const fraction = /\.(\d+)Z$/.exec(parsed.utc)?.[1];
+  return !fraction || fraction.length <= 3 ? parsed.utc : undefined;
+}
+
 type RecordedTimeProps = Readonly<
   {
     label?: string;
@@ -149,8 +155,7 @@ export function RecordedTime({
   if (!parsed) return <span>{fallback}</span>;
   const shown = localText(parsed.date, locale, timeZone, seconds);
   const summaryName = [label, shown, 'UTC equivalent'].filter(Boolean).join(', ');
-  const fraction = /\.(\d+)Z$/.exec(parsed.utc)?.[1];
-  const dateTime = !fraction || fraction.length <= 3 ? parsed.utc : undefined;
+  const dateTime = timeAttribute(parsed);
 
   return (
     <details className={cn('recorded-time', className)}>
@@ -184,5 +189,45 @@ export function RecordedTime({
         )}
       </div>
     </details>
+  );
+}
+
+/**
+ * A time in technical details such as the Research evidence: the local time and its exact UTC
+ * text side by side, with nothing to open (DESIGN.md §4). The source value is shown as well when
+ * it is written differently from the UTC text, and a time Popup derived says how.
+ */
+export function TechnicalTime({
+  value,
+  provenance,
+  locale,
+  timeZone,
+  seconds = true,
+  className,
+  fallback = '—',
+}: RecordedTimeProps) {
+  if (value === null || value === undefined || value === '') return <span>{fallback}</span>;
+  const parsed = parseRecordedTime(value);
+  if (!parsed) return <span>{fallback}</span>;
+  return (
+    <span className={cn('technical-time', className)}>
+      <time dateTime={timeAttribute(parsed)}>
+        {localText(parsed.date, locale, timeZone, seconds)}
+      </time>
+      <span>
+        UTC <code>{parsed.utc}</code>
+      </span>
+      {provenance === undefined && parsed.source !== parsed.utc && (
+        <span>
+          Source <code>{parsed.source}</code>
+        </span>
+      )}
+      {provenance === 'binance' && (
+        <span>
+          Binance milliseconds <code>{parsed.source}</code>
+        </span>
+      )}
+      {typeof provenance === 'object' && <span>Derived by Popup: {provenance.derived}</span>}
+    </span>
   );
 }

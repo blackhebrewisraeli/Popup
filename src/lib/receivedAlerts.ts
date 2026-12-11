@@ -67,7 +67,7 @@ export function watchReceivedAlerts(
 }
 
 /**
- * Forgets owner summary data that does not belong to `keep`: the shared
+ * Forgets owner account data that does not belong to `keep`: the shared
  * balance read and any cached received alerts. Runs on logout, a session
  * change and loss of owner access.
  */

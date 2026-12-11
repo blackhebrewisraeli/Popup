@@ -1315,7 +1315,8 @@ body {
 .scan-evidence .scan-explain-body {
   padding: 14px 0 0;
 }
-.scan-evidence .scan-effects {
+.scan-evidence .scan-effects,
+:is(.research-evidence, .research-evidence-sheet) .scan-effects {
   grid-template-columns: 1fr;
 }
 .scan-evidence-empty {
@@ -1407,6 +1408,10 @@ body {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+/* A very long ticker wraps inside its column rather than running under Setup. */
+.scan-row-asset .market-scan-ticker {
+  overflow-wrap: anywhere;
 }
 .scan-row-symbol {
   font-size: var(--type-caption-size);
@@ -1903,6 +1908,68 @@ td.discovery-number {
 .discovery-table .discovery-detail {
   width: 8.5rem;
 }
+.discovery-table .discovery-rank {
+  width: 3rem;
+  text-align: right;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+/* Asset first: the pair as people say it, the exchange symbol under it. */
+.discovery-asset {
+  display: block;
+  font-size: var(--type-component-size);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: break-word;
+}
+.discovery-exchange {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+/* The full file hash, in view rather than in a hover title; it wraps anywhere. */
+.saved-file-hash {
+  overflow-wrap: anywhere;
+}
+/* Selectable rows (DESIGN.md §5): one button per row, its box stretched over the whole row. */
+.discovery-table.is-selectable tbody tr {
+  position: relative;
+}
+.discovery-table.is-selectable tbody tr.is-selected {
+  background: var(--selection-background);
+}
+.discovery-table tbody tr.is-selected :is(.discovery-sub, .discovery-rank, .discovery-class) {
+  color: var(--text-primary);
+}
+.research-row-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.research-row-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Drawn on the row-wide box, so the bar stays on the row's leading edge whichever columns show. */
+.discovery-table tr.is-selected .research-row-button::after {
+  box-shadow: inset var(--size-selection-indicator) 0 0 var(--action-primary);
+}
+.research-row-button:focus-visible {
+  outline: none;
+}
+.research-row-button:focus-visible::after {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}
+/* The chart link paints above the row's box, so it stays its own target. */
+.discovery-table.is-selectable .discovery-detail a {
+  position: relative;
+}
 .discovery-symbol-list {
   font-size: var(--type-caption-size);
   color: var(--text-secondary);
@@ -2010,12 +2077,15 @@ td.discovery-number {
 /* A phone keeps the pair, volume and chart action in view; the classification moves
    under the pair rather than off screen. */
 @media (max-width: 640px) {
-  .discovery-class-col {
+  .discovery-class-col,
+  .discovery-table .discovery-rank {
     display: none;
   }
   .discovery-class-inline {
     display: block;
     margin-top: 4px;
+    font-size: var(--type-caption-size);
+    color: var(--text-secondary);
   }
   /* "Not classified" stays readable to assistive tech; the legend says it for everyone else. */
   .discovery-class-inline.is-unclassified {
@@ -2693,21 +2763,6 @@ td.discovery-number {
   }
 }
 /* Owner-only Binance Spot balances (docs/BINANCE_SPOT_ACCOUNT.md). */
-/* Home summary: balances and received alerts side by side when there is room. */
-.owner-summary {
-  display: grid;
-  gap: 16px;
-  margin-bottom: 32px;
-}
-.owner-summary .spot-card {
-  margin-top: 0;
-}
-@media (min-width: 960px) {
-  .owner-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
 .spot-card {
   display: grid;
   gap: 14px;
@@ -3197,5 +3252,226 @@ td.discovery-number {
 @media (max-width: 560px) {
   .experiment-fill .scan-facts {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ===== Research: shared evidence (DESIGN.md §3.3) =====
+   One selection across Daily candidates and Model Evidence. From 1024px the evidence sits beside
+   the list; below, a modal sheet carries it, and the dock keeps the pair one step away. */
+.research-lede {
+  max-width: 65ch;
+  margin: 0 0 var(--space-6);
+  font-size: var(--type-compact-size);
+  color: var(--text-secondary);
+}
+.workspace-title:has(+ .research-lede) {
+  margin-bottom: var(--space-2);
+}
+.daily-markets {
+  margin-bottom: var(--space-4);
+}
+.research.has-dock {
+  /* Room for the dock, so it never covers the end of the list. */
+  padding-bottom: calc(var(--size-touch-target) + 2 * var(--space-2) + var(--space-4));
+}
+.research-evidence-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.research-evidence-eyebrow {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+.research-evidence-title {
+  margin: 0;
+  font: var(--font-weight-semibold) var(--type-section-size) / var(--type-section-line)
+    var(--font-sans);
+  letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
+}
+.research-evidence-section {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--size-border) solid var(--border-subtle);
+}
+.research-evidence-section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font: var(--font-weight-semibold) var(--type-component-size) var(--font-sans);
+}
+.research-evidence-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+.research-evidence-facts > div {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+.research-evidence-facts dt {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+.research-evidence-facts dd {
+  margin: 0;
+  font-size: var(--type-compact-size);
+  overflow-wrap: anywhere;
+}
+.research-evidence-number {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+}
+.research-evidence-exact {
+  margin-top: var(--space-1);
+}
+.research-evidence-exact > summary {
+  width: fit-content;
+  color: var(--link);
+  cursor: pointer;
+}
+.research-evidence-exact > summary:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: var(--size-focus-offset);
+}
+.research-evidence-exact code,
+.technical-time code {
+  font-size: var(--type-caption-size);
+  overflow-wrap: anywhere;
+}
+.technical-time {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+.research-evidence-note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-compact-size);
+  color: var(--text-secondary);
+}
+.research-evidence-limit {
+  margin: var(--space-5) 0 0;
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+:is(.research-evidence, .research-evidence-sheet) .scan-explain-body {
+  padding: 0;
+}
+.research-evidence:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}
+
+/* Below 768px a bottom sheet, from 768px a side sheet; Level 2 surface from .overlay. */
+.overlay--sheet.research-evidence-sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-height: var(--size-sheet-max-block);
+  margin: 0;
+  padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+  border-radius: var(--radius-overlay) var(--radius-overlay) 0 0;
+}
+@media (width >= 768px) {
+  .overlay--sheet.research-evidence-sheet {
+    inset: 0 0 0 auto;
+    width: min(calc(var(--size-evidence-panel) + var(--space-16)), 100%);
+    height: 100dvh;
+    max-height: none;
+    border-radius: var(--radius-overlay) 0 0 var(--radius-overlay);
+  }
+}
+
+.evidence-dock {
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--size-bottom-nav) + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: var(--layer-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) max(var(--layout-gutter), env(safe-area-inset-right)) var(--space-2)
+    max(var(--layout-gutter), env(safe-area-inset-left));
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-overlay);
+}
+/* Where the destinations sit in the header there is no bottom bar: the dock takes the edge. */
+@media (min-width: 768px), (min-width: 480px) and (max-height: 500px) {
+  .evidence-dock {
+    bottom: 0;
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+}
+.evidence-dock__open {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  min-height: var(--size-touch-target);
+  padding: var(--space-1) var(--space-3);
+  border: var(--size-border) solid var(--action-primary);
+  border-radius: var(--radius-control);
+  background: var(--selection-background);
+  color: var(--selection-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.evidence-dock__open:focus-visible {
+  outline: var(--size-focus-ring) solid var(--focus-ring);
+  outline-offset: var(--size-focus-offset);
+}
+.evidence-dock__kicker {
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+}
+.evidence-dock__pair {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (width < 768px), (pointer: coarse) {
+  .discovery-table.is-selectable tbody :is(th, td) {
+    height: var(--size-table-row-touch);
+  }
+  /* Stays a list item, so the disclosure marker shows; padding centres one line in 44px. */
+  .research-evidence-exact > summary {
+    min-height: var(--size-touch-target);
+    padding-block: calc((var(--size-touch-target) - 1lh) / 2);
+  }
+}
+
+@media (width >= 1024px) {
+  .research.has-evidence {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--size-evidence-panel);
+    gap: var(--layout-gap);
+    align-items: start;
+  }
+  .research-evidence {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100dvh - 2 * var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-4);
+    border: var(--size-border) solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+  }
+}
+@media (width >= 1440px) {
+  .research.has-evidence {
+    grid-template-columns: minmax(0, 1fr) calc(var(--size-evidence-panel) + var(--space-16));
   }
 }

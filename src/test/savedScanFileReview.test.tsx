@@ -162,7 +162,7 @@ describe('Open saved crypto scan in Research', () => {
     expect(region).toHaveTextContent('Historical file you opened, not a live scan: snapshot.json');
     expect(region).toHaveTextContent(`Scan ${fixture.snapshot.scanId}, recorded at commit c0dec0d`);
     expect(region).toHaveTextContent('not that it is authentic: nothing signs it');
-    expect(within(region).getByTitle(sha256(fixture.bytes))).toBeInTheDocument();
+    expect(within(region).getByText(sha256(fixture.bytes))).toBeInTheDocument();
     expect(review).toHaveTextContent('Opened from a file you chose');
     expect(review).toHaveTextContent(
       'Opened from a file you chose, held in this tab’s memory only',
@@ -247,7 +247,7 @@ describe('Open saved crypto scan in Research', () => {
     await act(async () => first.resolve(actual));
     expect(fileRegion()).toHaveTextContent('second.json');
     expect(fileRegion()).not.toHaveTextContent('first.json');
-    expect(within(fileRegion() as HTMLElement).getByTitle(sha256(other.bytes))).toBeInTheDocument();
+    expect(within(fileRegion() as HTMLElement).getByText(sha256(other.bytes))).toBeInTheDocument();
     expect(second).toBeInTheDocument();
 
     const late = deferred();

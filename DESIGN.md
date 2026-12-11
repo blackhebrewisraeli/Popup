@@ -330,7 +330,7 @@ group, names the effective theme under System, and states the current choice in 
 
 ### 3.3 Research
 
-Research is asset-first and measurable-before-modelled: Daily candidates first, Model scan second,
+Research is asset-first and measurable-before-modelled: Daily candidates first, Model Evidence second,
 as two true tabs. Selecting a pair opens its evidence:
 
 - **≥ 1024px:** a persistent evidence panel beside the list; focus stays on the row; Escape or the
