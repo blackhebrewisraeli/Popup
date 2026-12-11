@@ -219,23 +219,7 @@ function ExecutionResults({
             <caption className="sr-only">Binance Spot execution history</caption>
             <thead>
               <tr>
-                <th scope="col">Local time</th>
-                <th scope="col">Pair</th>
-                <th scope="col">Side</th>
-                <th scope="col">Trade ID</th>
-                <th scope="col">Order ID</th>
-                <th scope="col" className="spot-figure">
-                  Quantity
-                </th>
-                <th scope="col" className="spot-figure">
-                  Price
-                </th>
-                <th scope="col" className="spot-figure">
-                  Quote quantity
-                </th>
-                <th scope="col" className="spot-figure">
-                  Commission
-                </th>
+                <FillHeaders />
                 {linkCell && <th scope="col">Experiment</th>}
               </tr>
             </thead>
@@ -246,15 +230,7 @@ function ExecutionResults({
                     <RecordedTime value={execution.time} provenance="binance" seconds />
                   </td>
                   <th scope="row">{execution.symbol}</th>
-                  <td>{execution.side}</td>
-                  <td>{execution.tradeId}</td>
-                  <td>{execution.orderId}</td>
-                  <td className="spot-figure">{execution.quantity}</td>
-                  <td className="spot-figure">{execution.price}</td>
-                  <td className="spot-figure">{execution.quoteQuantity}</td>
-                  <td className="spot-figure">
-                    {execution.commission} {execution.commissionAsset}
-                  </td>
+                  <FillCells fill={execution} />
                   {linkCell && <td>{linkCell(execution)}</td>}
                 </tr>
               ))}
@@ -276,23 +252,7 @@ function ExecutionResults({
             <thead>
               <tr>
                 <th scope="col">Variant</th>
-                <th scope="col">Local time</th>
-                <th scope="col">Pair</th>
-                <th scope="col">Side</th>
-                <th scope="col">Trade ID</th>
-                <th scope="col">Order ID</th>
-                <th scope="col" className="spot-figure">
-                  Quantity
-                </th>
-                <th scope="col" className="spot-figure">
-                  Price
-                </th>
-                <th scope="col" className="spot-figure">
-                  Quote quantity
-                </th>
-                <th scope="col" className="spot-figure">
-                  Commission
-                </th>
+                <FillHeaders />
               </tr>
             </thead>
             <tbody>
@@ -304,15 +264,7 @@ function ExecutionResults({
                       <RecordedTime value={variant.time} provenance="binance" seconds />
                     </td>
                     <td>{variant.symbol}</td>
-                    <td>{variant.side}</td>
-                    <td>{variant.tradeId}</td>
-                    <td>{variant.orderId}</td>
-                    <td className="spot-figure">{variant.quantity}</td>
-                    <td className="spot-figure">{variant.price}</td>
-                    <td className="spot-figure">{variant.quoteQuantity}</td>
-                    <td className="spot-figure">
-                      {variant.commission} {variant.commissionAsset}
-                    </td>
+                    <FillCells fill={variant} />
                   </tr>
                 )),
               )}
@@ -334,6 +286,48 @@ function ExecutionResults({
       >
         {busy ?? (next ? 'Load next page' : 'No continuation')}
       </Button>
+    </>
+  );
+}
+
+/** The columns both execution tables share: time, pair, identity and the exact figures. */
+function FillHeaders() {
+  return (
+    <>
+      <th scope="col">Local time</th>
+      <th scope="col">Pair</th>
+      <th scope="col">Side</th>
+      <th scope="col">Trade ID</th>
+      <th scope="col">Order ID</th>
+      <th scope="col" className="spot-figure">
+        Quantity
+      </th>
+      <th scope="col" className="spot-figure">
+        Price
+      </th>
+      <th scope="col" className="spot-figure">
+        Quote quantity
+      </th>
+      <th scope="col" className="spot-figure">
+        Commission
+      </th>
+    </>
+  );
+}
+
+/** A fill's side, identity and figures exactly as Binance reported them. */
+function FillCells({ fill }: Readonly<{ fill: SpotExecution }>) {
+  return (
+    <>
+      <td>{fill.side}</td>
+      <td>{fill.tradeId}</td>
+      <td>{fill.orderId}</td>
+      <td className="spot-figure">{fill.quantity}</td>
+      <td className="spot-figure">{fill.price}</td>
+      <td className="spot-figure">{fill.quoteQuantity}</td>
+      <td className="spot-figure">
+        {fill.commission} {fill.commissionAsset}
+      </td>
     </>
   );
 }
