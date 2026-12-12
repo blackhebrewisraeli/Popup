@@ -456,6 +456,98 @@ actions pass. No Journal time offers UTC only by hover; every one opens by keybo
 Gate: responsive/accessibility matrix completed with explicit browser versions and unavailable
 checks. Lint, typecheck, build, unit/integration tests, and database tests pass.
 
+### Stage 7 implementation result — 2026-12-12
+
+- Motion: every remaining transition uses the approved tokens. Toasts use the 200 ms overlay
+  duration and ease-out curve (sonner's default was 400 ms with ease). The daily-candidate chevron
+  uses the disclosure duration and ease-out. The not-found page's "Go home" link is the canonical
+  `Button`, replacing an off-token Tailwind transition. Overlays already used a 200 ms entrance and
+  an instant exit. The global reduced-motion rule and sonner's own rule remove every transition
+  and animation. The app has no `will-change`, `backdrop-filter`, blur, glow, spring or smooth
+  scrolling, and JavaScript runs no animation (`requestAnimationFrame` only moves focus). The
+  overshooting sheet curve and segmented-thumb slide deferred from Stage 2 no longer exist.
+- Removed after zero-consumer checks across source, scripts, tests, build and tooling:
+  `framer-motion` and `tw-animate-css` (package and lockfile entries only, nothing added or
+  upgraded), `AssetIcon.tsx`, `usePriceFlash.ts`, and their price-flash keyframes and asset-icon
+  rules (0.18 s transitions, grayscale filters). After owner approval, `@radix-ui/react-dialog`
+  went too (22 lockfile entries removed, none added; `@types/react-dom` changes from devOptional
+  to dev). The component-state matrix now describes the native `ModalDialog` architecture.
+- Forced colours: selection, the selected tab, the current page and elevation relied on
+  backgrounds and shadows, which forced colours remove. A `forced-colors: active` block now draws
+  them in system colours: a 2 px start bar on selected rows, a CanvasText tab indicator, an
+  underline or top bar for the current page, frames only on pressed segments, and borders on
+  overlays, the theme menu and the evidence dock.
+- 200% text (Chromium font-size setting): Journal overflowed the page by 100 px at 320 px and 30 px
+  at 390 px. Long control labels now wrap outside tables (they stay on one line inside table
+  scroll regions). Spot form fields, the execution selects and the coverage grid no longer size
+  to their content. Below 15em of viewport width the parts of a `RecordedTime` summary wrap. At
+  the default text size 320 px is 20em, so this rule never applies there. A guard of 555 controls
+  at 320/390/768/1024/1440 px on Research, Model Evidence and Journal shows no size or position
+  change at the default text size.
+- Measured but not changed:
+  - With motion allowed, a theme change paints about 135 ms of mixed control colours (9 frames)
+    while the 120 ms colour transitions run; the page background switches at once. With reduced
+    motion there are no mixed frames. next-themes' `disableTransitionOnChange` was tried and
+    changed nothing in Chromium (it removes its style after 1 ms without forcing a style flush), so
+    it was reverted.
+  - Journal layout shift on load stays 0.072–0.079 at 390 px. It comes from the owner-only
+    sections arriving after the alerts, the order approved in Stage 6.
+  - The main chunk is still about 630 kB raw (186 kB gzip), with the existing large-chunk warning.
+    No interaction or load problem traces back to it, so it is not split here.
+  - Sonner's 0.5 s collapse of a stacked background toast keeps the library value.
+- Performance (synthetic laboratory, not field Core Web Vitals): production builds of main and of
+  this branch on 127.0.0.1, Chromium 151.0.7922.34 headless, median of three runs, 4× CPU throttle
+  at 390 px:
+  - Research 390: FCP 172→160 ms, LCP 560→516 ms, TBT 22→23 ms, CLS 0→0, 8 commits, none while
+    idle.
+  - Journal 390: FCP 160→152 ms, LCP 424→420 ms, TBT 18→20 ms, CLS 0.0785→0.0785, 15 commits.
+  - At 1440 px the results are within run-to-run noise. Interaction handlers take at most 43 ms
+    under throttling, with no long task. Client CSS went from 86.9 to 84.4 kB (15.9→15.5 kB gzip).
+    Nothing needed optimizing.
+- Accessibility and browsers. Exact versions and the method of each check:
+  - Chromium 151.0.7922.34 headless (automated): the 555-control guard, 200% text at 320/390/1280,
+    zoom equivalents (200%: 640×450 at DPR 2; 400%: 320×256 at DPR 4), +40% pseudo-localisation,
+    de-DE, en-IN (+5:30), en-CA St John's (−3:30) and ar-EG, forced-colours emulation in both
+    themes, and keyboard focus (63 Research and 24–26 Journal stops, each visibly focused). Also
+    route and region names, table captions and header scopes, live regions, theme persistence and
+    cross-tab sync, and rendered contrast in both themes. No defect remains.
+  - Chromium 156.0.8078.129 (desktop app browser pane): rendered toast timing.
+  - Firefox 162.0 and WebKit 27.2, headless Playwright 1.66 engines installed after owner approval
+    (user cache only; package manifests untouched). Research and Journal financial values match
+    Chromium (541 Journal values). Sweeps show no page overflow, wrapped figure or contrast failure.
+    Research sheet, dock, theme, touch and market flows match; so do Journal RecordedTime, linked
+    fill (one write), states and reconciliation (Indeterminate, no figures). Cross-tab theme sync
+    passes and the accessibility tree matches. Both reach the same 63 Research and 24/26 Journal
+    keyboard stops, each visibly focused; WebKit needs Option+Tab for that. Firefox forced colours
+    keep the selection bar, underlines and pressed segments. CLS, performance and zoom probes need
+    Chromium's DevTools protocol and were not run there.
+  - Engine behaviour, not app defects: WebKit writes dates as "Nov 19, 2026 at 07:33 PM", so some
+    columns widen (the alerts table at 768 px scrolls 8 px inside its named region). With macOS's
+    default keyboard setting, Tab in WebKit skips buttons and links, so in the evidence sheet it
+    goes Close → Exact value → document and back; the page behind stays inert, and with Option+Tab
+    the wrap matches Chromium. macOS WebKit draws native selects 26 px tall whatever their
+    `min-height`, so three Journal execution selects are under 44 px at narrow widths; this predates
+    Stage 7 and needs a real iPhone or iPad check before the canonical select changes. End scrolls
+    the focused execution table differently per engine; arrow keys work in all three. WebKit has no
+    forced-colours mode.
+  - The engine install removed Playwright's cached Chromium 151; the Chromium results above stand
+    and were not re-run.
+  - Not available here, not passed: real Safari 27.3 (WebKit automation is not Safari; remote
+    automation is off and turning it on is a system setting),
+    actual browser zoom, Windows contrast themes, screen readers, real phones and tablets, safe
+    areas and mobile browser chrome. The owner's manual checklist is in the private review
+    package.
+- Regression, synthetic data, every non-local request blocked: 541 Journal financial values and
+  every Research value are identical before and after. One write per linked fill. Reconciliation
+  stays "Indeterminate — commission coverage unverified" with no figures. Non-owner and
+  error/empty/stale states are unchanged. The Stage 6 26-run Journal sweep and the Stage 5
+  Research sweep and flows are clean.
+- Node 25.8.2 checks on the final code: typecheck, lint (tracked files), Prettier, 141 test files /
+  2,593 tests, the design-token audit and the production build pass. Database tests were not run
+  (no Docker here). After removing `@radix-ui/react-dialog`: typecheck, production build, the four
+  dialog test files (32 tests), Prettier and `npm ls` pass. Clean-checkout Node 22 verification
+  remains a PR/CI gate.
+
 ## Stage 8 — Design QA and documentation
 
 - Compare implementation against the tracked [DESIGN.md](../../DESIGN.md) and the review
@@ -491,17 +583,18 @@ The Stage 1 and Stage 2 Chromium checks below are production-implementation evid
 other engines or real devices. A gate closes only on the production implementation, with browser,
 device and version recorded; an unavailable check is reported, never implied.
 
-| Gate                                                 | Closed in                           | Notes                                                                                              |
-| ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Actual self-hosted Geist and Geist Mono              | Stage 1                             | Re-measure line lengths, table widths and 320px layouts with the real fonts                        |
-| Rendered contrast in production                      | Stage 1; re-run in Stage 7          | Port the rendered-contrast check; every text-token or selection change re-runs it                  |
-| Firefox, WebKit and real Safari                      | Stage 7                             | Real Safari listed separately from WebKit                                                          |
-| 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | No clipped values or actions                                                                       |
-| Forced colours                                       | Stage 7                             | No forced-colours rule exists yet; controls, focus, selection and status must stay distinguishable |
-| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Route and region names, status announcements, tables, dialogs, time disclosures                    |
-| Real phone and tablet touch, rotation and safe areas | Stage 4                             | Emulation does not count as a real-device result                                                   |
-| Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | An explicit choice made in one tab reaches the others without losing state                         |
-| Real-browser favicon checks                          | Stage 8 at the latest               | Owner-run, [BRAND.md](../branding/BRAND.md) §10; already open for the shipped R3 favicon           |
+| Gate                                                 | Closed in                           | Notes                                                                                                    |
+| ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Actual self-hosted Geist and Geist Mono              | Stage 1                             | Re-measure line lengths, table widths and 320px layouts with the real fonts                              |
+| Rendered contrast in production                      | Stage 1; re-run in Stage 7          | Re-run in Stage 7 (Chromium, both themes): no failure                                                    |
+| Firefox and WebKit                                   | Stage 7                             | Pass (automated, headless Firefox 162.0, WebKit 27.2); engine differences recorded in the Stage 7 result |
+| Real Safari                                          | Stage 7                             | Open: WebKit automation is not Safari; owner checklist                                                   |
+| 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | Chromium: clean after Stage 7. Actual browser zoom is an owner check                                     |
+| Forced colours                                       | Stage 7                             | Rules added; Chromium emulation passes. Windows contrast themes are an owner check                       |
+| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Automated semantics pass; VoiceOver and other screen readers are an owner check                          |
+| Real phone and tablet touch, rotation and safe areas | Stage 4                             | Emulation does not count as a real-device result                                                         |
+| Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | Chromium (Stage 7): a choice in one tab reaches the other; it persists across reload                     |
+| Real-browser favicon checks                          | Stage 8 at the latest               | Owner-run, [BRAND.md](../branding/BRAND.md) §10; already open for the shipped R3 favicon                 |
 
 ## Scope discipline
 

@@ -21,6 +21,38 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-12 · Stage 7: motion, performance and hardening · Branch `design/stage-7-hardening`,
+  from `440d264` (`origin/main`, Stage 6 merged). Local implementation and review package only:
+  nothing staged, committed, pushed or deployed.**
+  - **Motion:** toasts now use the 200 ms overlay token with ease-out, and the daily chevron uses
+    the disclosure token. The not-found link is the canonical `Button`. Reduced motion removes
+    every transition and animation. There is no `will-change`, blur, glow, spring or JavaScript
+    animation.
+  - **Removed (zero consumers):** `framer-motion`, `tw-animate-css`, `AssetIcon.tsx`,
+    `usePriceFlash.ts`, their CSS and, after owner approval, `@radix-ui/react-dialog`. The
+    component-state matrix now describes the native `ModalDialog`.
+  - **Accessibility:** a forced-colours block keeps selection, the current page, pressed segments
+    and overlay edges visible. At 200% text on Journal, page overflow of 100 px at 320 px and 30 px
+    at 390 px is gone. A 555-control guard shows no change at the default text size.
+  - **Measured, not changed:** a theme change with motion allowed paints about 135 ms of mixed
+    control colours (next-themes' `disableTransitionOnChange` had no effect in Chromium). Journal
+    load shift stays 0.072–0.079 at 390 px (approved order). The large main chunk stays.
+  - **Verification:**
+    - Synthetic fixtures with every non-local request blocked, Chromium 151.0.7922.34 headless.
+    - Headless Firefox 162.0 and WebKit 27.2 (Playwright engines, owner-approved install): the
+      same financial values, flows, keyboard stops and sweeps as Chromium. WebKit date wording,
+      its macOS Tab default and its 26 px native selects are recorded as engine behaviour.
+    - Financial and behaviour results match main: 541 Journal values identical, one linked-fill
+      write, indeterminate reconciliation with no figures.
+    - Lab performance is unchanged. These are not field Core Web Vitals.
+    - Node 25.8.2: 141 files / 2,593 tests, typecheck, lint, Prettier, token audit and build pass.
+      Database tests were not run (no Docker).
+  - **Not done:** real Safari (WebKit is not Safari), actual browser zoom, Windows contrast themes,
+    screen readers and real devices (owner checklist in the private package); the Node 22
+    clean-checkout CI gate.
+  - **Next:** owner review of the private package; staging, PR and merge only on the owner's word.
+    Stage 8 has not started.
+
 - **2026-12-12 · Stage 6: Journal redesign · Branch `design/stage-6-journal`, from `b9bbd805`
   (`origin/main`, Stage 5 merged). Local implementation and review package only: nothing staged,
   committed, pushed or deployed.**
