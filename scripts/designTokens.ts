@@ -435,7 +435,7 @@ export function auditDesignTokens(input: DesignTokenInputs): DesignTokenAudit {
   if (darkMissing.length)
     fail(`docs/site/styles.css (dark) misses reference overrides: ${darkMissing.join(', ')}`);
   const siteRules = site.replace(siteLight ?? '', '').replace(siteDark ?? '', '');
-  const stray = [...siteRules.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+  const stray = [...decls(siteRules).keys()];
   if (stray.length)
     fail(`docs/site/styles.css declares outside its token copy: ${stray.join(', ')}`);
   const uncopied = [...new Set([...site.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1] ?? ''))];
