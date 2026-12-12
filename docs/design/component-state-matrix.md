@@ -109,8 +109,14 @@ ranking.
 | Popover   | Small transient controls or supplemental content | Dismiss on Escape/outside interaction, collision handling, focus returns when it received focus            | Never contain a long workflow                                           |
 | Tooltip   | Supplemental explanation                         | Triggered by hover and focus; dismissible; not interactive; never essential                                | Suppress where touch has no equivalent; use visible helper text instead |
 
-Use the existing Radix Dialog dependency or the proven native-dialog focus pattern. Do not add a
-new overlay library merely to unify styling.
+Dialogs and sheets use one native architecture: `ModalDialog` (`src/components/ui/modal-dialog.tsx`)
+opens a `<dialog>` with `showModal()`, so the page behind is inert and the backdrop is native. It
+moves focus to the initial or first tabbable control, wraps Tab and Shift+Tab at the ends
+(`src/lib/dialogFocus.ts`), lets only the top open dialog answer Escape and the scrim, locks page
+scroll and returns focus to the opener on close. Its users are the Research evidence sheet
+(`ResearchEvidence`), the saved-scan review (`ScanReview`) and the sign-in dialog (`AuthModal`).
+No overlay library is installed: `@radix-ui/react-dialog` was removed in Stage 7 after zero
+consumers were confirmed. Do not add one merely to unify styling.
 
 ## Motion and input matrix
 

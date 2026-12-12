@@ -112,6 +112,13 @@ For every representative route and component state:
 Test macOS at minimum. Add Windows and mobile devices when the release scope requires them. Do not
 claim a real-device result from an emulator.
 
+Stage 7 status (2026-12-12, macOS 26.7.4): automated checks ran in Chromium 151.0.7922.34
+(headless), Chromium 156.0.8078.129 (desktop app browser pane), and headless Firefox 162.0 and
+WebKit 27.2 (Playwright 1.66 engines). WebKit automation is not a Safari result. Real Safari 27.3,
+actual browser zoom, Windows contrast themes, screen readers and real devices were not available to
+the agent and are not passed. Results are in the
+[implementation plan](implementation-plan.md#stage-7-implementation-result--2026-12-12).
+
 ## Prototype status (revision 0.10.2)
 
 Run on 2026-12-09 in Chrome for Testing 158 (Playwright, headless), after the last change in
@@ -138,7 +145,8 @@ that the production redesign passes; production runs this matrix again, from the
 | Rendered text and non-text contrast, 24 views per theme, time disclosures opened                                                                                      | PASS, 0 failures                                   | 0.9; re-run                            |
 | Token audit (values, documented pairs, reference completeness)                                                                                                        | PASS                                               | 0.9; re-run                            |
 | Reduced motion                                                                                                                                                        | PASS (no animation or transition)                  | 0.9; re-run                            |
-| Firefox, WebKit, real Safari                                                                                                                                          | Not run                                            | —                                      |
+| Firefox 162.0 and WebKit 27.2 (headless automation)                                                                                                                   | PASS; engine notes in the implementation plan      | Stage 7                                |
+| Real Safari                                                                                                                                                           | Not run                                            | —                                      |
 | Real phones and tablets: touch, rotation, safe areas, browser chrome                                                                                                  | Not run (emulated only)                            | —                                      |
 | Screen readers and other assistive technology                                                                                                                         | Not run                                            | —                                      |
 | 200% text resize, 400% browser zoom                                                                                                                                   | Not run (320px reflow width covered)               | —                                      |
