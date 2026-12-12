@@ -122,6 +122,32 @@ describe('design token audit', () => {
       }),
       'bg-primary, text-muted-foreground',
     ],
+    [
+      'product page drift',
+      (i) => ({
+        ...i,
+        siteCss: i.siteCss.replace('--canvas: oklch(0.1954', '--canvas: oklch(0.2'),
+      }),
+      'docs/site/styles.css (dark) --canvas',
+    ],
+    [
+      'a removed product page dark override',
+      (i) => ({
+        ...i,
+        siteCss: i.siteCss.replace(/\n\s*--canvas: oklch\(0\.1954[^;]*;/, ''),
+      }),
+      'docs/site/styles.css (dark) misses reference overrides: --canvas',
+    ],
+    [
+      'a product page colour literal',
+      (i) => ({ ...i, siteCss: `${i.siteCss}\n.x { color: #ff7a5c; }` }),
+      'docs/site/styles.css contains colour literals: #ff7a5c',
+    ],
+    [
+      'a product page token it does not copy',
+      (i) => ({ ...i, siteCss: `${i.siteCss}\n.x { color: var(--positive); }` }),
+      'docs/site/styles.css uses tokens it does not copy: --positive',
+    ],
   ])('fails on %s', (_name, mutate, expected) => {
     const { failures } = auditDesignTokens(mutate(repo));
     expect(failures.join('\n')).toContain(expected);

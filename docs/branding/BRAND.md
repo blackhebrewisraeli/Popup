@@ -1,6 +1,6 @@
 # Popup — Brand & Logo Specification
 
-- **Version:** 1.3 (supersedes 1.2)
+- **Version:** 1.3.1 (supersedes 1.3)
 - **Design concept:** A3 — Shifted Monogram; final artwork **A3.3b Reveal, R3 Dynamic**
 - **Visual identity:** Platinum & Sapphire
 - **Status:** **Final artwork approved by the owner on 2026-12-01** after an independent review of
@@ -45,8 +45,9 @@ safety boundaries:
   - Headline: "Private market research workspace"
   - Supporting line: "Market discovery, transparent model evidence and decision records"
   - Scope statement: "The web workspace places no orders and gives no investment advice."
-- Still to review: the README tagline "Understand the signal. Inspect the evidence. Record the
-  decision." and the product page's matching headline (page content, unchanged).
+- **Approved tagline (2026-12-12):** "Understand the signal. Inspect the evidence. Record the
+  decision." It is the README tagline, and the product page uses it as its headline ("Understand
+  the signal.") and lede. Like all brand copy it describes review, never a recommendation.
 
 ## 2. Logo concept — Shifted Monogram
 
@@ -233,11 +234,14 @@ public/                             served by the app, copied from docs/branding
 
 docs/site/                          GitHub Pages product page
 ├── favicon.svg                     copy of the adaptive master
-└── popup-lockup-{light,dark}.svg   copies of the lockup masters, chosen by colour scheme
+├── popup-lockup-{light,dark}.svg   copies of the lockup masters, chosen by colour scheme
+├── popup-social-preview.png        copy of the social preview, the page's og:image
+└── fonts/                          copies of public/fonts/geist/ (Geist, Geist Mono, OFL)
 ```
 
 All served copies are byte-identical to their masters (§12, §13). The product page keeps its own
-`theme-color` (#101114), which matches that page's background rather than the logo.
+`theme-color`, which follows the reader's colour scheme with the canvas values `#F3F5F9` and
+`#11151D` (DESIGN.md §2.1) rather than the logo.
 
 - **In the app,** `src/components/Brand.tsx` draws the approved outlined lockup and symbol as
   inline SVG, not as live text, with path data copied verbatim from the masters. Its fills come
@@ -441,21 +445,22 @@ Final geometry is in §3, the lockup in §4, sizes and clear space in §7.
 Every served or derived asset is listed against the master it comes from. A row is added when an
 asset is produced from an approved master and updated whenever either side changes.
 
-| Derived or served asset             | Canonical master                                                   | Master SHA-256           | Derived SHA-256                                                    | Generation method                                                           | Tool and version                                                                             | Date       |
-| ----------------------------------- | ------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------- |
-| `icons/favicon.svg`                 | small-size light + dark                                            | `1054d145…`, `6d507ac8…` | `ce27fe2ac8d711c31645f61c86a60033aa7dcfbe0d0c04ee09a9a21e2532a6be` | Composed from the masters' paths                                            | Python 3.9.6 standard library                                                                | 2026-12-01 |
-| `icons/favicon.ico` (16, 32, 48)    | small-size dark (16), primary dark (32, 48), dark tile             | `6d507ac8…`, `d62e48a8…` | `812753dd5e5c0f58207728bd54f07770f150b2ca433468b23f62602735c7a781` | PNG frames rendered, packed as PNG-in-ICO                                   | Chrome for Testing 151.0.7922.34 (Playwright headless shell); Python standard library packer | 2026-12-01 |
-| `icons/apple-touch-icon.png`        | primary dark                                                       | `d62e48a8…`              | `aaf15ec0f338832af7aef065992417ba8236f8b899c0c1531c717766cb318cb2` | Rendered at 180 × 180, opaque                                               | Chrome for Testing 151.0.7922.34                                                             | 2026-12-01 |
-| `public/favicon.svg`                | `icons/favicon.svg`                                                | `ce27fe2a…`              | `ce27fe2a…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
-| `public/favicon.ico`                | `icons/favicon.ico`                                                | `812753dd…`              | `812753dd…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
-| `public/apple-touch-icon.png`       | `icons/apple-touch-icon.png`                                       | `aaf15ec0…`              | `aaf15ec0…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
-| `docs/site/favicon.svg`             | `icons/favicon.svg`                                                | `ce27fe2a…`              | `ce27fe2a…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
-| `docs/site/popup-lockup-light.svg`  | `logo/popup-lockup-light.svg`                                      | `7970bb72…`              | `7970bb72…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
-| `docs/site/popup-lockup-dark.svg`   | `logo/popup-lockup-dark.svg`                                       | `bfc77055…`              | `bfc77055…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
-| `popup-banner.svg`                  | `logo/popup-lockup-light.svg` + approved copy (§1)                 | `7970bb72…`              | `48c673f49416171088c26942f17ff1834038685e43474bcd04654c609172e4d3` | Lockup placed unchanged; copy outlined from Geist Medium and Regular v1.9.2 | Core Text (Swift 6.4.2); Python standard library                                             | 2026-12-01 |
-| `popup-social-preview.svg`          | `logo/popup-lockup-light.svg` + approved copy (§1)                 | `7970bb72…`              | `0b5936d8799db78ab530b2f95506e5825962dae37c450fa5c1e194dbbb440caf` | As above                                                                    | As above                                                                                     | 2026-12-01 |
-| `popup-social-preview.png`          | `popup-social-preview.svg`                                         | `0b5936d8…`              | `f15c79e3fb365a4f49e84dcc32fb4c24d1882177d7f6cd86f03dcbc1ce13e93e` | Rendered at 1280 × 640, opaque                                              | Chrome for Testing 151.0.7922.34                                                             | 2026-12-01 |
-| `src/components/Brand.tsx` (inline) | `logo/popup-lockup-light.svg`, `logo/popup-symbol-small-light.svg` | —                        | Path data verbatim                                                 | Copied paths; fills from logo tokens                                        | —                                                                                            | 2026-12-01 |
+| Derived or served asset              | Canonical master                                                   | Master SHA-256           | Derived SHA-256                                                    | Generation method                                                           | Tool and version                                                                             | Date       |
+| ------------------------------------ | ------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------- |
+| `icons/favicon.svg`                  | small-size light + dark                                            | `1054d145…`, `6d507ac8…` | `ce27fe2ac8d711c31645f61c86a60033aa7dcfbe0d0c04ee09a9a21e2532a6be` | Composed from the masters' paths                                            | Python 3.9.6 standard library                                                                | 2026-12-01 |
+| `icons/favicon.ico` (16, 32, 48)     | small-size dark (16), primary dark (32, 48), dark tile             | `6d507ac8…`, `d62e48a8…` | `812753dd5e5c0f58207728bd54f07770f150b2ca433468b23f62602735c7a781` | PNG frames rendered, packed as PNG-in-ICO                                   | Chrome for Testing 151.0.7922.34 (Playwright headless shell); Python standard library packer | 2026-12-01 |
+| `icons/apple-touch-icon.png`         | primary dark                                                       | `d62e48a8…`              | `aaf15ec0f338832af7aef065992417ba8236f8b899c0c1531c717766cb318cb2` | Rendered at 180 × 180, opaque                                               | Chrome for Testing 151.0.7922.34                                                             | 2026-12-01 |
+| `public/favicon.svg`                 | `icons/favicon.svg`                                                | `ce27fe2a…`              | `ce27fe2a…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `public/favicon.ico`                 | `icons/favicon.ico`                                                | `812753dd…`              | `812753dd…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `public/apple-touch-icon.png`        | `icons/apple-touch-icon.png`                                       | `aaf15ec0…`              | `aaf15ec0…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/favicon.svg`              | `icons/favicon.svg`                                                | `ce27fe2a…`              | `ce27fe2a…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/popup-lockup-light.svg`   | `logo/popup-lockup-light.svg`                                      | `7970bb72…`              | `7970bb72…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/popup-lockup-dark.svg`    | `logo/popup-lockup-dark.svg`                                       | `bfc77055…`              | `bfc77055…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-01 |
+| `docs/site/popup-social-preview.png` | `popup-social-preview.png`                                         | `f15c79e3…`              | `f15c79e3…` (identical)                                            | Copy                                                                        | —                                                                                            | 2026-12-12 |
+| `popup-banner.svg`                   | `logo/popup-lockup-light.svg` + approved copy (§1)                 | `7970bb72…`              | `48c673f49416171088c26942f17ff1834038685e43474bcd04654c609172e4d3` | Lockup placed unchanged; copy outlined from Geist Medium and Regular v1.9.2 | Core Text (Swift 6.4.2); Python standard library                                             | 2026-12-01 |
+| `popup-social-preview.svg`           | `logo/popup-lockup-light.svg` + approved copy (§1)                 | `7970bb72…`              | `0b5936d8799db78ab530b2f95506e5825962dae37c450fa5c1e194dbbb440caf` | As above                                                                    | As above                                                                                     | 2026-12-01 |
+| `popup-social-preview.png`           | `popup-social-preview.svg`                                         | `0b5936d8…`              | `f15c79e3fb365a4f49e84dcc32fb4c24d1882177d7f6cd86f03dcbc1ce13e93e` | Rendered at 1280 × 640, opaque                                              | Chrome for Testing 151.0.7922.34                                                             | 2026-12-01 |
+| `src/components/Brand.tsx` (inline)  | `logo/popup-lockup-light.svg`, `logo/popup-symbol-small-light.svg` | —                        | Path data verbatim                                                 | Copied paths; fills from logo tokens                                        | —                                                                                            | 2026-12-01 |
 
 The lockups themselves were outlined from Geist SemiBold v1.9.2 (§11) with macOS 26.7.4 Core Text,
 called through Apple Swift 6.4.2, and composed with the Python 3.9.6 standard library. The banner
@@ -578,6 +583,10 @@ Still open:
 spectacle.**
 
 ## Changelog
+
+**1.3.1 (2026-12-12):** the tagline is approved (§1). The product page serves a byte-identical copy
+of the social preview as its `og:image` and follows the reader's colour scheme for `theme-color`
+(§8, §12). No artwork changed.
 
 **1.3 (2026-12-01), approved:** final R3 Dynamic artwork and its integration.
 

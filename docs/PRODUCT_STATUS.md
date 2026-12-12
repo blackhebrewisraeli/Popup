@@ -3,10 +3,10 @@
 Popup is a private workspace for reviewing Binance Spot USDT pairs and recording the owner's
 manual decisions. The configured owner has two places to work.
 
-| Place    | What you can do                                                                                                                                                                                             |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Research | Start with the dated liquidity shortlist. Open the exact pair's intraday chart on TradingView. Use the daily model scan for context or open a saved TradingView crypto scan to inspect reproduced evidence. |
-| Journal  | Read Binance Spot balances and executions, reconcile holdings where history allows, and review recorded trades and decisions to stay out.                                                                   |
+| Place    | What you can do                                                                                                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Research | Start with the dated liquidity shortlist. Open the exact pair's intraday chart on TradingView. Use Model Evidence for context from closed daily candles, or open a saved TradingView crypto scan to inspect reproduced evidence. |
+| Journal  | Read Binance Spot balances and executions, reconcile holdings where history allows, and review recorded trades and decisions to stay out.                                                                                        |
 
 The daily batch orders eligible pairs by rolling 24-hour quote volume. The daily model uses
 closed 1D candles. In a successfully reproduced saved crypto scan, the owner can record a
