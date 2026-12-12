@@ -126,7 +126,7 @@ function guardedWindow(session: Session): SpotExecutionSelection | null {
 /** Why the guarded execution read cannot be requested yet, or null when it can. */
 /** Local time to the second with its zone, for a sentence; the window's UTC is in the summary. */
 const localSecond = (time: number) =>
-  new Intl.DateTimeFormat(undefined, {
+  new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

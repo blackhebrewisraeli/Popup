@@ -181,3 +181,37 @@ describe('ScrollRegion hint', () => {
     clientWidth.mockRestore();
   });
 });
+
+describe('local time is English whatever the browser language', () => {
+  const RealDateTimeFormat = Intl.DateTimeFormat;
+  const BIDI_OR_HEBREW = /[\u0590-\u05FF\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/;
+
+  it.each(['he-IL', 'en-US', 'en-GB'])('browser locale %s', (browserLocale) => {
+    // A browser's language is the default locale: what Intl uses when given none.
+    const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locale, options) {
+      return new RealDateTimeFormat(locale ?? browserLocale, options);
+    } as typeof Intl.DateTimeFormat);
+    try {
+      const { container } = render(
+        <>
+          <RecordedTime value="2026-12-10T16:04:05.123456Z" timeZone="Asia/Jerusalem" />
+          <TechnicalTime value={1_765_382_645_123} provenance="binance" timeZone="Asia/Jerusalem" />
+          <LocalTime value="2026-12-10T16:04:05Z" timeZone="Asia/Jerusalem" />
+        </>,
+      );
+      const shown = [...container.querySelectorAll('time')].map((time) => time.textContent);
+      expect(shown).toEqual([
+        '10 Dec 2026, 18:04 GMT+2',
+        '10 Dec 2025, 18:04:05 GMT+2',
+        '10 Dec 2026, 18:04 GMT+2',
+      ]);
+      expect(container.textContent).not.toMatch(BIDI_OR_HEBREW);
+      // Exact UTC, microseconds and Binance milliseconds are untouched.
+      expect(container).toHaveTextContent('2026-12-10T16:04:05.123456Z');
+      expect(container).toHaveTextContent('Binance milliseconds 1765382645123');
+      expect(container).toHaveTextContent('UTC 2025-12-10T16:04:05.123Z');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
