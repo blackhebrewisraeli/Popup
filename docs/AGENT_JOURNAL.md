@@ -21,9 +21,31 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-12 · UI/UX redesign closed · Branch `design/ui-ux-closeout`, from `742dc49`
+  (`origin/main`, #260 merged). Documentation only; PR open, not merged or deployed.**
+  - **Closed:** Stages 0–8 (#250–#258), public presentation alignment (#259) and the timestamp
+    locale correction (#260) are merged. Production baseline `742dc49`; Platinum & Sapphire and the
+    R3 brand are live. Details in the
+    [initiative closeout](design/implementation-plan.md#initiative-closeout--2026-12-12).
+  - **#260:** local timestamps format with `en-GB` whatever the browser language. The time zone,
+    UTC disclosure and source precision are unchanged. New owner-facing date formatters pass an
+    explicit locale.
+  - **Owner review done (desktop, production):** GitHub Pages page, repository Social Preview,
+    favicon in desktop Chrome, Research and Journal in light and dark themes, English timestamps
+    including historical GMT+2 and GMT+3 offsets. Automated browser, responsive and accessibility
+    checks stand from Stages 1–8 and #259; they were not repeated.
+  - **Deferred, not passed:** physical phones and tablets, native Safari, iOS and Android browsers,
+    Windows accessibility and contrast themes, actual browser zoom, screen readers and other
+    assistive technology. The Stage 8 gate is closed with this qualification only. The accepted
+    P3/P4 limitations stay as recorded in the Stage 8 result.
+  - **Maintenance:** local `main` matches `origin/main`, obsolete branches are removed and the
+    working tree is clean. Local development artifacts are archived outside the repository.
+    Historical research datasets and the legacy ZeroChart compatibility identifiers are preserved.
+  - **Next:** no design stage is open. A deferred check runs only at the owner's request and reopens
+    no resolved design work.
+
 - **2026-12-12 · Public presentation alignment · Branch `design/public-presentation-alignment`,
-  from `12c68a5` (`origin/main`, Stage 8 merged as #258). Review accepted; committed and opened as
-  a PR on the owner's word; not merged or deployed.**
+  from `12c68a5` (`origin/main`, Stage 8 merged as #258). Merged as #259 (`b88358c`).**
   - **Changed:** the GitHub Pages product page (`docs/site`) now uses the approved design language:
     Platinum & Sapphire roles, Sharp Precision geometry, self-hosted Geist and Geist Mono
     (byte-identical copies in `docs/site/fonts/`), light and dark lockups chosen by the reader's
@@ -47,7 +69,7 @@ user decides whether to act, and where; the web workspace places no orders.
 
 - **2026-12-12 · Stage 8: final design QA and release readiness · Branch
   `design/stage-8-final-qa`, from `9decfb6` (`origin/main`, Stage 7 merged as #257). Documentation
-  only. Committed and opened as a PR on the owner's word; not merged or deployed.**
+  only. Merged as #258 (`12c68a5`).**
   - **Result:** no tracked design drift and no open P1/P2 defect. The 170 production tokens equal
     the approved reference and the r4 archive. No accessibility shade change was ever made. The
     removed legacy tokens, remote fonts and motion/dialog packages have zero consumers. The shipped

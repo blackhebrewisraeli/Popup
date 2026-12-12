@@ -606,6 +606,41 @@ asset or dependency.
   acceptance: the manual checks in the table below are still open, so the redesign is release-ready
   but not yet accepted.
 
+### Initiative closeout — 2026-12-12
+
+The owner closed the UI/UX redesign on production baseline `742dc49`
+(`742dc4915732cd9680d04bc67668fc22539d3d67`). Stages 0–8 are merged as #250–#258. The closeout is
+documentation only: no code, token, asset, dependency, infrastructure or database change, and no
+further design stage.
+
+- **Merged after Stage 8:**
+  - Public presentation alignment (#259, `b88358c`): the GitHub Pages product page and the README
+    use Platinum & Sapphire and the R3 brand, and the token audit guards the page's CSS.
+  - Timestamp locale correction (#260, `742dc49`): `RecordedTime`, `TechnicalTime`, `LocalTime` and
+    the reconciliation wait sentence format local time with `en-GB` instead of the browser's
+    default locale, so a non-English browser no longer mixes its month names and bidirectional
+    marks into the English views. The browser's time zone, the UTC disclosure, the source value and
+    the Binance millisecond text are unchanged; the
+    [timestamp precision decision](#timestamp-precision-decision) stands.
+- **Completed automated checks:** the browser, responsive and accessibility results recorded in the
+  Stage 1–8 results, the #259 handoff and the table below. They were not repeated at closeout.
+- **Completed owner review (desktop, production):** the deployed GitHub Pages page; the repository
+  Social Preview, updated by hand; the new favicon in desktop Chrome; Research and Journal in light
+  and dark themes; English timestamps, including historical GMT+2 and GMT+3 offsets.
+- **Deferred by the owner, not passed:** physical phones and tablets (touch, rotation, safe areas,
+  native select height); native Safari on macOS and iOS, and Android browsers; Windows contrast
+  themes and other Windows accessibility settings; actual browser zoom; VoiceOver, other screen
+  readers and other assistive technology; favicons outside desktop Chrome, including bookmarks and
+  the home-screen icon.
+- **Gate status: closed with qualification.** The owner accepted the desktop production review and
+  concluded the initiative. The Stage 8 gate as written is not fully met, because the deferred
+  checks above were not performed. The accepted P3/P4 limitations in the Stage 8 result remain. A
+  deferred check runs only at the owner's request and reopens no resolved design work.
+- **Maintenance completed:** local `main` matches `origin/main` at the baseline, obsolete branches
+  are removed and the working tree is clean. Local development artifacts are archived outside the
+  repository. Historical research datasets and the legacy ZeroChart compatibility identifiers are
+  preserved.
+
 ## Timestamp precision decision
 
 Recorded at adoption on 2026-12-09 ([DESIGN.md](../../DESIGN.md) §4). Binding for Stages 2, 5 and 6;
@@ -628,21 +663,23 @@ the adoption PR implements nothing.
 
 The Stage 1 and Stage 2 Chromium checks below are production-implementation evidence, not proof for
 other engines or real devices. A gate closes only on the production implementation, with browser,
-device and version recorded; an unavailable check is reported, never implied.
+device and version recorded; an unavailable check is reported, never implied. At the
+[initiative closeout](#initiative-closeout--2026-12-12) the owner deferred the remaining manual
+checks; deferred is not passed.
 
-| Gate                                                 | Closed in                           | Notes                                                                                                                     |
-| ---------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Actual self-hosted Geist and Geist Mono              | Stage 1                             | Re-measure line lengths, table widths and 320px layouts with the real fonts                                               |
-| Rendered contrast in production                      | Stage 1; re-run in Stage 7          | Re-run in Stage 7 (Chromium, both themes): no failure                                                                     |
-| Firefox and WebKit                                   | Stage 7                             | Pass (automated, headless Firefox 162.0, WebKit 27.2); engine differences recorded in the Stage 7 result                  |
-| Real Safari                                          | Stage 7                             | Open: WebKit automation is not Safari; owner checklist                                                                    |
-| 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | Chromium: clean after Stage 7. Actual browser zoom is an owner check                                                      |
-| Forced colours                                       | Stage 7                             | Rules added; Chromium emulation passes. Windows contrast themes are an owner check                                        |
-| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Automated semantics pass; VoiceOver and other screen readers are an owner check                                           |
-| Real phone and tablet touch, rotation and safe areas | Stage 4                             | Emulation does not count as a real-device result                                                                          |
-| Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | Chromium (Stage 7): a choice in one tab reaches the other; it persists across reload                                      |
-| Real-browser favicon checks                          | Stage 8 at the latest               | Open: shipped files match the BRAND.md §12 checksums (Stage 8); tabs, bookmarks and the home-screen icon are owner checks |
-| Owner visual review                                  | Stage 8                             | Open: final owner acceptance. Header destination placement approved 2026-12-12 (as shipped in Stage 4)                    |
+| Gate                                                 | Closed in                           | Notes                                                                                                                                                                               |
+| ---------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actual self-hosted Geist and Geist Mono              | Stage 1                             | Re-measure line lengths, table widths and 320px layouts with the real fonts                                                                                                         |
+| Rendered contrast in production                      | Stage 1; re-run in Stage 7          | Re-run in Stage 7 (Chromium, both themes): no failure                                                                                                                               |
+| Firefox and WebKit                                   | Stage 7                             | Pass (automated, headless Firefox 162.0, WebKit 27.2); engine differences recorded in the Stage 7 result                                                                            |
+| Real Safari                                          | Stage 7                             | Deferred at closeout: WebKit automation is not Safari                                                                                                                               |
+| 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | Chromium: clean after Stage 7. Actual browser zoom deferred at closeout                                                                                                             |
+| Forced colours                                       | Stage 7                             | Rules added; Chromium emulation passes. Windows contrast themes deferred at closeout                                                                                                |
+| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Automated semantics pass; VoiceOver and other screen readers deferred at closeout                                                                                                   |
+| Real phone and tablet touch, rotation and safe areas | Stage 4                             | Deferred at closeout; emulation does not count as a real-device result                                                                                                              |
+| Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | Chromium (Stage 7): a choice in one tab reaches the other; it persists across reload                                                                                                |
+| Real-browser favicon checks                          | Stage 8 at the latest               | Shipped files match the BRAND.md §12 checksums (Stage 8); desktop Chrome verified by the owner 2026-12-12; other browsers, bookmarks and the home-screen icon deferred              |
+| Owner visual review                                  | Stage 8                             | Closed with qualification 2026-12-12: desktop production review in both themes; physical devices deferred. Header destination placement approved 2026-12-12 (as shipped in Stage 4) |
 
 ## Scope discipline
 
