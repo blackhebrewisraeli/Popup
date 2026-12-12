@@ -559,6 +559,53 @@ checks. Lint, typecheck, build, unit/integration tests, and database tests pass.
 Gate: owner visual review, no tracked design drift, no unresolved P1/P2 accessibility issue, and
 release checklist complete.
 
+### Stage 8 result — 2026-12-12
+
+Final QA on `main` at `9decfb6` (Stage 7 merged as #257). Its source tree is identical to the
+reviewed Stage 7 head `1caafcd`, so the Stage 5–7 browser, financial and performance evidence
+applies unchanged and was not repeated. Stage 8 changes documentation only: no code, style, token,
+asset or dependency.
+
+- **No tracked design drift.** All 170 token declarations in `src/tokens.css` equal
+  `docs/design/tokens.css` and the r4 review archive's `tokens.css`. The font stacks differ only in
+  quote style. No shade was changed for accessibility at any stage, so there is no adjustment to
+  record against the semantic tokens. The token audit passes, including all 136 contrast checks
+  across both themes.
+- **Legacy and dead code.** The 53 removed legacy tokens have no declaration, no `var()` consumer
+  and no colour utility left. No remote font remains. `framer-motion`, `tw-animate-css` and
+  `@radix-ui/react-dialog` are absent from the manifest, the lockfile and the source, and nothing
+  needs them. `@radix-ui/react-slot` is the only Radix package left, used by `Button asChild`.
+  Nothing else was removed. The two documented literal exceptions stay:
+  - `src/lib/allocation.ts` holds the legacy palette and an allocation helper that only its own unit
+    test imports. It is portfolio arithmetic, outside a design stage. Removing it, or mapping it to
+    `--series-*`, is the owner's call.
+  - `src/lib/error-page.ts` is the standalone server error HTML.
+- **Brand.** `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` match the checksums in the
+  [BRAND.md](../branding/BRAND.md) §12 register, and `favicon.svg` matches the prototype asset.
+- **Screens against the prototype.** Final Research (panel, dock, sheet, Model Evidence) and Journal
+  screens match the r4 hierarchy, Platinum & Sapphire roles, Geist and Geist Mono, and the sharp
+  geometry. They differ in two places:
+  - Journal records come first. The owner approved this deviation on 2026-12-12.
+  - The Research and Journal links sit beside the header controls (theme and sign-out), not
+    beside the brand. DESIGN.md §3.1 does not fix this placement; it shipped in Stage 4 (#254).
+    The owner approved it on 2026-12-12, so the Stage 4 implementation stays as shipped.
+- **Defects.** Stage 8 found no P1 or P2 defect. These remain as accepted P3/P4 limitations; the
+  first four were measured in Stage 7:
+  - With motion allowed, a theme change paints about 135 ms of mixed control colours.
+  - Journal layout shift is 0.072–0.079 at 390 px, caused by the approved order.
+  - The main chunk is 630 kB raw (186 kB gzip).
+  - macOS WebKit draws native selects 26 px tall. The canonical `Select` changes only if a real
+    iPhone or iPad shows a problem.
+  - Six tracked pre-redesign files under `docs/` are not Prettier-formatted. Formatting is not a CI
+    gate.
+- **Verification on Node 26.12.1:** typecheck, ESLint on all 370 tracked TypeScript files, the
+  design-token audit (15 tests), 141 test files / 2,593 tests, and the production build all pass.
+  Database tests and the clean-checkout Node 22 run are CI gates.
+- **Gate status: not met.** No tracked drift and no open P1/P2 issue remain. The owner accepted the
+  independent review of the Stage 8 archive for PR preparation on 2026-12-12. That is not final
+  acceptance: the manual checks in the table below are still open, so the redesign is release-ready
+  but not yet accepted.
+
 ## Timestamp precision decision
 
 Recorded at adoption on 2026-12-09 ([DESIGN.md](../../DESIGN.md) §4). Binding for Stages 2, 5 and 6;
@@ -583,18 +630,19 @@ The Stage 1 and Stage 2 Chromium checks below are production-implementation evid
 other engines or real devices. A gate closes only on the production implementation, with browser,
 device and version recorded; an unavailable check is reported, never implied.
 
-| Gate                                                 | Closed in                           | Notes                                                                                                    |
-| ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Actual self-hosted Geist and Geist Mono              | Stage 1                             | Re-measure line lengths, table widths and 320px layouts with the real fonts                              |
-| Rendered contrast in production                      | Stage 1; re-run in Stage 7          | Re-run in Stage 7 (Chromium, both themes): no failure                                                    |
-| Firefox and WebKit                                   | Stage 7                             | Pass (automated, headless Firefox 162.0, WebKit 27.2); engine differences recorded in the Stage 7 result |
-| Real Safari                                          | Stage 7                             | Open: WebKit automation is not Safari; owner checklist                                                   |
-| 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | Chromium: clean after Stage 7. Actual browser zoom is an owner check                                     |
-| Forced colours                                       | Stage 7                             | Rules added; Chromium emulation passes. Windows contrast themes are an owner check                       |
-| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Automated semantics pass; VoiceOver and other screen readers are an owner check                          |
-| Real phone and tablet touch, rotation and safe areas | Stage 4                             | Emulation does not count as a real-device result                                                         |
-| Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | Chromium (Stage 7): a choice in one tab reaches the other; it persists across reload                     |
-| Real-browser favicon checks                          | Stage 8 at the latest               | Owner-run, [BRAND.md](../branding/BRAND.md) §10; already open for the shipped R3 favicon                 |
+| Gate                                                 | Closed in                           | Notes                                                                                                                     |
+| ---------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Actual self-hosted Geist and Geist Mono              | Stage 1                             | Re-measure line lengths, table widths and 320px layouts with the real fonts                                               |
+| Rendered contrast in production                      | Stage 1; re-run in Stage 7          | Re-run in Stage 7 (Chromium, both themes): no failure                                                                     |
+| Firefox and WebKit                                   | Stage 7                             | Pass (automated, headless Firefox 162.0, WebKit 27.2); engine differences recorded in the Stage 7 result                  |
+| Real Safari                                          | Stage 7                             | Open: WebKit automation is not Safari; owner checklist                                                                    |
+| 200% text resizing and 400% reflow                   | Stages 2 and 4; complete in Stage 7 | Chromium: clean after Stage 7. Actual browser zoom is an owner check                                                      |
+| Forced colours                                       | Stage 7                             | Rules added; Chromium emulation passes. Windows contrast themes are an owner check                                        |
+| Screen readers and other assistive technology        | Stage 7 (Stage 3: automated only)   | Automated semantics pass; VoiceOver and other screen readers are an owner check                                           |
+| Real phone and tablet touch, rotation and safe areas | Stage 4                             | Emulation does not count as a real-device result                                                                          |
+| Theme synchronization across tabs                    | Stage 1; menu in Stage 4            | Chromium (Stage 7): a choice in one tab reaches the other; it persists across reload                                      |
+| Real-browser favicon checks                          | Stage 8 at the latest               | Open: shipped files match the BRAND.md §12 checksums (Stage 8); tabs, bookmarks and the home-screen icon are owner checks |
+| Owner visual review                                  | Stage 8                             | Open: final owner acceptance. Header destination placement approved 2026-12-12 (as shipped in Stage 4)                    |
 
 ## Scope discipline
 
