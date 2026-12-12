@@ -21,9 +21,32 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-12 · Stage 8: final design QA and release readiness · Branch
+  `design/stage-8-final-qa`, from `9decfb6` (`origin/main`, Stage 7 merged as #257). Documentation
+  only. Committed and opened as a PR on the owner's word; not merged or deployed.**
+  - **Result:** no tracked design drift and no open P1/P2 defect. The 170 production tokens equal
+    the approved reference and the r4 archive. No accessibility shade change was ever made. The
+    removed legacy tokens, remote fonts and motion/dialog packages have zero consumers. The shipped
+    favicon files match the BRAND.md §12 register. Details are in the
+    [Stage 8 result](design/implementation-plan.md).
+  - **Evidence reuse:** `9decfb6` has the same tree as the reviewed Stage 7 head, so the Stage 5–7
+    browser, financial and performance results stand and were not re-run. Node 26.12.1 typecheck,
+    tracked-file ESLint, token audit, 2,593 tests and the build pass.
+  - **Approved:** Journal records first (deviation from the prototype). The Research and Journal
+    links stay beside the header controls, not beside the brand, as shipped in Stage 4 (owner
+    decision, 2026-12-12).
+  - **Open, owner only:** final acceptance, real Safari, actual browser zoom, screen readers, Windows
+    contrast themes, real phones and tablets (including native select height), real-browser
+    favicons. The checklist is in the private Stage 8 package. CI gates: Node 22 clean checkout and
+    database tests. The redesign is release-ready but not accepted until these close.
+  - **Maintenance:** new colours go through `docs/design/tokens.css`, `src/tokens.css` and
+    `token-reference.md` together, with the token audit as the guard. New controls reuse the
+    canonical components in `src/components/ui`. Motion uses the duration and ease tokens, and
+    reduced motion removes it. Times use `RecordedTime`/`TechnicalTime` and keep the source
+    precision.
+
 - **2026-12-12 · Stage 7: motion, performance and hardening · Branch `design/stage-7-hardening`,
-  from `440d264` (`origin/main`, Stage 6 merged). Local implementation and review package only:
-  nothing staged, committed, pushed or deployed.**
+  from `440d264` (`origin/main`, Stage 6 merged). Merged as #257 (`9decfb6`).**
   - **Motion:** toasts now use the 200 ms overlay token with ease-out, and the daily chevron uses
     the disclosure token. The not-found link is the canonical `Button`. Reduced motion removes
     every transition and animation. There is no `will-change`, blur, glow, spring or JavaScript
@@ -50,8 +73,7 @@ user decides whether to act, and where; the web workspace places no orders.
   - **Not done:** real Safari (WebKit is not Safari), actual browser zoom, Windows contrast themes,
     screen readers and real devices (owner checklist in the private package); the Node 22
     clean-checkout CI gate.
-  - **Next:** owner review of the private package; staging, PR and merge only on the owner's word.
-    Stage 8 has not started.
+  - **Next:** done: owner review, PR #257, merge.
 
 - **2026-12-12 · Stage 6: Journal redesign · Branch `design/stage-6-journal`, from `b9bbd805`
   (`origin/main`, Stage 5 merged). Local implementation and review package only: nothing staged,
