@@ -21,6 +21,30 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-12 · Public presentation alignment · Branch `design/public-presentation-alignment`,
+  from `12c68a5` (`origin/main`, Stage 8 merged as #258). Review accepted; committed and opened as
+  a PR on the owner's word; not merged or deployed.**
+  - **Changed:** the GitHub Pages product page (`docs/site`) now uses the approved design language:
+    Platinum & Sapphire roles, Sharp Precision geometry, self-hosted Geist and Geist Mono
+    (byte-identical copies in `docs/site/fonts/`), light and dark lockups chosen by the reader's
+    colour scheme, a 2 px Sapphire focus ring, colour-only hover feedback removed under reduced
+    motion, and touch targets under the touch rule. Copy uses **Model Evidence** and scopes the
+    no-orders statement to the web workspace (BRAND.md §1). Static HTML and CSS only; the Pages
+    workflow is unchanged. The README status badge is slate instead of Coral.
+  - **Guard:** the design token audit now checks `docs/site/styles.css`: its copied values must
+    equal `docs/design/tokens.css`, and it may declare nothing else or use a colour literal
+    ([PAGES.md](PAGES.md#design)).
+  - **Verified** in Chrome 158 at 320–1920 px in both themes, plus Firefox 162 and WebKit 27.2:
+    no horizontal overflow (also with the browser text size doubled), Geist loaded, no text below
+    4.5:1 (lowest 5.43:1 light, 6.47:1 dark), control borders 3.5:1, no request outside the page.
+    The two `docs/screenshots` files are documented as historical; nothing public shows them.
+  - **Final corrections:** tagline approved (BRAND.md 1.3.1); the engineering list describes
+    read-only account records instead of retired simulated holdings; card 03 is Journal; the page
+    serves a byte-identical Social Preview copy as `og:image`; the audit fails when a required
+    dark override is missing; every link meets the touch rule by its real hit area.
+  - **Owner:** confirm the repository's custom Social Preview is the 1 December
+    `popup-social-preview.png`; check the page in real Safari after deployment.
+
 - **2026-12-12 · Stage 8: final design QA and release readiness · Branch
   `design/stage-8-final-qa`, from `9decfb6` (`origin/main`, Stage 7 merged as #257). Documentation
   only. Committed and opened as a PR on the owner's word; not merged or deployed.**

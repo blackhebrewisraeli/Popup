@@ -10,7 +10,7 @@ A private Binance Spot workspace for reviewing daily candidates, checking intrad
 recording manual trading decisions.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/blackhebrewisraeli/Popup/ci.yml?branch=main&label=CI)](https://github.com/blackhebrewisraeli/Popup/actions/workflows/ci.yml)
-[![Stage: private testing](https://img.shields.io/badge/stage-private_testing-ff7a5c)](docs/PRODUCT_STATUS.md)
+[![Stage: private testing](https://img.shields.io/badge/stage-private_testing-475569)](docs/PRODUCT_STATUS.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 

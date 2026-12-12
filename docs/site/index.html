@@ -6,113 +6,127 @@
     <title>Popup — Daily candidates, model evidence and manual Spot records</title>
     <meta
       name="description"
-      content="Popup is an open-source research prototype in private testing: a dated daily shortlist of liquid Binance Spot pairs, explainable daily-candle model scans, and records of trades placed by hand. Popup places no orders."
+      content="Popup is an open-source research prototype in private testing: a dated daily shortlist of liquid Binance Spot pairs, transparent model evidence from closed daily candles, and records of trades placed by hand. The web workspace places no orders."
     />
-    <meta name="theme-color" content="#101114" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F3F5F9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11151D" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content="Popup — Private market research workspace" />
     <meta
       property="og:description"
-      content="Dated daily candidates, explainable model scans, and manual Spot records. Currently in private testing."
+      content="Dated daily candidates, transparent model evidence, and manual Spot records. Currently in private testing."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://blackhebrewisraeli.github.io/Popup/" />
+    <meta
+      property="og:image"
+      content="https://blackhebrewisraeli.github.io/Popup/popup-social-preview.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Popup logo with the text: Private market research workspace. Market discovery, transparent model evidence and decision records. The web workspace places no orders and gives no investment advice."
+    />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="shell nav">
-      <a class="brand" href="#" aria-label="Popup home"
+      <a class="brand" href="./" aria-label="Popup home"
         ><picture
-          ><source srcset="popup-lockup-light.svg" media="(prefers-color-scheme: light)" />
-          <img src="popup-lockup-dark.svg" width="167" height="39" alt="" /></picture
+          ><source srcset="popup-lockup-dark.svg" media="(prefers-color-scheme: dark)" />
+          <img src="popup-lockup-light.svg" width="167" height="39" alt="" /></picture
       ></a>
       <nav aria-label="Main navigation">
         <a href="#workflow">Workflow</a><a href="#engineering">Engineering</a
-        ><a href="https://github.com/blackhebrewisraeli/Popup">GitHub ↗</a>
+        ><a href="https://github.com/blackhebrewisraeli/Popup"
+          >GitHub&nbsp;<span aria-hidden="true">↗</span></a
+        >
       </nav>
     </header>
     <main id="main">
       <section class="shell hero" aria-labelledby="hero-title">
         <div class="intro">
-          <p class="eyebrow">
-            <span class="dot" aria-hidden="true"></span> OPEN SOURCE · PRIVATE TESTING
-          </p>
-          <h1 id="hero-title">Understand<br />the signal<span class="coral">.</span></h1>
+          <p class="eyebrow"><span class="badge">Private testing</span> Open source</p>
+          <h1 id="hero-title">Understand<br />the signal.</h1>
           <p class="lede">Inspect the evidence. Record the decision.</p>
-          <p class="muted">
+          <p class="copy">
             A focused workspace for a dated daily shortlist of liquid Binance Spot pairs,
-            explainable daily-candle model scans, and records of trades placed by hand.
+            transparent model evidence from closed daily candles, and records of trades placed by
+            hand.
           </p>
           <div class="actions">
-            <a class="button primary" href="https://popup-signals.vercel.app">Open the app ↗</a
+            <a class="button primary" href="https://popup-signals.vercel.app"
+              >Open the app <span aria-hidden="true">↗</span></a
             ><a class="button" href="https://github.com/blackhebrewisraeli/Popup#readme"
               >Read the documentation</a
             >
           </div>
-          <p class="small muted">
-            Pre-beta. The app runs at popup-signals.vercel.app and places no orders. This page is an
-            overview only.
+          <p class="note">
+            Pre-beta. The web workspace runs at popup-signals.vercel.app and places no orders. This
+            page is an overview only.
           </p>
         </div>
-        <aside class="evidence" aria-label="Illustrative workflow, no market data">
+        <aside class="evidence" aria-label="Workflow illustration, no market data">
           <div class="panel-top">
-            <span>POPUP / RESEARCH</span><span class="pill">Workflow illustration</span>
+            <span>Popup / Research</span><span class="badge">Workflow illustration</span>
           </div>
           <h2>Evidence before action.</h2>
-          <p class="muted">Every result deserves context.</p>
-          <div class="evidence-row">
-            <span class="step">01</span>
-            <div>
-              <h3>Source &amp; coverage</h3>
-              <p>Know what was observed and what is missing.</p>
-            </div>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <div class="evidence-row">
-            <span class="step">02</span>
-            <div>
-              <h3>Factors &amp; regime</h3>
-              <p>See the conditions behind the model score.</p>
-            </div>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <div class="evidence-row">
-            <span class="step">03</span>
-            <div>
-              <h3>Compare &amp; record</h3>
-              <p>Review what changed, then record your own decision.</p>
-            </div>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <div class="panel-bottom">
-            Illustration only · No prices, signals, or performance claims
-          </div>
+          <p>Every result deserves context.</p>
+          <ol class="steps">
+            <li>
+              <span class="step" aria-hidden="true">01</span>
+              <div>
+                <h3>Source &amp; coverage</h3>
+                <p>Know what was observed and what is missing.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step" aria-hidden="true">02</span>
+              <div>
+                <h3>Factors &amp; regime</h3>
+                <p>See the conditions behind the model score.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step" aria-hidden="true">03</span>
+              <div>
+                <h3>Compare &amp; record</h3>
+                <p>Review what changed, then record your own decision.</p>
+              </div>
+            </li>
+          </ol>
+          <p class="note">Illustration only · No prices, signals, or performance claims</p>
         </aside>
       </section>
       <div class="strip">
-        <div class="shell">
-          DATED DAILY CANDIDATES <span aria-hidden="true">/</span> REPRODUCIBLE INPUTS
-          <span aria-hidden="true">/</span> READ-ONLY ACCOUNT ACCESS
-        </div>
+        <p class="shell">
+          Dated daily candidates <span aria-hidden="true">/</span> Reproducible inputs
+          <span aria-hidden="true">/</span> Read-only account access
+        </p>
       </div>
       <section class="shell section" id="workflow" aria-labelledby="workflow-title">
-        <p class="eyebrow">THE WORKSPACE</p>
+        <p class="eyebrow">The workspace</p>
         <h2 id="workflow-title">One question. A clearer path to evidence.</h2>
         <div class="cards">
           <article>
-            <span class="index">01 / RESEARCH</span>
+            <span class="index">01 / Research</span>
             <h3>Start with dated candidates.</h3>
             <p>
               Research opens on a daily shortlist of Binance Spot pairs ranked by 24-hour quote
-              volume. Open the exact pair's intraday chart on TradingView and use Model scan (1D) to
-              review daily-candle context.
+              volume. Open the exact pair's intraday chart on TradingView and use Model Evidence to
+              review context from closed daily candles.
             </p>
             <a href="https://github.com/blackhebrewisraeli/Popup/blob/main/docs/MARKET_SCANNER.md"
-              >Research workflow →</a
+              >Research workflow <span aria-hidden="true">→</span></a
             >
           </article>
           <article>
-            <span class="index">02 / MANUAL SPOT</span>
+            <span class="index">02 / Manual Spot</span>
             <h3>Record what you did.</h3>
             <p>
               Record a decision to stay out or a trade placed by hand on Binance. Keep the source
@@ -120,11 +134,11 @@
             </p>
             <a
               href="https://github.com/blackhebrewisraeli/Popup/blob/main/docs/MANUAL_SPOT_EXPERIMENTS.md"
-              >Manual Spot records →</a
+              >Manual Spot records <span aria-hidden="true">→</span></a
             >
           </article>
           <article>
-            <span class="index">03 / ACCOUNT</span>
+            <span class="index">03 / Journal</span>
             <h3>Keep the boundary clear.</h3>
             <p>
               The owner-only Binance Spot connection reads balances and finite execution history.
@@ -132,7 +146,7 @@
             </p>
             <a
               href="https://github.com/blackhebrewisraeli/Popup/blob/main/docs/BINANCE_SPOT_ACCOUNT.md"
-              >Read-only account scope →</a
+              >Read-only account scope <span aria-hidden="true">→</span></a
             >
           </article>
         </div>
@@ -148,13 +162,13 @@
         aria-labelledby="engineering-title"
       >
         <div>
-          <p class="eyebrow">BUILT FOR INSPECTION</p>
+          <p class="eyebrow">Built for inspection</p>
           <h2 id="engineering-title">The implementation<br />is part of the story.</h2>
-          <p class="muted">TypeScript · React · TanStack Start · Supabase · TradingView</p>
+          <p class="copy">TypeScript · React · TanStack Start · Supabase · TradingView</p>
           <a
             class="text-link"
             href="https://github.com/blackhebrewisraeli/Popup/blob/main/ARCHITECTURE.md"
-            >Explore the architecture ↗</a
+            >Explore the architecture <span aria-hidden="true">↗</span></a
           >
         </div>
         <ul class="principles">
@@ -170,8 +184,12 @@
             <p>Versioned input contracts, saved evidence, and offline scan reproduction.</p>
           </li>
           <li>
-            <h3>Accounting with invariants</h3>
-            <p>Atomic ledger transitions, FIFO lots, and isolated real and simulated holdings.</p>
+            <h3>Read-only account records</h3>
+            <p>
+              Binance Spot balances and execution history through read-only credentials, linked to
+              journal records. Reconciliation withholds figures when the history cannot support
+              them.
+            </p>
           </li>
           <li>
             <h3>Checks in the repository</h3>
@@ -180,9 +198,9 @@
         </ul>
       </section>
       <section class="shell section status" aria-labelledby="status-title">
-        <p class="eyebrow">CURRENT STAGE</p>
+        <p class="eyebrow">Current stage</p>
         <h2 id="status-title">Private testing. Measured progress.</h2>
-        <p>
+        <p class="copy">
           Popup is in pre-beta development. Current work prioritizes the owner's workflow, reliable
           evidence, and clear limits. Investment performance has not been established; model scores
           are not probabilities of profit, and the daily rank is not a score.
@@ -190,15 +208,15 @@
         <a
           class="button"
           href="https://github.com/blackhebrewisraeli/Popup/blob/main/docs/PRODUCT_STATUS.md"
-          >Capabilities &amp; current priorities →</a
+          >Capabilities &amp; current priorities <span aria-hidden="true">→</span></a
         >
       </section>
     </main>
     <footer class="shell">
       <div class="brand">
         <picture
-          ><source srcset="popup-lockup-light.svg" media="(prefers-color-scheme: light)" />
-          <img src="popup-lockup-dark.svg" width="167" height="39" alt="Popup"
+          ><source srcset="popup-lockup-dark.svg" media="(prefers-color-scheme: dark)" />
+          <img src="popup-lockup-light.svg" width="167" height="39" alt="Popup"
         /></picture>
       </div>
       <p>
@@ -206,8 +224,9 @@
         <a href="https://github.com/blackhebrewisraeli">Shimon Esterkin</a> ·
         <a href="https://github.com/blackhebrewisraeli/Popup/blob/main/LICENSE">MIT License</a>
       </p>
-      <p class="small muted">
-        Research software. Places no orders. Informational use, not financial advice.
+      <p class="note">
+        Research software for informational use. The web workspace places no orders and gives no
+        investment advice.
       </p>
     </footer>
   </body>

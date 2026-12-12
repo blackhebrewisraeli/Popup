@@ -23,7 +23,7 @@ The served `index.html` and `styles.css` matched `docs/site` on `main` byte for 
 The two links are kept apart. The application itself is <https://popup-signals.vercel.app>: the
 README labels it **Open the app ↗** and shows its host, and the page's primary button has the same
 label. This page is labeled **Product page** (overview only) in the README. The repository Website
-field still points to the hosted app; changing it is an owner decision.
+field points to this page (checked 12 December 2026).
 
 Only `docs/site` is uploaded. The workflow does not publish the rest of `docs`, raw market data,
 research stores, account data, or application environment variables. It installs no dependencies
@@ -37,20 +37,46 @@ From the repository root:
 python3 -m http.server 4173 --directory docs/site
 ```
 
-Open `http://localhost:4173`. Check desktop and 375 px widths, keyboard navigation, the skip link,
-and both light and dark system themes. The page has no JavaScript or external font dependency.
+Open `http://localhost:4173`. Check 320 px to wide desktop widths, keyboard navigation, the skip
+link, both light and dark system themes, reduced motion, and a doubled browser text size. The page
+has no JavaScript and makes no request outside its own folder.
 
-## README screenshots
+## Design
+
+The page shares the application's visual identity ([DESIGN.md](../DESIGN.md)): Platinum & Sapphire
+colour roles, Sharp Precision geometry (2 px controls, 4 px panels, borders instead of shadows),
+Geist and Geist Mono, the R3 lockup, a 2 px Sapphire focus ring, and colour-only hover feedback
+that reduced motion removes. It stays an editorial overview with a larger headline; its workflow
+panel is a labeled illustration, not a picture of the application. It follows the reader's system
+colour scheme, because it has no theme switch.
+
+- **Tokens.** `site/styles.css` starts with copies of the approved values from
+  [design/tokens.css](design/tokens.css) under the same names: light in `:root`, dark in a
+  `prefers-color-scheme: dark` block. The design token audit (`scripts/designTokens.ts`, run by
+  `npm test`) fails if a copy differs from the reference, if the file declares any other custom
+  property or uses a token it did not copy, or if it contains a colour literal. Copy a token into
+  both blocks (dark only where the reference has a dark value) before using it.
+- **Fonts.** `site/fonts/` holds byte-identical copies of `public/fonts/geist/`: the two variable
+  WOFF2 files and `OFL.txt`, which the licence requires alongside them. After a font update, copy
+  them again and check from the repository root; no output means no drift:
+
+  ```sh
+  for f in Geist-Variable.woff2 GeistMono-Variable.woff2 OFL.txt; do
+    cmp -s "public/fonts/geist/$f" "docs/site/fonts/$f" || echo "drift: $f"
+  done
+  ```
+
+## Historical screenshots
 
 [`screenshots/`](screenshots/) holds two captures of the real application from a local development
-build of `main` at `cba3d86`: dark theme, 1280 px viewport at 2× scale, cropped only. Since 20
-November 2026 the README shows only `research-example-scan.png`. The landing page's example scan
-markup is unchanged since that capture; only a paragraph below the cropped area changed.
-
-`paper-desk-order-ticket.png` is kept as a historical file and is no longer shown: the Paper Desk
-was paused in [#207](https://github.com/blackhebrewisraeli/Popup/pull/207), and the image would present a retired flow as current. Daily candidates and
-Account are not pictured either. Neither has a labeled synthetic mode, and filling them with
-made-up pairs, balances, or trades would misrepresent real records.
+build of `main` at `cba3d86`: dark theme, 1280 px viewport at 2× scale, cropped only. Both show the
+interface before the redesign (Coral, DM Sans) and views that no longer exist, so neither is
+current product presentation. The README stopped showing `research-example-scan.png` in
+[#234](https://github.com/blackhebrewisraeli/Popup/pull/234), which also removed the signed-out
+example scan. `paper-desk-order-ticket.png` stopped being shown earlier: the Paper Desk was paused
+in [#207](https://github.com/blackhebrewisraeli/Popup/pull/207). Neither the README nor the product
+page shows an application screenshot. Both files are kept as historical evidence of what was
+shown at the time.
 
 | File                          | View                                                                  | Data shown                                                                                                                                                       |
 | ----------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +97,8 @@ account, credential, balance, execution history, or scan artifact was involved.
   quotes. The isolated preview has none, so the image shows an unsubmitted order. With market data
   blocked, the Paper Desk chart has no candles; the crop ends above it.
 
-Replace an image only with a new capture made the same way. Never edit the figures in it.
+Never edit the figures in these files. A future current screenshot needs a real capture of the
+redesigned application with clearly labeled synthetic fixtures, kept apart from this folder.
 
 ## GitHub Social Preview
 
@@ -79,8 +106,8 @@ Replace an image only with a new capture made the same way. Never edit the figur
 repository card, rendered opaque from
 [`branding/popup-social-preview.svg`](branding/popup-social-preview.svg). Both use the approved R3
 lockup and the approved brand copy, with every letter outlined: there is no live text to edit.
-Redrawn on 1 December 2026; until the owner uploads the new PNG, GitHub keeps showing the previous
-card.
+Redrawn on 1 December 2026 in the Platinum & Sapphire palette. On 12 December 2026 the repository
+used a custom image; whether it is this file is checked by the owner in GitHub settings.
 
 To publish it, the owner opens **Settings → General → Social preview → Edit → Upload an image…**
 and uploads `docs/branding/popup-social-preview.png`. Changing the copy means outlining new text
@@ -90,9 +117,13 @@ checksums ([BRAND.md](branding/BRAND.md) §12, §13).
 ## Editing
 
 - `site/index.html`: product copy, semantic structure, links, and metadata.
-- `site/styles.css`: scoped theme tokens and responsive layout.
+- `site/styles.css`: copied design tokens (see [Design](#design)) and responsive layout.
+- `site/fonts/`: copies of the self-hosted Geist fonts and their licence (see [Design](#design)).
 - `site/favicon.svg`: the approved adaptive favicon, a byte-identical copy of
   `branding/icons/favicon.svg`.
+- `site/popup-social-preview.png`: byte-identical copy of `branding/popup-social-preview.png`, the
+  page's `og:image` (absolute URL, 1280 × 640, with alt text). Replace it from the master after a
+  new Social Preview is approved; never edit the copy.
 - `site/popup-lockup-light.svg` and `site/popup-lockup-dark.svg`: byte-identical copies of the
   approved outlined lockups in `branding/logo/`, used in the header and footer and chosen by the
   reader's colour scheme. Never edit the copies; replace them from the masters (see

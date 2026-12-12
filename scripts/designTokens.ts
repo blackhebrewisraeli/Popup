@@ -11,7 +11,10 @@
 //     baseline does not allow;
 //   - a "/* #RRGGBB */" comment that does not match its OKLCH value;
 //   - a financial, system-outcome or destructive role that aliases another role;
-//   - a documented foreground/background pair below its WCAG 2.2 minimum in either theme.
+//   - a documented foreground/background pair below its WCAG 2.2 minimum in either theme;
+//   - a docs/site/styles.css token copy that differs from the reference or lacks a dark override
+//     the reference has, or a custom property, token use or colour literal outside that copy
+//     (the static product page, docs/PAGES.md).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -23,6 +26,8 @@ export interface DesignTokenInputs {
   tokenReference: string;
   baseline: string;
   stylesCss: string;
+  /** docs/site/styles.css, the static product page. */
+  siteCss: string;
   /** Component sources (src/**\/*.{ts,tsx,css}) by repository path, tokens.css and styles.css excluded. */
   sources: Record<string, string>;
 }
@@ -403,6 +408,44 @@ export function auditDesignTokens(input: DesignTokenInputs): DesignTokenAudit {
     }
   }
 
+  // docs/site/styles.css: copies of approved values under the same names, dark values in a
+  // prefers-color-scheme block (the page has no theme script). It declares nothing else.
+  const site = strip(input.siteCss);
+  const siteLight = /(?:^|\})\s*:root\s*\{([^}]*)\}/.exec(site)?.[1];
+  const siteDark = /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}\s*\}/.exec(
+    site,
+  )?.[1];
+  if (siteLight === undefined || siteDark === undefined)
+    fail('docs/site/styles.css needs a :root token copy and a prefers-color-scheme: dark copy');
+  const copied = decls(siteLight ?? '');
+  for (const [scope, block, expected] of [
+    ['light', siteLight, (t: string) => ref.light.get(t)],
+    ['dark', siteDark, (t: string) => ref.dark.get(t) ?? ref.light.get(t)],
+  ] as const) {
+    for (const [token, value] of decls(block ?? ''))
+      if (value !== expected(token))
+        fail(
+          `docs/site/styles.css (${scope}) ${token}: ${value}, reference ${expected(token) ?? 'missing'}`,
+        );
+  }
+  // A copied token with a reference dark value must be overridden too, or dark mode would
+  // silently keep the light value.
+  const darkCopied = decls(siteDark ?? '');
+  const darkMissing = [...copied.keys()].filter((t) => ref.dark.has(t) && !darkCopied.has(t));
+  if (darkMissing.length)
+    fail(`docs/site/styles.css (dark) misses reference overrides: ${darkMissing.join(', ')}`);
+  const siteRules = site.replace(siteLight ?? '', '').replace(siteDark ?? '', '');
+  const stray = [...decls(siteRules).keys()];
+  if (stray.length)
+    fail(`docs/site/styles.css declares outside its token copy: ${stray.join(', ')}`);
+  const uncopied = [...new Set([...site.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1] ?? ''))];
+  const missing = uncopied.filter((t) => !copied.has(t));
+  if (missing.length)
+    fail(`docs/site/styles.css uses tokens it does not copy: ${missing.join(', ')}`);
+  const siteLiterals = siteRules.match(LITERAL);
+  if (siteLiterals)
+    fail(`docs/site/styles.css contains colour literals: ${siteLiterals.join(', ')}`);
+
   return {
     failures,
     contrast: contrastRows,
@@ -430,6 +473,7 @@ export function readDesignTokenInputs(): DesignTokenInputs {
     tokenReference: read('docs/design/token-reference.md'),
     baseline: read('docs/design/token-migration-baseline.md'),
     stylesCss: read('src/styles.css'),
+    siteCss: read('docs/site/styles.css'),
     sources,
   };
 }
