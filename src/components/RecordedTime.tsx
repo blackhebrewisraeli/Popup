@@ -102,13 +102,20 @@ export function parseRecordedTime(value: string | number): ParsedRecordedTime | 
   };
 }
 
+/**
+ * The interface is English, so a local time is written in English whatever the browser's language
+ * (a Hebrew browser would otherwise mix Hebrew month names and bidi marks into English text). The
+ * time zone stays the browser's own.
+ */
+const DISPLAY_LOCALE = 'en-GB';
+
 function localText(
   date: Date,
   locale: string | undefined,
   timeZone: string | undefined,
   seconds: boolean,
 ) {
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(locale ?? DISPLAY_LOCALE, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

@@ -239,7 +239,7 @@ describe('quantity reconciliation flow: reads', () => {
     expect(button('Retrieve executions')).toHaveAttribute('aria-disabled', 'true');
     // Local time to the second, with its zone: never a bare clock time.
     expect(reasons().join(' ')).toMatch(
-      /can be requested from \d{2}:\d{2}:\d{2}\s?(AM |PM )?(GMT[+−-]?\d*|UTC)\S*, 60 s after the closing read \(in 59 s\)/,
+      /can be requested from \d{2}:\d{2}:\d{2} (GMT[+−-]?\d*|UTC)\S*, 60 s after the closing read \(in 59 s\)/,
     );
     fireEvent.click(button('Retrieve executions'));
     await act(async () => vi.advanceTimersByTime(30_000));
