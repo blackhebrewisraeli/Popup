@@ -2,7 +2,18 @@
 
 [← Product overview and setup](../README.md)
 
-Implementation details for the research workspace. Paper Desk and Build Portfolio are paused; the sections below that describe booking simulated trades document code that is kept but not mounted. For current scanner and account boundaries, start with the [product status](PRODUCT_STATUS.md).
+Use [Product status](PRODUCT_STATUS.md) for current Research and Journal capabilities,
+[Architecture](../ARCHITECTURE.md) for the implementation map, and [Release](RELEASE.md) for
+operational procedures. The [Pine parity report](PINE_PARITY_ASSESSMENT.md) owns the comparison
+contract and its evidence. The [Spot account runbook](BINANCE_SPOT_ACCOUNT.md) covers current
+account reads and [TradingView notifications](TRADINGVIEW_NOTIFICATIONS.md) covers received alerts.
+
+## Historical implementation notes
+
+The sections below preserve the former workspace design, Pine parity context and accounting
+details. Descriptions of the Paper Desk, Build Portfolio, Action Center, Live Tracking and
+public portfolio routes belong to that historical design. These interfaces were removed from
+the mounted workspace. Use the references above for deployed capabilities and operating status.
 
 ## The ecosystem
 

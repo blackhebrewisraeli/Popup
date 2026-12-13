@@ -1,5 +1,9 @@
 # ZeroChart — Milestone 0: Engineering Audit (Current-State Verification)
 
+> **Archived.** Findings and remediation entries below are historical evidence tied to
+> the stated baseline. Reverify a finding against current code and deployment before
+> adding it to the active backlog.
+
 **Branch:** `chore/milestone-0-engineering-audit` · **Base commit:** `255ae02` (main, 2026-10-16) · **Mode:** Read-only code audit (no `src/**`, test, config, or migration changes; docs only)
 
 > Classification key: **Status** = `Confirmed` | `Partially Resolved` | `Already Fixed` | `Not Reproducible` | `Requires Further Investigation`.

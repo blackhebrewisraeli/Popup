@@ -288,17 +288,18 @@ to count incomplete scans. The snapshots keep that whole population.
 
 ## Daily discovery (Binance Spot, unattended)
 
-Research › **Daily candidates** shows a dated shortlist collected once a day with no browser,
-agent session or owner token. It is discovery, not scoring: pairs to investigate later, never a
-BUY/SELL signal, a model score or evidence of profitability. Three sources stay apart:
+Research › **Daily candidates** shows the latest stored shortlist with its date and freshness.
+[Collection is paused](PRODUCT_STATUS.md#operating-status). The table describes the three paths
+and the Daily Discovery collection contract when enabled. Liquidity rank helps choose pairs for
+review and carries no claim about profitability.
 
-|          | Daily discovery                                                     | Market scan (legacy model scoring)  | Saved TradingView review                      |
-| -------- | ------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------- |
-| Runs     | Supabase Edge on pg_cron (`eu-west-1`), one 00:30 UTC slot a day    | In the browser, while Research open | The owner's agent session, by hand            |
-| Universe | Top 50 Binance Spot USDT pairs by 24h quote volume, chosen each day | `assets_status` rows                | Frozen `crypto-usdt-v1` and equity lists      |
-| Output   | Liquidity rank and inclusion reason; no score                       | Canonical score and setups          | Canonical score and setups, reproducible      |
-| Data     | Binance public REST (`exchangeInfo`, 24hr ticker)                   | Binance klines (crypto)             | TradingView bars via MCP; not collected daily |
-| Stored   | `discovery_batches`, `discovery_attempts` (owner-only)              | Not stored                          | Local files, or a file the owner opens        |
+|          | Daily discovery                                                                | Market scan (legacy model scoring)  | Saved TradingView review                      |
+| -------- | ------------------------------------------------------------------------------ | ----------------------------------- | --------------------------------------------- |
+| Runs     | When enabled: Supabase Edge on pg_cron (`eu-west-1`), one 00:30 UTC slot a day | In the browser, while Research open | The owner's agent session, by hand            |
+| Universe | Top 50 Binance Spot USDT pairs by 24h quote volume, chosen each day            | `assets_status` rows                | Frozen `crypto-usdt-v1` and equity lists      |
+| Output   | Liquidity rank and inclusion reason; no score                                  | Canonical score and setups          | Canonical score and setups, reproducible      |
+| Data     | Binance public REST (`exchangeInfo`, 24hr ticker)                              | Binance klines (crypto)             | TradingView bars via MCP; not collected daily |
+| Stored   | `discovery_batches`, `discovery_attempts` (owner-only)                         | Not stored                          | Local files, or a file the owner opens        |
 
 Code: `supabase/functions/_shared/dailyDiscovery.ts` (policy, verification, freshness; the board
 loads it through `src/lib/dailyDiscovery.ts`), `supabase/functions/_shared/dailyDiscoveryRun.ts`
@@ -361,8 +362,8 @@ day.
 
 GitHub-hosted runners get HTTP 451 from Binance. On 2026-11-19 the Supabase Edge runtime in
 `eu-west-1` reached both discovery endpoints ([Supabase Edge preflight](#supabase-edge-preflight)). The
-`daily-discovery` Edge Function runs the collector's own lifecycle there, and has been the
-collector since 2026-11-20 ([release record](#edge-release-record-2026-11-20)). Both entry points load
+`daily-discovery` Edge Function became the production collection path on 2026-11-20
+([release record](#edge-release-record-2026-11-20)). Its schedule is now paused. Both entry points load
 the same `_shared/dailyDiscovery.ts` and `_shared/dailyDiscoveryRun.ts`, so the policy identity,
 endpoints, evidence bytes, slot rules and storage contract are one implementation. The synthetic
 batches hash identically in Node and in the local Edge runtime.
@@ -423,8 +424,8 @@ from (values ('daily-discovery-0033', '33 0 * * *'), ('daily-discovery-0203', '3
 
 **One scheduler at a time.** The GitHub workflow collects only while the repository variable
 `DAILY_DISCOVERY_ENABLED` is `true`. Keep it unset on the Edge path: the `collect` job is then
-skipped, and its dispatch checks stay available. The Edge path collects only while
-`DISCOVERY_EDGE_ENABLED` is `true` and the cron jobs exist. If both ever ran, the primary key would
+skipped. Dispatch checks are available when the workflow itself is enabled. The Edge path collects
+on schedule only while `DISCOVERY_EDGE_ENABLED` is `true` and its cron jobs are active. If both ever ran, the primary key would
 still keep one batch per slot, with `unchanged` or `conflict` attempts from the loser. Don't rely on
 it.
 
@@ -578,13 +579,13 @@ request 5849 at 22:46:10Z. The platform served it in `eu-west-1` (requested and 
 | `ticker/24hr?type=MINI` | 200  | ok      | 257 ms   | 3,754 entries; 526 of the 526 pairs with a valid current 24-hour figure |
 
 That settles reachability from this runtime for one moment, and nothing else. No batch or attempt
-was collected or stored (pg_net keeps only its own response row), and discovery stays disabled. The collector still runs only on GitHub-hosted runners;
-moving it is a separate change.
+was collected or stored in that preflight. It preceded the Edge collector release described above.
 
 ### Activation
 
-Nothing collects until the owner turns it on. Each step needs the previous one. These steps are the
-GitHub Actions path. For the Supabase Edge path, use steps 1 and 2 here, then the
+This is the activation runbook. The deployed collector remains paused. Before any reactivation,
+obtain owner approval, choose a single scheduler and verify batch freshness monitoring. The steps
+below document the GitHub Actions path. For the Supabase Edge path, use steps 1 and 2 here, then the
 [Edge collector](#edge-collector) release sequence.
 
 1. Apply the migration ([RELEASE.md](RELEASE.md#daily-discovery-20261119120000)).
@@ -609,7 +610,8 @@ GitHub Actions path. For the Supabase Edge path, use steps 1 and 2 here, then th
 6. After the first run, check its summary (status `complete`, `partial` or `empty`) and open
    Research › Daily candidates as the owner.
 
-To pause, unset the variable; history stays as recorded.
+To pause the GitHub Actions path, unset its enable variable or disable its workflow. The Supabase
+path is paused separately by disabling its scheduled jobs. Both paths preserve stored history.
 
 **Attempt on 2026-11-19 (UTC): blocked at step 4.** At `9c00896`, with the variable unset,
 synthetic acceptance passed on the runner

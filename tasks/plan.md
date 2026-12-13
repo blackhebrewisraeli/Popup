@@ -1,5 +1,10 @@
 # Implementation Plan: ZeroChart Opportunity Radar v1
 
+> **Archived.** This implementation plan preserves the Opportunity Radar v1 contract and
+> original approval gates. Refer to the [frozen specification](../docs/opportunity-radar.v1.json)
+> and [automation runbook](../docs/private-opportunity-radar-automation.md) for replay
+> and operational context.
+
 ## Overview
 
 Implement the frozen prospective contract in

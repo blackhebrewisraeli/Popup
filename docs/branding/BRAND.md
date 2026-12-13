@@ -6,8 +6,8 @@
 - **Status:** **Final artwork approved by the owner on 2026-12-01** after an independent review of
   the Phase 03.4 asset package. The symbol, lockups, favicon, ICO, Apple touch icon, clear space
   and minimum sizes are final (§3, §4, §7, §8, §12). The logo concept and geometry are closed.
-- **Still open:** formal trademark clearance (§11) and the browser checks listed in §10. The owner
-  must upload the new social preview in GitHub settings (§8).
+- **Closeout:** the owner confirmed the uploaded GitHub Social Preview and the desktop Chrome
+  favicon on 2026-12-12. Remaining checks are recorded in §10 and §16.
 - **Authorises:** the canonical assets in §8 and their integration in the application and the
   product page. Interface colour roles, typography and components belong to DESIGN.md.
 
@@ -320,9 +320,10 @@ desktop app and in Google Chrome:
 - Integrated application, light and dark at 1440 and 375 px: logo colours, sizes and accessible
   names; no horizontal overflow.
 
-**Not yet verified:** 5 in real browser tabs. The Claude browser extension replaces tab icons in
-the tabs it controls, Safari was only available read-only, Firefox is not installed, and the
-system appearance was not switched. These are unavailable tests, not failures.
+**Production closeout (2026-12-12).** Desktop Chrome favicon and the uploaded GitHub Social Preview
+were checked by the owner. Favicon checks in other browsers, bookmarks and the home-screen icon
+were deferred. See the [closeout](../design/implementation-plan.md#initiative-closeout--2026-12-12)
+for scope.
 
 ## 11. Accessibility, similarity review and licences
 
@@ -468,13 +469,13 @@ and social preview copy uses Geist Medium (SHA-256 `bd73ca3934c6502c6f865bd9b630
 and Geist Regular (`674ccb412bf5f6bc75bb1658189f83daf6a4046d742da64bdd46e671fbd779e0`) from the same
 release; every text block was checked to sit inside its canvas margins.
 
-Covered paths, once produced:
+Covered paths:
 
 - `public/favicon.svg`, `public/favicon.ico` and `public/apple-touch-icon.png`;
 - `docs/site/favicon.svg`;
 - `docs/branding/popup-banner.svg`;
-- `docs/branding/popup-social-preview.svg` and `.png`, plus the upload date of the GitHub social
-  preview (not yet uploaded);
+- `docs/branding/popup-social-preview.svg` and `.png`. The owner confirmed the GitHub upload on
+  2026-12-12.
 - the inline SVG in `src/components/Brand.tsx`, recorded by its source master and path data rather
   than a file checksum.
 
@@ -544,8 +545,8 @@ The final logo is accepted only when:
 - [x] It is recognisable at 16 × 16 px (§10.3).
 - [x] Light and dark variants are equally polished and meet the §10.4 contrast results.
 - [x] Monochrome variants preserve the full concept (§10.1).
-- [ ] The favicon is legible on light and dark browser chrome (§8). Simulated chrome tones pass;
-      real browser tabs are not yet verified (§10).
+- [ ] Full browser coverage for light and dark favicon legibility (§8). Desktop Chrome was
+      checked at closeout. Other browser and icon surfaces were deferred (§10).
 - [x] The wordmark is optically balanced and outlined.
 - [x] It follows Platinum & Sapphire with no prohibited effect (§9).
 - [x] No copy or imagery implies trading, advice or financial promises (§1).
@@ -573,9 +574,9 @@ Still open:
 
 1. Formal trademark clearance and the deferred figurative searches (§11), before external
    distribution.
-2. Real-browser favicon checks in Chrome, Safari and Firefox (§10).
-3. Uploading the new social preview in GitHub settings (owner action).
-4. Review of the README tagline and the product page headline (§1).
+2. Favicon checks outside desktop Chrome, including bookmarks and the home-screen icon (§10).
+
+The owner approved the README tagline and the product page headline on 2026-12-12 (§1).
 
 ## 17. Principle
 

@@ -20,16 +20,18 @@ recording manual trading decisions.
 
 ## Daily workflow
 
-1. Open **Research → Daily candidates** and check the date and coverage. The shortlist is ranked
-   by rolling 24-hour quote volume. Each pair links to its intraday chart on TradingView.
+1. Open **Research → Daily candidates** and check the stored batch's date, freshness and coverage.
+   The shortlist is ranked by rolling 24-hour quote volume. Each pair links to its intraday chart on
+   TradingView.
 2. Select a pair to read its evidence, then open **Model Evidence** for context from closed daily candles. For a journal decision tied
    to a scan, open and reproduce a saved TradingView crypto snapshot in this tab.
 3. Record a reason to stay out or a Manual Spot experiment from the snapshot. In **Journal**,
    review recorded decisions and linked Binance Spot fills and maintain your own exit rules and
    observations.
 
-The daily shortlist is collected on a schedule. Creating a TradingView snapshot remains an
-owner-initiated local workflow. The workspace is restricted to the configured owner, and the
+Daily Discovery collection is paused. See [Product status](docs/PRODUCT_STATUS.md#operating-status)
+for the verified operating state. Creating a TradingView snapshot remains an owner-initiated local
+workflow. The workspace is restricted to the configured owner, and the
 Binance account connection is read-only. The model's scores and setups have no established
 investment performance.
 
