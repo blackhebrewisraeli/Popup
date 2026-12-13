@@ -601,10 +601,10 @@ below document the GitHub Actions path. For the Supabase Edge path, use steps 1 
 3. Add Actions secrets `SUPABASE_DISCOVERY_EMAIL` and `SUPABASE_DISCOVERY_PASSWORD`. The
    `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` variables already exist. Never add a service-role
    key.
-4. While disabled, dispatch **Daily Discovery** with `check: synthetic-acceptance`, then with
-   `check: binance-preflight`. The preflight needs HTTP 200. HTTP 451 means the runner's region is
-   blocked: keep discovery disabled and move the `collect` job to a self-hosted runner in a
-   supported region. Switching to another host or provider is a new policy version.
+4. Keep `DAILY_DISCOVERY_ENABLED` unset while enabling the workflow for validation. Dispatch
+   **Daily Discovery** with `check: synthetic-acceptance`, then `check: binance-preflight`. The
+   preflight needs HTTP 200. HTTP 451 means the runner's region is blocked. Keep collection off
+   until there is a supported runner. Switching to another host or provider is a new policy version.
 5. Set the repository variable `DAILY_DISCOVERY_ENABLED` to `true`. The next scheduled run
    collects. A dispatch outside 00:30–06:00 UTC records the slot as missed and fetches nothing.
 6. After the first run, check its summary (status `complete`, `partial` or `empty`) and open
