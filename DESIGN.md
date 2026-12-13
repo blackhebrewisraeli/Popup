@@ -26,11 +26,12 @@ verification, and any amendment that verification shows to be necessary, follow 
 reviewed changes. Provenance, the reference files and the revision history are in
 [docs/design/](docs/design/README.md).
 
-**Not implemented yet.** Production still uses the tokens in `src/styles.css`, DM Sans and
-JetBrains Mono. [docs/design/tokens.css](docs/design/tokens.css) is a reference specification; no
-production style imports it until Stage 1. Prototype results quoted here come from the review
-prototype in Chromium only. They are supporting evidence, not proof that the production redesign
-passes; the open acceptance gates are listed in §8.
+**Implementation closed with qualification.** Stages 0–8 shipped the redesign, including
+[production tokens](src/tokens.css) and self-hosted Geist and Geist Mono. The
+[closeout record](docs/design/implementation-plan.md#initiative-closeout--2026-12-12) records
+desktop production acceptance at `742dc49`, the deferred checks, and the distinction between
+production results and the historical Chromium prototype measurements. PR #261 recorded the
+closeout at `b56488a`.
 
 The approved direction is closed: the Platinum & Sapphire palette, Geist and Geist Mono, Sharp
 Precision geometry, the two-destination navigation, the canonical component architecture, the
@@ -165,8 +166,8 @@ artwork are unchanged.
 
 ### 2.2 Contrast, verified in the review prototype
 
-Measured on the review prototype in Chromium (archive r4). Production rendered contrast is a
-pending acceptance gate (§8).
+These measurements are from the Chromium review prototype (archive r4). See §8 for the
+production results.
 
 - **Token pairs.** The token audit checks 68 documented foreground/background pairs per theme
   (136 in all) from the OKLCH values: text 4.5:1, non-text 3:1. All pass.
@@ -182,9 +183,8 @@ pending acceptance gate (§8).
 
 Self-host Geist and Geist Mono from the verified release recorded in
 [BRAND.md](docs/branding/BRAND.md): WOFF2, `font-display: swap`, only the weights listed here. The
-repository does not contain the font files yet, so the review prototype rendered the declared
-fallbacks (system UI and system monospace). Its measurements are fallback measurements; Stage 1
-measures again with the real fonts (§8).
+review prototype measured system fallbacks. Stage 1 installed and measured the production
+[font files](public/fonts/geist/). See §8 for the recorded results.
 
 | Token pair                | Size / line | Weight  | Use                                            |
 | ------------------------- | ----------- | ------- | ---------------------------------------------- |
@@ -390,8 +390,8 @@ Design applies these existing rules; it never changes them.
     fractional-second digits there, so it cannot carry a microsecond value losslessly.
   - The local value may show less precision than the source (minutes or seconds); the exact value is
     always one step away.
-  - Not implemented. Production time handling changes only in the stages that own it (Stages 2, 5
-    and 6).
+  - See the [implementation record](docs/design/implementation-plan.md#timestamp-precision-decision)
+    for the shipped display and locale handling.
 - **Execution times.** Local time to the second; the disclosure adds UTC to the millisecond and the
   time exactly as Binance reports it (milliseconds since the epoch).
 - **Verification before display.** A batch or saved scan that fails verification is shown as a
@@ -453,7 +453,7 @@ return. Design cannot soften or hide these statements.
 
 Target WCAG 2.2 AA. The
 [responsive and accessibility acceptance matrix](docs/design/responsive-accessibility-matrix.md) is
-mandatory for implementation and records what the prototype has and has not verified. Highlights:
+part of the implementation contract. It records the scope of prototype verification. Highlights:
 
 - 4.5:1 ordinary text, 3:1 large text and essential non-text UI, measured as rendered;
 - a route `h1` on every view and a coherent heading and landmark structure;
@@ -466,22 +466,13 @@ mandatory for implementation and records what the prototype has and has not veri
 - Light, Dark and System verified in Chromium, Firefox, WebKit and real Safari when available;
   unavailable checks are reported, never implied.
 
-**Pending acceptance gates.** None of these has been performed. The review prototype's Chromium
-results are supporting evidence, not proof that the production redesign passes them. Each stays
-open until it passes on the production implementation, with browser, device and version recorded:
-
-1. actual self-hosted Geist and Geist Mono;
-2. rendered contrast in production;
-3. Firefox, WebKit and real Safari;
-4. 200% text resizing and 400% reflow;
-5. forced colours;
-6. screen readers and other assistive technology;
-7. real phone and tablet touch, rotation and safe areas;
-8. theme synchronization across tabs;
-9. real-browser favicon checks ([BRAND.md](docs/branding/BRAND.md) §10).
-
-The [implementation plan](docs/design/implementation-plan.md#pending-acceptance-gates) assigns each
-gate to the stage that must close it.
+**Acceptance closed with qualification.** The
+[closeout and acceptance results](docs/design/implementation-plan.md#initiative-closeout--2026-12-12)
+record the automated checks and desktop production review. The owner deferred physical phones
+and tablets, native Safari and mobile browsers, Windows accessibility settings, actual browser
+zoom, screen readers and other assistive technology, and favicon checks outside desktop Chrome.
+The [gate table](docs/design/implementation-plan.md#pending-acceptance-gates) distinguishes completed
+checks from deferred checks.
 
 ## 9. Content and voice
 
@@ -491,16 +482,15 @@ unsupported markets, or unavailable data.
 
 ## 10. Governance
 
-- Product truth lives in [PRODUCT.md](PRODUCT.md); approved brand artwork and geometry live in
-  [BRAND.md](docs/branding/BRAND.md).
+- [PRODUCT.md](PRODUCT.md) records product boundaries and approved decisions.
+  [BRAND.md](docs/branding/BRAND.md) owns approved artwork and geometry.
 - This system never changes financial algorithms, thresholds, ordering, execution, data policies,
   authentication, authorization, or schema.
 - Add a token only for a reusable semantic role, with a row in the token reference. No
   component-named colour tokens. Roles that differ in meaning stay separate literals.
 - Add a component variant only when behaviour or meaning differs, not for one-off decoration.
 - The approved document was tracked as `DESIGN.md` on 2026-12-09, before production redesign work
-  (Stage 0). Implementation proceeds in the gated stages of the
-  [implementation plan](docs/design/implementation-plan.md). Verification findings amend the tracked
-  document in their own reviewed changes; implementation never silently diverges from it.
-- [tokens.css](docs/design/tokens.css) stays a reference specification until Stage 1 introduces
-  the production tokens; it is not imported by application styles.
+  (Stage 0). The [implementation plan](docs/design/implementation-plan.md) records the completed
+  stages and accepted deviations. Changes to the frozen specification require owner approval.
+- [tokens.css](docs/design/tokens.css) is the canonical token reference. The token audit checks it
+  against the [production copy](src/tokens.css).

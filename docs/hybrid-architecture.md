@@ -1,5 +1,8 @@
 # ZeroChart — Hybrid Architecture Gap Analysis
 
+> **Archived.** This gap analysis records the proposed ZeroChart portfolio architecture.
+> See [Architecture](../ARCHITECTURE.md) for the implemented Popup workspace.
+
 **Companion to:** `docs/engineering-audit.md` (Milestone 0) · **Status:** M2-T1 client domain bridge complete; normalized cloud tables pending
 
 ## 1. Target Architecture (restated)

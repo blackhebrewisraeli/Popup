@@ -1,5 +1,11 @@
 # Private strategy-validation lab
 
+> **Historical research runbook.** This document describes the original daily strategy lab
+> and prospective campaign contracts for reproducibility. For the current workspace and
+> automation state, see [Product status](PRODUCT_STATUS.md). For later intraday research,
+> see the [frozen breakout](PERP_BREAKOUT_SCAN.md) and [failed-retest](PERP_SHORT_RETEST.md)
+> reports and their run assumptions.
+
 Popup has a browser-independent validation layer for the current implementation. It validates operational and decision behavior; it does **not** claim that the strategy is profitable or ready for paid use.
 
 ## Actual contract

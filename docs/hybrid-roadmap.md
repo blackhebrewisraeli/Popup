@@ -1,5 +1,9 @@
 # ZeroChart — Hybrid Roadmap (Milestone 1 & 2)
 
+> **Archived.** This is the ZeroChart Milestones 1–2 execution plan. Statuses and dependencies
+> describe that period. See [Product status](PRODUCT_STATUS.md) and the
+> [current handoff](AGENT_JOURNAL.md#current-handoff) for Popup.
+
 **Inputs:** `docs/engineering-audit.md` (findings F-_), `docs/hybrid-architecture.md` (blockers B_).
 **Ground rules for both milestones:** no fabricated market data; deterministic engines only; every task lands behind existing CI gates (`npm run typecheck`, `npm run lint`, `npm test`, `npm run build`); small, reviewable PRs; no dependency installs without explicit approval.
 
