@@ -1,5 +1,9 @@
 # Opportunity Radar v1 — implementation tasks
 
+> **Archived.** This checklist records Opportunity Radar v1 implementation and acceptance
+> evidence. Its checkboxes belong to that phase. Any future reactivation requires a fresh
+> review against the [runbook](../docs/private-opportunity-radar-automation.md).
+
 This checklist implements the frozen contract in `docs/opportunity-radar.v1.json`. Complete tasks in
 dependency order. Every task ends with its focused tests; checkpoints add the full repository gates.
 

@@ -7,17 +7,14 @@ owner has approved for the future and from what still needs an engineering feasi
 assessment. Visual design (palette, type scale, components) belongs in [DESIGN.md](DESIGN.md); the
 brand and logo specification is [docs/branding/BRAND.md](docs/branding/BRAND.md).
 
-- **Recorded:** 2026-11-29, against `main` at `2d0cf54`.
-- **Sources:** application code under `src/` and `supabase/functions/_shared/`,
-  [PRODUCT_STATUS.md](docs/PRODUCT_STATUS.md), [README.md](README.md), the agent journal, the
-  Phase 01 product and UX audit, the owner's Phase 02 decisions of 2026-11-29, and the
-  corrections from their independent review.
-- **Labels:**
-  - _Existing_ means present in the code at the commit above.
-  - _Approved direction_ means decided by the owner and not built.
-  - _Proposed_ means documented for review and not approved for implementation.
-  - _Engineering track_ items belong to a separate, future market-data workstream; none of them
-    is available.
+- **Original product decisions:** 2026-11-29, against main at `2d0cf54`.
+- **Implementation reviewed:** `b56488ac3c5a7c6eab50c8da920bfa573efcc1ec`. See
+  [Product status](docs/PRODUCT_STATUS.md) for dated operational evidence and the
+  [design closeout](docs/design/implementation-plan.md#initiative-closeout--2026-12-12)
+  for implementation and acceptance details.
+- **Labels:** _Implemented_ describes capabilities present at the reviewed commit. _Proposed_
+  items require approval. _Engineering track_ items require a separate feasibility assessment
+  and approval.
 
 ## Platform
 
@@ -58,7 +55,7 @@ reconciliation shows no figures, and a model score has no established investment
 
 Primary tasks, in the order the owner works:
 
-1. **Check the day's shortlist** (Research → Daily candidates). Confirm the batch date, collection
+1. **Check the stored shortlist** (Research → Daily candidates). Confirm the batch date, collection
    time, coverage and freshness, then review pairs ordered by rolling 24-hour quote volume.
 2. **Inspect a pair's chart.** Open the exact Binance Spot symbol's intraday chart on TradingView
    (external, new tab).
@@ -74,19 +71,19 @@ Primary tasks, in the order the owner works:
 
 Usage scenarios:
 
-- **Daily review at a desk.** Desktop browser, after the 00:30 UTC collection; the main scenario.
+- **Daily review at a desk.** Desktop browser, with a check of shortlist freshness before review.
 - **Away from the desk.** Checking the shortlist, alerts or a record on a phone. Must keep working
   at phone widths, at lower density.
 - **Retrospective review.** Re-reading a recorded decision with the evidence copied at recording
   time.
 
 Surrounding tools: Binance (where trades are placed by hand), TradingView (charts, owner-initiated
-local snapshot workflow, webhook alerts), Supabase (auth, storage, scheduled collection), Vercel
+local snapshot workflow, received alerts), Supabase (auth, storage, collection infrastructure), Vercel
 (hosting at popup-signals.vercel.app), GitHub Pages (the product overview page in `docs/site/`).
 
 ## Capabilities and Constraints
 
-### Existing, verified capabilities
+### Implemented capabilities
 
 | Area                        | Capability                                                                                                                                                                                                                                                                                                                                                                                     | Evidence in code                                                                                             |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -104,69 +101,30 @@ local snapshot workflow, webhook alerts), Supabase (auth, storage, scheduled col
 Outside the web workspace, the repository also contains research CLIs, scheduled collectors and
 an owner-approved Binance USDⓈ-M Futures execution Edge Function. Per
 [FUTURES_EXECUTION.md](docs/FUTURES_EXECUTION.md), live entries are off, no entry rule is
-approved, and every order would need the owner's per-proposal Telegram approval. This record does
-not verify its deployment status. The web workspace has no Futures interface and places no orders.
+approved, and every order would need the owner's per-proposal Telegram approval. See the
+[operating status](docs/PRODUCT_STATUS.md#operating-status) for the dated deployment evidence.
+The web workspace has no Futures interface and places no orders.
 
-### Approved direction (decided 2026-11-29, not implemented)
+### Implemented presentation decisions
 
-1. **Information architecture.**
-   - Research becomes a dedicated market research workspace: candidate discovery, market
-     scanning, asset analysis, filtering, comparison and compact alerts.
-   - Journal holds balances, executions, experiments, historical activity, no-entry decisions
-     and reconciliation.
-   - Duplication between the two (today, balances appear in both) is removed in a later
-     implementation phase.
-2. **Candidate presentation.** Financial overview, asset-first. The target table shows:
-   - asset name and ticker;
-   - price;
-   - 24-hour price change;
-   - 24-hour quote volume;
-   - classification, where applicable;
-   - access to the market chart.
-
-   The underlying trading pair stays identifiable.
-   - **Quote markets.** USDT and BTC are the permitted crypto quote markets, each in its own
-     market view. Raw quote volumes in different assets are never compared or ordered together.
-   - **Existing USDT list.** Its ordering (rolling 24-hour quote volume) and its historical policy
-     identity (`binance-spot-usdt-liquidity-v1`) are preserved.
-   - **Candidate count.** The 50-candidate limit belongs to the current collection policy, not to
-     the product. A different count needs a separately approved, versioned policy; historical
-     evidence and its verification semantics stay unchanged.
-   - Price, 24-hour change, asset names, BTC markets and any change of count depend on the
-     market-data engineering track (below) and need separate implementation approval.
-
-3. **Rank and score.** Synthetic rank and score leave the primary candidate presentation. Model
-   scores and their calculation evidence move to a secondary surface whose proposed user-facing
-   name is **Model Evidence** (previously called Model Diagnostics). The existing model-diagnostic
-   CLI ([MODEL_DIAGNOSTIC.md](docs/MODEL_DIAGNOSTIC.md)) keeps its name. Model calculations,
-   scores, thresholds, candidate ordering and execution logic do not change.
-4. **Time.** Times are displayed in local time with an explicit timezone label, with UTC available
-   in technical details. Stored timestamps, backend semantics, market session calculations and
-   trading windows do not change.
-   - _Proposed input policy (not approved for implementation):_
-     - Times are entered in local time, with the timezone shown.
-     - The UTC equivalent is shown before submission.
-     - A local time that does not exist (a daylight-saving gap) is rejected.
-     - A local time that occurs twice (a daylight-saving overlap) requires an explicit choice of
-       offset.
-   - Existing inputs, entered in UTC today, stay unchanged until an implementation is approved.
-5. **Theme.** System adaptive by default, with Light, Dark and System preferences. The explicit
-   preference persists, and changing theme preserves workspace state.
-6. **Devices.** A desktop-first, mobile-adaptive web application; no separate native application.
-   Every function stays available at supported sizes. Navigation, density, layout and interaction
-   adapt to the device.
-7. **Typography.** Geist for the interface and Geist Mono for numeric and technical data,
-   self-hosted, in one consistent hierarchy. The licence is recorded in BRAND.md.
-8. **Brand.** Platinum & Sapphire; Robinhood-inspired financial clarity; Raycast-inspired
-   interaction precision; Impeccable Operate methodology; the A3 Shifted Monogram; the lowercase
-   `popup.` wordmark. Final artwork, typography metrics, colour accessibility and geometry are
-   pending approval.
+- **Research and Journal.** Research holds Daily candidates, Model Evidence and saved-scan review.
+  Journal holds manual decision records, fills, balances, reconciliation and received alerts.
+- **Candidates and scores.** The USDT shortlist uses rolling 24-hour quote volume and the existing
+  `binance-spot-usdt-liquidity-v1` policy. Scores and calculations appear in Model Evidence.
+  The BTC destination identifies a future capability and shows an unavailable state. The
+  [model-diagnostic CLI](docs/MODEL_DIAGNOSTIC.md) retains its original name.
+- **Time.** Owner-facing displays show local time with an explicit offset and English formatting.
+  The UTC equivalent and source precision are available in technical details. Existing time
+  inputs remain UTC. See the [timestamp decision](docs/design/implementation-plan.md#timestamp-precision-decision).
+- **Design.** The desktop-first, mobile-adaptive web interface uses the Platinum & Sapphire
+  palette, R3 Dynamic artwork, self-hosted Geist and Geist Mono, and persistent System, Light
+  and Dark preferences. Acceptance was closed with the qualifications recorded in the
+  [design closeout](docs/design/implementation-plan.md#initiative-closeout--2026-12-12).
 
 ### Market-data engineering track (future, separate workstream)
 
-These requirements form a separate, future engineering workstream. Nothing here is implemented or
-approved for implementation. The track does not block design documentation, synthetic design
-prototypes or brand development.
+The items below require separate engineering and implementation approval. Preserve the existing
+USDT policy and avoid comparing raw quote volume across quote currencies.
 
 - **Candidate count and universe.** The 50-member limit is part of the current policy's identity
   (its SHA-256). A change needs a new, separately approved policy ID and an operational
@@ -174,6 +132,8 @@ prototypes or brand development.
 - **BTC-quoted markets.** The current policy and the TradingView crypto universe
   (`crypto-usdt-v1`) are USDT-only. BTC markets need their own policy and their own view, ordered
   within BTC and never mixed with USDT volumes.
+- **Candidate presentation.** Asset names, prices and 24-hour changes were identified as desired
+  additions to the existing asset-first list.
 - **Price and 24-hour price change.** The daily collector reads Binance's 24-hour MINI ticker but
   stores only quote volume and window times. Price and change are discarded today.
 - **Asset name metadata.** Binance exchange metadata gives base-asset codes, not names. A name
@@ -223,7 +183,7 @@ These hold for every future phase.
 ## Brand Commitments
 
 - Name **Popup**; wordmark **`popup.`**, lowercase.
-- Approved direction: Platinum & Sapphire, A3 Shifted Monogram, Geist and Geist Mono. Specified
+- Approved identity: Platinum & Sapphire, the Shifted Monogram concept, Geist and Geist Mono. Specified
   in [docs/branding/BRAND.md](docs/branding/BRAND.md). The final logo artwork (R3 Dynamic) was
   approved on 2026-12-01 (BRAND.md v1.3).
 - Voice: precise, plain and factual. Copy names what the product does and does not do.
@@ -250,8 +210,7 @@ These hold for every future phase.
 2. **Verify, then show.** Never display what cannot be traced or reproduced.
 3. **The owner decides.** The web workspace informs and records; it never places orders or
    advises.
-4. **One place per job** _(approved future principle; not yet true, since balances appear on both
-   Research and Journal today)_. Research is for looking; Journal is for what was decided and done.
+4. **One place per job.** Research supports review. Journal holds decisions, activity and balances.
 5. **Precision over decoration.** Clarity of state, time and source over visual effect.
 
 ## Accessibility & Inclusion
@@ -265,14 +224,13 @@ Target WCAG 2.2 AA in both themes:
 - Correct heading structure per route.
 - Targets of at least 24 px everywhere, and at least 44 px for primary actions on phones.
 
-Phase 01 found light-theme contrast failures and a missing `h1` on Research. Stage 1 (2026-12-10)
-measured no rendered contrast failure in either theme on synthetic Research, Journal and sign-in
-screens in Chromium; other browsers are not yet checked. The missing `h1` remains open.
+Stage 4 added the Research route heading. See the
+[closeout](docs/design/implementation-plan.md#initiative-closeout--2026-12-12) for performed checks
+and the remaining physical-device, native-browser and assistive-technology checks deferred by the owner.
 
 ## Open Decisions
 
-- Confirmation of **Model Evidence** as the user-facing name.
-- Implementation approval for the proposed time input policy.
-- Scope and scheduling of the market-data engineering track. It is a separate workstream and
-  does not block design.
-- Whether informational (non-financial) notices use Sapphire or a neutral tone.
+- **Proposed local time inputs.** Show the time zone and the UTC equivalent before submission.
+  Reject daylight-saving gaps and require an explicit offset for ambiguous local times. The
+  proposal requires separate implementation approval.
+- Scope and scheduling of the separate market-data engineering track.

@@ -4,7 +4,7 @@ Read this before starting a task. Use the linked PRs and technical docs for deta
 
 ## Current direction
 
-Popup helps the owner review a dated daily shortlist of liquid Binance Spot pairs, inspect the
+Popup helps the owner review a dated liquidity shortlist of Binance Spot pairs, inspect the
 model evidence on daily candles, and record trades placed by hand as Manual Spot experiments. The
 user decides whether to act, and where; the web workspace places no orders.
 
@@ -42,11 +42,24 @@ user decides whether to act, and where; the web workspace places no orders.
       exposure log before a confirmatory window is chosen.
   - **Next:** owner review of the draft PR. No further work on this rule.
 
-- **2026-12-12 · UI/UX redesign closed · Branch `design/ui-ux-closeout`, from `742dc49`
-  (`origin/main`, #260 merged). Documentation only; PR open, not merged or deployed.**
+- **2026-12-13 · Strategic reset and infrastructure verification.**
+  - **Verified:** production and `main` matched `b56488a`. Daily Discovery was paused on both
+    schedulers, with historical evidence retained and price-feed jobs continuing. See
+    [Product status](PRODUCT_STATUS.md#operating-status).
+  - **Recovery:** an isolated restore verified the database, RLS and Storage. The exercise excluded
+    Edge Function execution, running Realtime and the web app. The owner keeps the underlying
+    recovery evidence privately.
+  - **Research:** the [offline failed-retest experiment](PERP_SHORT_RETEST.md) did not support the
+    hypothesis on BTC, ETH and SOL under the recorded assumptions. Future intraday research starts
+    from a frozen hypothesis and a separate validation gate.
+  - **Next:** reconcile documentation, then record the approved baseline. TradingView account
+    cleanup coverage, one local research directory's backup status, Binance key permissions and
+    Telegram webhook status remain open in their workstreams.
+
+- **2026-12-12 · UI/UX redesign closed · [#261](https://github.com/blackhebrewisraeli/Popup/pull/261)
+  merged as `b56488a`. Desktop review baseline `742dc49`.**
   - **Closed:** Stages 0–8 (#250–#258), public presentation alignment (#259) and the timestamp
-    locale correction (#260) are merged. Production baseline `742dc49`; Platinum & Sapphire and the
-    R3 brand are live. Details in the
+    locale correction (#260) are merged. Platinum & Sapphire and the R3 brand shipped. Details in the
     [initiative closeout](design/implementation-plan.md#initiative-closeout--2026-12-12).
   - **#260:** local timestamps format with `en-GB` whatever the browser language. The time zone,
     UTC disclosure and source precision are unchanged. New owner-facing date formatters pass an
