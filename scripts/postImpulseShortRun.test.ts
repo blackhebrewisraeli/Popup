@@ -98,8 +98,8 @@ describe('post-impulse Short runner and post-hoc script (synthetic)', () => {
   it('loads bars and funding, treating zero-volume, malformed and duplicate rows as reported', async () => {
     const loaded = loadBars(await readFile(join(dir, 'btcusdt-5m.csv'), 'utf8'), M5);
     expect(loaded).toMatchObject({ invalid: 1, duplicates: 1, zeroVolume: 1 });
-    expect(loaded.bars.open.length).toBe(SERIES.length);
-    expect(Number.isNaN(loaded.bars.open[4000]!)).toBe(true);
+    expect(loaded.bars.open).toHaveLength(SERIES.length);
+    expect(loaded.bars.open[4000]).toBeNaN();
     const funding = loadFunding('fundingTime,fundingRate,markPrice\n1700000000123,0.0002,1\n');
     expect(funding).toEqual([{ time: 1_699_999_980_000, rate: 0.0002 }]);
   });
