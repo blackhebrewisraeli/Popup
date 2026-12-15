@@ -21,6 +21,27 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-15 · Post-impulse Short entry study (offline research) · Branch
+  `research/post-impulse-short-entry` (as-run archive `b9de7ea`, post-run note `d541d3f` and its
+  update); draft PR to `main` for owner review, not merged.**
+  - **Decision:** neither confirmation rule warrants further validation.
+    - B (breakdown) is NOT SUPPORTED.
+    - C (failed retest) is INCONCLUSIVE, and its edge is cost avoidance.
+    - All three entries lose after costs.
+    - Details are in the [report](POST_IMPULSE_SHORT_ENTRY.md) and the
+      [post-run note](POST_IMPULSE_SHORT_ENTRY_POST_RUN_NOTE.md).
+  - **Evidence:**
+    - A frozen single holdout run, independently replicated in Python.
+    - The archived hashes match the raw data, which stays out of Git.
+    - Two holdout events overlap the exact Invo BTC Short holding windows of 2026-11-23. Post-hoc
+      checks without them, and with the wider day-level windows, leave both verdicts unchanged.
+  - **Exposure:** the WS04 BTCUSDT evaluation window 2024-01-02 → 2026-08-28 is now EXPOSED.
+    - 2026-12-14 00:00 UTC only marks the end of this study's data. It does not mean later BTCUSDT
+      data is unseen.
+    - BTC chart windows inspected later, including in the wallet pilot, must be added to the note's
+      exposure log before a confirmatory window is chosen.
+  - **Next:** owner review of the draft PR. No further work on this rule.
+
 - **2026-12-13 · Strategic reset and infrastructure verification.**
   - **Verified:** production and `main` matched `b56488a`. Daily Discovery was paused on both
     schedulers, with historical evidence retained and price-feed jobs continuing. See
