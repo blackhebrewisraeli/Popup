@@ -13,6 +13,16 @@ dev, freeze, holdout). Data goes to `.zerochart-market-data/post-impulse-short/`
 
 ## Report — run of 2026-12-15
 
+> **Post-run note (2026-12-15).** See
+> [POST_IMPULSE_SHORT_ENTRY_POST_RUN_NOTE.md](POST_IMPULSE_SHORT_ENTRY_POST_RUN_NOTE.md).
+>
+> - **Invo dates.** The Invo case-study Shorts were on 2026-11-23, outside the exclusion used
+>   here. A labelled post-hoc sensitivity leaves both verdicts unchanged.
+> - **WS04.** The WS04 BTCUSDT window is now exposed.
+> - **Wording.** The missed-winners metric is relabelled.
+>
+> The result and verdicts below are as run. The as-run archive is commit `b9de7ea`.
+
 **Conclusion.** Neither confirmation rule shows enough out-of-sample improvement over the early
 entry to warrant further validation.
 
@@ -105,10 +115,18 @@ mostly received it.
   B's tail is slightly lower (p90 230 against 264). Where both trade, the confirmed entry sells
   later and lower. The rebound toward the broken level then gives it the larger MAE. Confirmation
   shifts the entry; it does not avoid the adverse move.
-- **Missed by B.** B skipped 235 of A's 462 trades. On them A totalled −126.9%, so skipping them
-  helped. They held +62.3% of A's winning trades.
-- **Missed by C.** C skipped 365 (79%). On them A totalled −107.9%, and they held +133.1% of
-  A's winners.
+  Units in the next two bullets: a "summed net return" adds each trade's net return in % of that
+  trade's own notional (equal notional, not compounded). A's 217 winning holdout trades sum to
+  +192.1 percentage points.
+
+- **Missed by B.** B skipped 235 of A's 462 trades. A's summed net return on them was −126.9
+  percentage points, so skipping them helped. They included 86 of A's 217 winning trades, whose
+  positive returns sum to +62.3 points: 32.4% of A's summed winning return.
+- **Missed by C.** C skipped 365 (79%). A's summed net return on them was −107.9 points. They
+  included 165 of A's 217 winning trades, whose positive returns sum to +133.1 points: 69.3% of
+  A's summed winning return.
+- Wording corrected after the run. The run first wrote "+133.1% of A's winners". See the
+  [post-run note](POST_IMPULSE_SHORT_ENTRY_POST_RUN_NOTE.md).
 - **Shared events.** Where both traded, the confirmed entry gave up about 88 bps per trade
   against A.
 

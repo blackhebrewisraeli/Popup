@@ -21,6 +21,24 @@ user decides whether to act, and where; the web workspace places no orders.
 
 ## Current handoff
 
+- **2026-12-15 · Post-impulse Short entry study (offline research) · Branch
+  `research/post-impulse-short-entry`, local commits only (as-run archive `b9de7ea`); not pushed,
+  no PR.**
+  - **Decision:** neither confirmation rule warrants further validation.
+    - B (breakdown) is NOT SUPPORTED.
+    - C (failed retest) is INCONCLUSIVE, and its edge is cost avoidance.
+    - All three entries lose after costs.
+    - Details are in the [report](POST_IMPULSE_SHORT_ENTRY.md) and the
+      [post-run note](POST_IMPULSE_SHORT_ENTRY_POST_RUN_NOTE.md).
+  - **Evidence:**
+    - A frozen single holdout run, independently replicated in Python.
+    - The archived hashes match the raw data, which stays out of Git.
+    - A post-hoc check without the Invo BTC Shorts of 2026-11-23 leaves both verdicts unchanged.
+  - **Exposure:** the WS04 BTCUSDT evaluation window 2024-01-02 → 2026-08-28 is now EXPOSED. Unseen
+    BTCUSDT intraday data starts 2026-12-14 00:00 UTC.
+  - **Next:** none for this rule. Any new BTCUSDT intraday idea needs its own pre-registration on a
+    forward window or another instrument.
+
 - **2026-12-12 · UI/UX redesign closed · Branch `design/ui-ux-closeout`, from `742dc49`
   (`origin/main`, #260 merged). Documentation only; PR open, not merged or deployed.**
   - **Closed:** Stages 0–8 (#250–#258), public presentation alignment (#259) and the timestamp
