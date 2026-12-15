@@ -26,14 +26,21 @@ import {
 import { DATA_DIR, loadBars, loadFunding } from './postImpulseShortRun';
 
 const ARCHIVE = 'docs/post-impulse-short-entry';
-/** The Invo BTC Shorts' only known time is the date 2026-11-23 (no entry or exit time). */
-export const INVO_WINDOWS = {
-  'UTC day': [Date.parse('2026-11-23T00:00:00Z'), Date.parse('2026-11-24T00:00:00Z')],
-  'UTC day ± 1 day (original exclusion convention)': [
-    Date.parse('2026-11-22T00:00:00Z'),
-    Date.parse('2026-11-25T00:00:00Z'),
+const span = (from: string, to: string) => [Date.parse(from), Date.parse(to)] as const;
+/**
+ * Invo BTC Shorts of 2026-11-23. The exact holding windows come from the Invo cards (shown in
+ * Asia/Jerusalem, UTC+2, minute precision); the two day-level windows were used before they were known.
+ */
+export const INVO_WINDOWS: Record<string, (readonly [number, number])[]> = {
+  'exact holding windows (03:17–13:57 losing, 14:17–14:52 winning)': [
+    span('2026-11-23T03:17:00Z', '2026-11-23T13:57:00Z'),
+    span('2026-11-23T14:17:00Z', '2026-11-23T14:52:00Z'),
   ],
-} as const;
+  'UTC day': [span('2026-11-23T00:00:00Z', '2026-11-24T00:00:00Z')],
+  'UTC day ± 1 day (original exclusion convention)': [
+    span('2026-11-22T00:00:00Z', '2026-11-25T00:00:00Z'),
+  ],
+};
 
 const iso = (t: number) => new Date(t).toISOString().slice(0, 16) + 'Z';
 const bps = (x: number) => (Number.isFinite(x) ? (x * 1e4).toFixed(1) : '—');
@@ -130,11 +137,13 @@ async function main() {
   }
 
   // 3. Holdout events overlapping the Invo 2026-11-23 windows.
-  for (const [name, [w0, w1]] of Object.entries(INVO_WINDOWS)) {
-    const hit = rows.filter((r) => r.ev.detectT < w1 && r.horizonEnd > w0);
-    console.log(
-      `\nInvo window ${name}: ${iso(w0)} → ${iso(w1)}; holdout events overlapping: ${hit.length}`,
+  for (const [name, spans] of Object.entries(INVO_WINDOWS)) {
+    // The frozen exclusion test (periodOf): detected before the window ends, horizon after it starts.
+    const hit = rows.filter((r) =>
+      spans.some(([w0, w1]) => r.ev.detectT < w1 && r.horizonEnd > w0),
     );
+    const shown = spans.map(([w0, w1]) => `${iso(w0)} → ${iso(w1)}`).join(', ');
+    console.log(`\nInvo window ${name}: ${shown}; holdout events overlapping: ${hit.length}`);
     for (const r of hit) {
       const tr = VARIANTS.map((v) =>
         r.t[v]
@@ -142,7 +151,7 @@ async function main() {
           : `${v} no entry`,
       ).join('; ');
       console.log(
-        `  detect ${iso(r.ev.detectT)} arm ${iso(r.ev.armT!)} horizon end ${iso(r.horizonEnd)} H ${r.ev.H} PL ${r.ev.PL} | ${tr}`,
+        `  #${rows.indexOf(r)} detect ${iso(r.ev.detectT)} arm ${iso(r.ev.armT!)} horizon end ${iso(r.horizonEnd)} H ${r.ev.H} PL ${r.ev.PL} | ${tr}`,
       );
     }
     if (!hit.length) continue;
