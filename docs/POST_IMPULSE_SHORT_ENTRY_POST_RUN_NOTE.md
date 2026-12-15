@@ -148,15 +148,22 @@ used that window.
 
 **BTCUSDT exposure log (known as of 2026-12-15)**
 
-| Range (UTC)                   | What was seen                                                                   | Source                                |
-| ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------- |
-| 2020-01 → 2023-12             | WS04 development data and gate results                                          | WS04 private package (H1 STOP)        |
-| 2026-08-30 → 2026-11-30       | Short-retest study data and outcomes                                            | PR #248                               |
-| 2019-12-30 → 2026-12-14 00:00 | This study: development 2020–2023 and holdout 2024-01-01 → 2026-12-13, outcomes | `b9de7ea`, this note                  |
-| 2026-11-23 03:17 → 14:52      | Invo BTC Short cards (holding windows only)                                     | This note, section 1                  |
-| 2026-11-29 → 2026-12-09       | Invo screenshots used for the original exclusion                                | [Report](POST_IMPULSE_SHORT_ENTRY.md) |
-| Not recorded                  | PR #239's historical test range                                                 | Open item                             |
-| None logged yet               | Wallet pilot chart windows (separate work, not in this PR)                      | To be added before any new window     |
+| Range (UTC)                         | What was seen                                                                                                              | Source                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 2020-01 → 2023-12                   | WS04 development data and gate results                                                                                     | WS04 private package (H1 STOP)                              |
+| 2026-08-30 → 2026-11-30             | Short-retest study data and outcomes                                                                                       | PR #248                                                     |
+| 2019-12-30 → 2026-12-14 00:00       | This study: development 2020–2023 and holdout 2024-01-01 → 2026-12-13, outcomes                                            | `b9de7ea`, this note                                        |
+| 2026-11-23 03:17 → 14:52            | Invo BTC Short cards (holding windows only)                                                                                | This note, section 1                                        |
+| 2026-11-29 → 2026-12-09             | Invo screenshots used for the original exclusion                                                                           | [Report](POST_IMPULSE_SHORT_ENTRY.md)                       |
+| Not recorded                        | PR #239's historical test range                                                                                            | Open item                                                   |
+| 2026-11-27 10:45 → 15:45            | Hyperliquid BTC perpetual (not Binance), 15m bars: wallet pilot W1 charts and tallies, inspected for hypothesis generation | Wallet pilot snapshot `20261215T021505Z` (data outside Git) |
+| 2026-12-14 22:08 → 2026-12-15 02:15 | Hyperliquid BTC perpetual (not Binance), 1m bars: wallet pilot W2 charts and tallies, inspected for hypothesis generation  | Wallet pilot snapshot `20261215T021505Z` (data outside Git) |
+
+The two wallet pilot rows come from another venue, but BTC perpetual prices across venues are
+exposed to shared market moves, even though prices and fills differ. When planning independent
+confirmation on Binance BTCUSDT of any hypothesis drawn from the wallet pilot, treat both windows as
+seen: the confirmation window must exclude them, or its pre-registration must say how it accounts
+for them.
 
 ## 3. Missed-winners metric: units corrected
 
