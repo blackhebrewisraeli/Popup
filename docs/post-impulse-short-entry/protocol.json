@@ -1,0 +1,64 @@
+{
+  "rule": {
+    "id": "post-impulse-short-entry",
+    "version": "1.0.0"
+  },
+  "params": {
+    "atrBars": 96,
+    "impulseBars5": 24,
+    "impulseAtr": 6,
+    "impulseMinMove": 0.01,
+    "impulseMinCloseFrac": 0.5,
+    "pullbackMinFrac": 0.25,
+    "confirmBars": 3,
+    "armTimeoutBars": 48,
+    "zoneFrac": 0.25,
+    "expiryBars": 96,
+    "retestBars": 12,
+    "blockBars": 108,
+    "holdBars": 72,
+    "horizonBars": 181,
+    "stopAtr": 2,
+    "costs": {
+      "primary": {
+        "feeBps": 5,
+        "slipBps": 2
+      },
+      "sensitivity": [
+        {
+          "feeBps": 0,
+          "slipBps": 0
+        },
+        {
+          "feeBps": 5,
+          "slipBps": 5
+        },
+        {
+          "feeBps": 5,
+          "slipBps": 10
+        }
+      ]
+    },
+    "start": "2020-01-01T00:00:00Z",
+    "split": "2024-01-01T00:00:00Z",
+    "end": "2026-12-14T00:00:00Z",
+    "exclusion": [
+      "2026-11-28T00:00:00Z",
+      "2026-12-11T00:00:00Z"
+    ],
+    "bootstrap": {
+      "draws": 10000,
+      "seed": 20261215
+    },
+    "minDevEvents": 120,
+    "minTrades": 30
+  },
+  "codeSha256": "c91c77ccde285ae609891a25f3c365166419f499b14f58cc2d50dabb48e73183",
+  "data": {
+    "m5": "25f1842b47215c1874528234912aeb13ec3819c00135a0532cbdaaf22252425e",
+    "m15": "a1f40800c7cd0ec54ebf71918dea0fe144c1935eca6c1da3655442888ed61561",
+    "funding": "ac819ebe5ff8d142316e56185b0439004771116bd1dc3b76ba0076b293051745"
+  },
+  "devResultSha256": "aad97e4e29604ae92bbcf9d0c95bed91cd1115f26527f5765b53d3dbaa09e1a3",
+  "frozenAt": "2026-12-15T01:40:59.874Z"
+}

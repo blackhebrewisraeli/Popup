@@ -1,0 +1,3336 @@
+{
+  "source": "https://fapi.binance.com public endpoints, no key",
+  "symbol": "BTCUSDT",
+  "fetchedAt": "2026-12-15T01:38:38.735Z",
+  "series": [
+    {
+      "symbol": "BTCUSDT",
+      "interval": "15m",
+      "start": "2019-12-30T00:00:00.000Z",
+      "endClose": "2026-12-14T00:00:00.000Z",
+      "expected": 243936,
+      "received": 243936,
+      "missing": 0,
+      "file": "btcusdt-15m.csv",
+      "sha256": "a1f40800c7cd0ec54ebf71918dea0fe144c1935eca6c1da3655442888ed61561"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "interval": "5m",
+      "start": "2019-12-31T00:00:00.000Z",
+      "endClose": "2026-12-14T00:00:00.000Z",
+      "expected": 731520,
+      "received": 731520,
+      "missing": 0,
+      "file": "btcusdt-5m.csv",
+      "sha256": "25f1842b47215c1874528234912aeb13ec3819c00135a0532cbdaaf22252425e"
+    }
+  ],
+  "funding": {
+    "records": 7620,
+    "file": "btcusdt-funding.csv",
+    "sha256": "ac819ebe5ff8d142316e56185b0439004771116bd1dc3b76ba0076b293051745"
+  },
+  "requests": [
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1577664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:49.457Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1579014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:50.209Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1580364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:50.827Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1581714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:51.439Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1583064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:52.055Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1584414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:52.702Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1585764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:53.319Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1587114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:53.939Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1588464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:54.799Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1589814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:55.413Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1591164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:56.069Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1592514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:56.695Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1593864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:57.359Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1595214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:57.974Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1596564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:59.103Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1597914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:30:59.774Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1599264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:00.385Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1600614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:01.051Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1601964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:01.666Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1603314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:02.283Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1604664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:03.160Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1606014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:03.769Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1607364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:04.671Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1608714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:05.282Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1610064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:05.900Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1611414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:06.834Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1612764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:07.454Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1614114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:08.593Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1615464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:09.242Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1616814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:09.849Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1618164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:10.459Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1619514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:11.332Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1620864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:12.198Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1622214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:13.059Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1623564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:13.661Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1624914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:14.272Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1626264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:14.882Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1627614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:15.754Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1628964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:16.356Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1630314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:16.959Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1631664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:17.571Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1633014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:18.181Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1634364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:18.789Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1635714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:19.661Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1637064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:20.272Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1638414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:21.425Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1639764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:22.035Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1641114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:22.645Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1642464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:23.256Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1643814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:23.867Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1645164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:24.482Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1646514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:25.084Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1647864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:25.686Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1649214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:26.296Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1650564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:26.904Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1651914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:27.517Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1653264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:28.124Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1654614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:28.736Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1655964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:29.346Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1657314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:29.957Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1658664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:30.564Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1660014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:31.174Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1661364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:31.783Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1662714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:32.391Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1664064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:33.249Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1665414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:33.862Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1666764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:34.471Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1668114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:35.070Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1669464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:36.216Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1670814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:36.837Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1672164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:37.444Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1673514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:38.071Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1674864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:39.217Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1676214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:40.349Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1677564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:40.992Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1678914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:41.605Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1680264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:42.206Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1681614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:42.810Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1682964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:43.417Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1684314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:44.017Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1685664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:44.920Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1687014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:46.047Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1688364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:46.662Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1689714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:47.266Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1691064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:48.120Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1692414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:48.724Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1693764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:49.328Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1695114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:50.197Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1696464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:50.814Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1697814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:51.414Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1699164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:52.015Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1700514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:52.908Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1701864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:53.527Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1703214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:54.125Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1704564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:54.726Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1705914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:55.623Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1707264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:56.289Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1708614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:57.154Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1709964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:58.006Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1711314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:58.882Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1712664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:31:59.527Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1714014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:00.139Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1715364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:00.749Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1716714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:01.357Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1718064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:02.002Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1719414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:02.874Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1720764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:03.760Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1722114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:04.362Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1723464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:04.964Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1724814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:05.562Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1726164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:06.162Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1727514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:06.764Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1728864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:07.655Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1730214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:08.529Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1731564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:09.128Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1732914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:10.277Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1734264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:11.147Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1735614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:11.812Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1736964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:12.943Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1738314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:13.807Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1739664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:14.417Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1741014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:15.277Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1742364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:15.880Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1743714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:16.491Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1745064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:17.359Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1746414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:17.959Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1747764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:18.560Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1749114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:19.179Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1750464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:19.790Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1751814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:20.398Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1753164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:21.025Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1754514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:21.941Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1755864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:22.534Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1757214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:23.171Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1758564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:23.785Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1759914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:24.400Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1761264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:25.014Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1762614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:25.619Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1763964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:26.740Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1765314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:27.350Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1766664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:28.246Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1768014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:28.850Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1769364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:29.465Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1770714000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:31.114Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1772064000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:31.725Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1773414000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:32.348Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1774764000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:32.962Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1776114000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:34.097Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1777464000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:34.711Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1778814000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:35.368Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1780164000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:35.982Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1781514000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:36.647Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1782864000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:37.780Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1784214000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:38.383Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1785564000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:39.554Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1786914000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:40.160Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1788264000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:40.787Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1789614000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:41.383Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1790964000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:42.004Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1792314000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:42.854Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1793664000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:43.501Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1795014000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:44.113Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&startTime=1796364000000&endTime=1797205500000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:44.712Z",
+      "rows": 936
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1577750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:45.539Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1578200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:46.144Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1578650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:46.824Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1579100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:47.956Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1579550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:48.557Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1580000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:49.160Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1580450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:49.771Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1580900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:50.378Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1581350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:50.987Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1581800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:51.648Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1582250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:52.313Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1582700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:52.927Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1583150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:54.054Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1583600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:54.661Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1584050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:55.796Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1584500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:56.408Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1584950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:57.277Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1585400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:57.881Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1585850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:59.000Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1586300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:32:59.616Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1586750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:00.228Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1587200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:00.829Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1587650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:01.438Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1588100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:02.046Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1588550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:02.908Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1589000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:03.571Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1589450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:04.284Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1589900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:05.139Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1590350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:05.740Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1590800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:06.344Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1591250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:06.942Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1591700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:07.563Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1592150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:08.180Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1592600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:08.777Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1593050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:09.408Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1593500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:10.014Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1593950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:10.623Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1594400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:11.227Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1594850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:11.835Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1595300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:12.489Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1595750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:13.096Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1596200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:13.710Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1596650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:14.318Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1597100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:14.919Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1597550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:16.029Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1598000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:16.889Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1598450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:17.493Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1598900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:18.365Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1599350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:18.971Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1599800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:19.577Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1600250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:20.182Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1600700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:20.828Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1601150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:21.430Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1601600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:22.030Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1602050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:22.629Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1602500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:23.498Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1602950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:24.161Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1603400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:24.824Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1603850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:25.431Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1604300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:26.052Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1604750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:26.657Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1605200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:27.264Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1605650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:27.874Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1606100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:28.483Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1606550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:29.128Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1607000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:30.049Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1607450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:30.714Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1607900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:31.322Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1608350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:31.942Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1608800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:32.552Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1609250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:33.168Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1609700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:33.782Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1610150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:34.403Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1610600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:35.015Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1611050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:35.617Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1611500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:36.778Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1611950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:37.973Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1612400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:38.853Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1612850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:39.463Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1613300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:40.072Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1613750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:41.261Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1614200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:42.236Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1614650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:42.849Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1615100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:43.464Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1615550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:44.132Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1616000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:45.263Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1616450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:45.884Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1616900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:46.785Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1617350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:47.397Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1617800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:48.006Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1618250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:48.618Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1618700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:49.490Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1619150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:50.372Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1619600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:50.987Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1620050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:51.605Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1620500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:52.271Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1620950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:52.939Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1621400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:53.593Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1621850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:54.202Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1622300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:55.339Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1622750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:55.952Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1623200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:56.611Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1623650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:57.221Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1624100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:57.828Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1624550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:58.440Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1625000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:59.049Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1625450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:33:59.693Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1625900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:00.572Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1626350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:01.186Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1626800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:01.844Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1627250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:02.514Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1627700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:03.176Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1628150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:03.843Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1628600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:04.456Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1629050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:05.122Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1629500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:05.997Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1629950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:06.657Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1630400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:07.328Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1630850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:08.206Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1631300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:09.116Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1631750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:09.781Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1632200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:10.397Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1632650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:11.061Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1633100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:11.687Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1633550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:12.839Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1634000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:13.463Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1634450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:14.388Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1634900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:14.995Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1635350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:16.139Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1635800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:17.011Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1636250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:17.625Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1636700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:18.233Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1637150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:18.850Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1637600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:19.467Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1638050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:20.108Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1638500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:20.739Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1638950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:21.347Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1639400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:21.963Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1639850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:22.580Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1640300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:23.241Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1640750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:23.861Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1641200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:25.036Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1641650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:25.653Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1642100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:26.318Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1642550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:26.999Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1643000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:27.899Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1643450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:29.039Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1643900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:29.654Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1644350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:30.263Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1644800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:30.876Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1645250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:31.542Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1645700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:32.202Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1646150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:32.872Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1646600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:33.541Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1647050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:34.156Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1647500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:34.771Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1647950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:35.378Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1648400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:36.049Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1648850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:36.921Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1649300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:37.585Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1649750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:38.254Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1650200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:38.914Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1650650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:39.525Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1651100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:40.193Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1651550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:40.861Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1652000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:41.474Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1652450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:42.139Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1652900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:42.748Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1653350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:43.367Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1653800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:44.034Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1654250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:45.211Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1654700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:46.079Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1655150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:46.693Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1655600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:47.298Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1656050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:47.925Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1656500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:48.538Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1656950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:49.153Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1657400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:50.027Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1657850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:50.640Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1658300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:51.247Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1658750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:51.861Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1659200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:52.483Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1659650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:53.149Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1660100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:53.813Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1660550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:54.479Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1661000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:55.081Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1661450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:55.691Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1661900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:56.301Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1662350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:56.937Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1662800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:57.602Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1663250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:58.223Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1663700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:58.887Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1664150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:34:59.799Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1664600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:00.407Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1665050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:01.019Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1665500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:01.647Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1665950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:02.312Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1666400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:03.189Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1666850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:03.849Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1667300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:04.515Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1667750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:05.124Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1668200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:05.795Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1668650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:06.460Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1669100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:07.124Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1669550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:07.739Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1670000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:08.408Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1670450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:09.075Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1670900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:09.681Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1671350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:10.560Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1671800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:11.174Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1672250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:11.843Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1672700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:12.502Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1673150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:13.382Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1673600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:13.983Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1674050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:14.583Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1674500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:15.190Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1674950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:15.824Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1675400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:16.431Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1675850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:17.058Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1676300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:17.661Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1676750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:18.797Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1677200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:19.452Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1677650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:20.312Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1678100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:21.179Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1678550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:21.818Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1679000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:22.483Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1679450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:23.151Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1679900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:23.816Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1680350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:24.689Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1680800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:25.800Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1681250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:26.422Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1681700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:27.345Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1682150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:28.011Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1682600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:28.884Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1683050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:29.488Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1683500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:30.094Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1683950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:30.695Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1684400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:31.307Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1684850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:31.962Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1685300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:32.876Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1685750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:33.742Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1686200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:34.924Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1686650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:35.540Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1687100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:36.150Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1687550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:37.291Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1688000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:37.946Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1688450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:38.611Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1688900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:39.282Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1689350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:40.152Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1689800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:40.753Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1690250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:41.375Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1690700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:42.247Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1691150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:42.867Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1691600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:43.723Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1692050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:44.605Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1692500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:45.214Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1692950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:45.816Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1693400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:46.682Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1693850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:47.292Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1694300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:47.935Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1694750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:49.105Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1695200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:49.981Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1695650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:51.112Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1696100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:51.772Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1696550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:52.436Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1697000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:53.104Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1697450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:53.769Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1697900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:54.437Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1698350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:55.610Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1698800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:56.468Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1699250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:57.100Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1699700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:58.273Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1700150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:58.941Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1700600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:35:59.550Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1701050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:00.415Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1701500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:01.042Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1701950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:01.958Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1702400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:02.625Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1702850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:03.496Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1703300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:04.111Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1703750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:04.723Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1704200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:05.342Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1704650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:06.007Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1705100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:06.671Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1705550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:07.540Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1706000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:08.207Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1706450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:08.816Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1706900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:09.687Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1707350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:10.356Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1707800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:10.976Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1708250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:11.640Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1708700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:12.324Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1709150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:12.968Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1709600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:14.103Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1710050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:14.764Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1710500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:15.374Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1710950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:15.989Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1711400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:17.122Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1711850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:17.733Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1712300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:18.343Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1712750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:18.943Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1713200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:19.552Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1713650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:20.185Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1714100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:20.792Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1714550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:21.666Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1715000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:22.273Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1715450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:23.157Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1715900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:23.768Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1716350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:24.436Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1716800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:25.101Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1717250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:25.771Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1717700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:26.426Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1718150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:27.048Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1718600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:27.662Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1719050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:28.263Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1719500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:28.897Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1719950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:30.068Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1720400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:30.669Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1720850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:31.280Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1721300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:31.913Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1721750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:32.518Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1722200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:33.652Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1722650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:34.270Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1723100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:34.934Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1723550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:35.600Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1724000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:36.514Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1724450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:37.138Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1724900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:37.750Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1725350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:38.416Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1725800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:39.080Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1726250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:39.746Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1726700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:40.403Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1727150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:41.280Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1727600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:42.397Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1728050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:43.023Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1728500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:43.686Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1728950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:44.548Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1729400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:45.175Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1729850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:45.839Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1730300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:46.443Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1730750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:47.056Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1731200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:47.665Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1731650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:48.296Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1732100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:48.901Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1732550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:49.508Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1733000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:50.140Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1733450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:50.754Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1733900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:51.619Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1734350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:52.240Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1734800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:52.849Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1735250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:53.469Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1735700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:54.083Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1736150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:55.005Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1736600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:55.616Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1737050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:56.283Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1737500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:56.892Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1737950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:57.759Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1738400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:58.363Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1738850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:59.000Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1739300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:36:59.915Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1739750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:01.049Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1740200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:01.712Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1740650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:02.841Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1741100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:03.448Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1741550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:04.173Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1742000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:04.784Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1742450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:05.427Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1742900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:06.062Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1743350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:07.204Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1743800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:07.858Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1744250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:08.473Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1744700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:09.647Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1745150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:10.261Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1745600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:10.873Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1746050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:11.490Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1746500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:12.665Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1746950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:13.281Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1747400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:13.946Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1747850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:14.550Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1748300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:15.177Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1748750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:15.789Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1749200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:16.711Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1749650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:17.316Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1750100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:17.943Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1750550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:18.581Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1751000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:19.188Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1751450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:19.793Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1751900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:20.410Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1752350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:21.069Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1752800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:21.732Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1753250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:22.397Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1753700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:23.064Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1754150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:23.942Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1754600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:25.109Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1755050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:25.750Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1755500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:26.642Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1755950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:27.312Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1756400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:27.978Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1756850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:28.644Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1757300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:29.820Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1757750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:30.745Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1758200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:31.359Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1758650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:32.023Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1759100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:32.687Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1759550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:33.351Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1760000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:34.019Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1760450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:34.885Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1760900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:35.506Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1761350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:36.168Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1761800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:36.782Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1762250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:37.643Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1762700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:38.252Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1763150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:38.858Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1763600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:39.500Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1764050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:40.161Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1764500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:40.771Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1764950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:41.905Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1765400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:43.043Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1765850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:43.650Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1766300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:44.260Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1766750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:44.865Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1767200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:45.489Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1767650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:46.104Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1768100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:46.769Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1768550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:47.944Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1769000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:48.869Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1769450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:49.474Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1769900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:50.087Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1770350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:50.692Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1770800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:51.827Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1771250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:52.452Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1771700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:53.117Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1772150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:53.783Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1772600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:54.449Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1773050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:55.061Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1773500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:55.721Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1773950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:56.394Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1774400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:57.006Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1774850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:57.675Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1775300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:58.337Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1775750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:58.944Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1776200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:37:59.569Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1776650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:00.231Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1777100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:00.849Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1777550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:01.981Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1778000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:02.751Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1778450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:03.409Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1778900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:04.075Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1779350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:04.741Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1779800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:05.385Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1780250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:06.024Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1780700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:06.896Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1781150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:07.760Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1781600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:08.427Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1782050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:09.096Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1782500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:09.758Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1782950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:10.416Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1783400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:11.039Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1783850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:11.908Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1784300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:12.525Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1784750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:13.381Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1785200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:14.260Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1785650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:14.877Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1786100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:15.544Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1786550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:16.155Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1787000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:17.076Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1787450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:17.675Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1787900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:18.313Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1788350400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:18.974Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1788800400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:19.574Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1789250400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:20.203Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1789700400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:20.806Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1790150400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:21.681Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1790600400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:22.286Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1791050400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:22.916Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1791500400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:23.521Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1791950400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:24.452Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1792400400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:25.320Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1792850400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:25.926Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1793300400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:26.551Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1793750400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:27.214Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1794200400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:28.347Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1794650400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:28.958Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1795100400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:29.624Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1795550400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:30.237Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1796000400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:30.850Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1796450400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:31.458Z",
+      "rows": 1500
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&startTime=1796900400000&endTime=1797206100000&limit=1500",
+      "requestedAt": "2026-12-15T01:38:32.067Z",
+      "rows": 1020
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1577750400000&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:33.285Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1606521600008&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:33.891Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1635321600001&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:34.533Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1664121600004&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:35.146Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1692921600001&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:35.739Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1721721600001&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:36.333Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1750521600001&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:36.938Z",
+      "rows": 1000
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1779321600002&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:37.553Z",
+      "rows": 620
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1797177600001&endTime=1797206399999&limit=1000",
+      "requestedAt": "2026-12-15T01:38:38.148Z",
+      "rows": 0
+    }
+  ]
+}

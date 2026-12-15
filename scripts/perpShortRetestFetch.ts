@@ -51,7 +51,7 @@ export interface SeriesRecord {
   missing: number;
 }
 
-async function klines(
+export async function klines(
   get: Get,
   now: () => number,
   log: RequestRecord[],
