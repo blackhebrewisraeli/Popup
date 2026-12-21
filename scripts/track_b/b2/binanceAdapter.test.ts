@@ -379,8 +379,6 @@ describe('liquidity timestamps', () => {
     ['future ticker', {}, { closeTime: T1 + 1 }, 'ticker24hr:FUTURE_TICKER'],
     ['crossed book', { bidPrice: '50005.1' }, {}, 'bookTicker:CROSSED_BOOK'],
     ['zero bid', { bidPrice: '0' }, {}, 'bookTicker:INVALID_BOOK'],
-    ['other symbol', { symbol: 'ETHUSDT' }, {}, 'bookTicker:SYMBOL_MISMATCH'],
-    ['other ticker symbol', {}, { symbol: 'ETHUSDT' }, 'ticker24hr:SYMBOL_MISMATCH'],
   ])('withholds liquidity on a %s', async (_, book, ticker, code) => {
     const { snapshot } = await capture({}, data(book, ticker));
     expect(snapshot.outcome).toBe('partial');
@@ -558,7 +556,6 @@ describe('network isolation', () => {
   it('imports no network module and references no network primitive', () => {
     const source = readFileSync(new URL('./binanceAdapter.ts', import.meta.url), 'utf8');
     expect([...source.matchAll(/from '([^']+)'/g)].map((match) => match[1])).toEqual([
-      '../../../src/lib/candleValidation.ts',
       '../../../supabase/functions/_shared/stableSerialize.ts',
       '../../../supabase/functions/_shared/webSha256.ts',
       '../ws05/analysis.ts',
@@ -578,5 +575,184 @@ describe('network isolation', () => {
     expect(snapshot.outcome).toBe('complete');
     expect(fetch).not.toHaveBeenCalled();
     expect(connect).not.toHaveBeenCalled();
+  });
+});
+
+describe('B2.1 review regressions', () => {
+  it.each<[number, 'complete' | 'failed']>([
+    [DEADLINE_MS, 'complete'],
+    [DEADLINE_MS + 1, 'failed'],
+    [300_000, 'failed'],
+  ])('bounds a %i ms exchange server-time span by the capture budget', async (span, outcome) => {
+    const { snapshot } = await capture({}, bodies(T0, T0 + span));
+    expect(snapshot.outcome).toBe(outcome);
+    expect(codes(snapshot)).toEqual(
+      outcome === 'failed' ? ['time:end:SERVER_TIME_SPAN_EXCEEDED'] : [],
+    );
+    if (outcome === 'failed') expect(snapshot.candles).toBeNull();
+  });
+
+  it('fails when no candle interval and no liquidity remain usable', async () => {
+    const missing = { status: 200 };
+    const { snapshot } = await capture({
+      'klines:15m': missing,
+      'klines:1h': missing,
+      'klines:4h': missing,
+      'klines:1D': missing,
+      bookTicker: missing,
+      ticker24hr: missing,
+    });
+    expect(snapshot.outcome).toBe('failed');
+    expect(codes(snapshot)).toEqual([
+      'snapshot:NO_USABLE_MARKET_DATA',
+      ...['klines:15m', 'klines:1h', 'klines:4h', 'klines:1D', 'bookTicker', 'ticker24hr'].map(
+        (component) => `${component}:MISSING_RESPONSE`,
+      ),
+    ]);
+    expect(snapshot.candles).toBeNull();
+    expect(snapshot.liquidity).toBeNull();
+  });
+
+  it('stays partial while liquidity alone remains usable', async () => {
+    const missing = { status: 200 };
+    const { snapshot } = await capture({
+      'klines:15m': missing,
+      'klines:1h': missing,
+      'klines:4h': missing,
+      'klines:1D': missing,
+    });
+    expect(snapshot.outcome).toBe('partial');
+    expect(snapshot.liquidity).not.toBeNull();
+  });
+
+  it.each<[string, 'bookTicker' | 'ticker24hr', Record<string, unknown>, number]>([
+    ['another book symbol', 'bookTicker', { symbol: 'ETHUSDT' }, 7],
+    ['a missing book symbol', 'bookTicker', { symbol: undefined }, 7],
+    ['another ticker symbol', 'ticker24hr', { symbol: 'BTCUSDC' }, 8],
+  ])('fails on %s and sends no further request', async (_, key, change, requests) => {
+    const { snapshot, keys } = await capture({
+      [key]: ok({ ...(bodies()[key] as object), ...change }),
+    });
+    expect(snapshot.outcome).toBe('failed');
+    expect(codes(snapshot)).toEqual([`${key}:SYMBOL_MISMATCH`]);
+    expect(keys).toEqual(ALL_KEYS.slice(0, requests));
+    expect(snapshot.candles).toBeNull();
+    expect(snapshot.liquidity).toBeNull();
+  });
+
+  it('ranks a fatal symbol mismatch ahead of an earlier data diagnostic', async () => {
+    const { snapshot } = await capture({
+      'klines:15m': ok({}),
+      bookTicker: ok({ ...(bodies().bookTicker as object), symbol: 'ETHUSDT' }),
+    });
+    expect(codes(snapshot)).toEqual([
+      'bookTicker:SYMBOL_MISMATCH',
+      'klines:15m:MALFORMED_RESPONSE',
+    ]);
+  });
+
+  it('ranks a fatal time diagnostic ahead of a higher-ranked data code', async () => {
+    const { snapshot } = await capture({
+      'klines:4h': { status: 200 },
+      'time:end': { status: 200, body: '{' },
+    });
+    expect(snapshot.outcome).toBe('failed');
+    expect(codes(snapshot)).toEqual(['time:end:MALFORMED_RESPONSE', 'klines:4h:MISSING_RESPONSE']);
+  });
+
+  it.each<[string, () => number]>([
+    ['NaN', () => Number.NaN],
+    ['infinite', () => Number.POSITIVE_INFINITY],
+    [
+      'throwing',
+      () => {
+        throw new Error('clock');
+      },
+    ],
+  ])('rejects a %s monotonic clock before any request', async (_, clock) => {
+    const { snapshot, keys } = await capture({}, bodies(), clock);
+    expect(snapshot.outcome).toBe('failed');
+    expect(codes(snapshot)).toEqual(['time:start:INVALID_MONOTONIC_CLOCK']);
+    expect(keys).toEqual([]);
+  });
+
+  it.each<[string, number]>([
+    ['NaN', Number.NaN],
+    ['regressing', 4],
+  ])('rejects a %s reading mid-capture and sends no further request', async (_, value) => {
+    let now = 5;
+    const { snapshot, keys } = await capture(
+      {
+        'time:start': async () => {
+          now = value;
+          return ok(bodies()['time:start']);
+        },
+      },
+      bodies(),
+      () => now,
+    );
+    expect(snapshot.outcome).toBe('failed');
+    expect(codes(snapshot)).toEqual(['time:start:INVALID_MONOTONIC_CLOCK']);
+    expect(keys).toEqual(['time:start']);
+  });
+
+  it('checks the deadline again before accepting the normalized result', async () => {
+    let served = false;
+    let reads = 0;
+    const { snapshot, keys } = await capture(
+      {
+        'time:end': async () => {
+          served = true;
+          return ok(bodies()['time:end']);
+        },
+      },
+      bodies(),
+      // Within budget for the last response check, past it for the final acceptance check.
+      () => (served && ++reads > 1 ? DEADLINE_MS : 0),
+    );
+    expect(keys).toEqual(ALL_KEYS);
+    expect(snapshot.outcome).toBe('failed');
+    expect(codes(snapshot)).toEqual(['snapshot:DEADLINE_EXCEEDED']);
+    expect(snapshot.candles).toBeNull();
+  });
+
+  // Each row is numerically consistent once converted to IEEE-754 and invalid as exact decimals.
+  const exact = (change: (row: Row) => void) => {
+    const rows = series('1h');
+    change(rows[4]!);
+    return rows;
+  };
+  it.each<[string, Row[], string]>([
+    [
+      'high below low',
+      exact((row) => {
+        row[1] = row[2] = row[4] = '50010.000000000000000001';
+        row[3] = '50010.000000000000000002';
+      }),
+      'HIGH_BELOW_LOW@4',
+    ],
+    [
+      'close above high',
+      exact((row) => {
+        row[2] = '50010.0';
+        row[4] = '50010.000000000000000001';
+      }),
+      'CLOSE_OUTSIDE_RANGE@4',
+    ],
+    [
+      'open below low',
+      exact((row) => {
+        row[3] = '49990.000000000000000001';
+        row[1] = '49990.0';
+      }),
+      'OPEN_OUTSIDE_RANGE@4',
+    ],
+  ])('rejects %s visible only in exact decimal units', async (_, rows, code) => {
+    const prices = rows[4]!.slice(1, 5).map(Number);
+    expect(Math.max(prices[0]!, prices[3]!) <= prices[1]! && prices[2]! <= prices[1]!).toBe(true);
+    const { snapshot } = await capture({ 'klines:1h': ok(rows) });
+    expect(snapshot.outcome).toBe('partial');
+    expect(codes(snapshot)).toContain(`klines:1h:${code}`);
+    expect(snapshot.candles!['1h']).toBeNull();
   });
 });

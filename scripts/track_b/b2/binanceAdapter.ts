@@ -1,11 +1,12 @@
-import { validatePrices } from '../../../src/lib/candleValidation.ts';
 import { stableSerialize } from '../../../supabase/functions/_shared/stableSerialize.ts';
 import { webSha256 } from '../../../supabase/functions/_shared/webSha256.ts';
 import { INTERVALS, PARAMETERS } from '../ws05/analysis.ts';
 
 // B2.1 offline adapter for Binance USDⓈ-M Futures public market data, BTCUSDT only. Every request
 // goes through an injected transport that must declare itself a mock; this module implements no
-// real transport and opens no sockets. Its snapshot is a separate contract that the synthetic-only
+// real transport and opens no sockets. The `kind: 'mock'` discriminator is a trusted dependency
+// contract that stops accidental wiring of a live transport; it is not an OS-level network security
+// boundary, because any injected code could still reach the network. Its snapshot is a separate contract that the synthetic-only
 // WS05 engine rejects: another schema version and no `source: 'synthetic'`.
 
 export const B2_SCHEMA_VERSION = 'b2-binance-usdm-snapshot-v1';
@@ -56,7 +57,8 @@ type Component =
   | `klines:${Timeframe}`
   | 'bookTicker'
   | 'ticker24hr'
-  | 'time:end';
+  | 'time:end'
+  | 'snapshot';
 const COMPONENTS: Component[] = [
   'transport',
   'time:start',
@@ -65,15 +67,18 @@ const COMPONENTS: Component[] = [
   'bookTicker',
   'ticker24hr',
   'time:end',
+  'snapshot',
 ];
 
 /**
- * Diagnostic precedence, highest first. Diagnostics are sorted by code, then component in
- * acquisition order, then index. Codes through TRANSPORT_ERROR stop and fail the capture anywhere;
- * any diagnostic on time or exchangeInfo, or a boundary change, fails it; the rest make it partial.
+ * Diagnostic precedence. Fatal diagnostics come first: every code up to NO_USABLE_MARKET_DATA, and
+ * any diagnostic on time or exchangeInfo. Within each group diagnostics are sorted by this code
+ * order, then component in acquisition order, then index, so the first one is the primary reason.
+ * Fatal diagnostics fail the capture; the rest make it partial.
  */
 export const CODES = [
   'LIVE_TRANSPORT_FORBIDDEN',
+  'INVALID_MONOTONIC_CLOCK',
   'DEADLINE_EXCEEDED',
   'HTTP_418',
   'HTTP_429',
@@ -82,21 +87,22 @@ export const CODES = [
   'HTTP_5XX',
   'HTTP_STATUS_UNEXPECTED',
   'TRANSPORT_ERROR',
-  'MISSING_RESPONSE',
-  'MALFORMED_RESPONSE',
-  'INVALID_SERVER_TIME',
   'SERVER_TIME_REGRESSED',
+  'SERVER_TIME_SPAN_EXCEEDED',
   'BOUNDARY_CHANGED',
   'CONTRACT_NOT_FOUND',
   'CONTRACT_MISMATCH',
   'CONTRACT_INACTIVE',
   'SYMBOL_MISMATCH',
+  'NO_USABLE_MARKET_DATA',
+  'MISSING_RESPONSE',
+  'MALFORMED_RESPONSE',
+  'INVALID_SERVER_TIME',
   'FUTURE_CANDLE',
   'DUPLICATE_CANDLE',
   'CANDLE_OUT_OF_ORDER',
   'UNEXPECTED_CANDLE',
   'MALFORMED_CANDLE',
-  'NONFINITE_PRICE',
   'NON_POSITIVE_PRICE',
   'HIGH_BELOW_LOW',
   'OPEN_OUTSIDE_RANGE',
@@ -109,6 +115,7 @@ export const CODES = [
   'STALE_QUOTE',
   'STALE_TICKER',
 ] as const;
+const LAST_FATAL_CODE = CODES.indexOf('NO_USABLE_MARKET_DATA');
 type Code = (typeof CODES)[number];
 type Diagnostic = { code: Code; component: Component; index?: number };
 type Candle = {
@@ -159,23 +166,34 @@ function contractIssue(body: unknown): Code | null {
 }
 
 // Binance kline row: [openTime, open, high, low, close, volume, closeTime, quoteVolume, trades,
-// takerBuyBase, takerBuyQuote, ignore]. Prices and volumes are decimal strings.
-function kline(row: unknown): Candle | null {
+// takerBuyBase, takerBuyQuote, ignore]. Prices and volumes are decimal strings. Price relationships
+// are checked on exact decimal units before Number conversion can merge distinct values.
+function kline(row: unknown): { candle: Candle; issues: Code[] } | null {
   if (!Array.isArray(row) || row.length !== 12) return null;
   const [open, o, h, l, c, base, closeTime, quote] = row as unknown[];
   if (!timestamp(open) || !timestamp(closeTime)) return null;
   const values = [o, h, l, c, base, quote];
   if (!values.every(decimal)) return null;
+  const [exactOpen, exactHigh, exactLow, exactClose] = values.slice(0, 4).map(units) as bigint[];
+  const issues: Code[] = [];
+  if ([exactOpen!, exactHigh!, exactLow!, exactClose!].some((price) => price <= 0n))
+    issues.push('NON_POSITIVE_PRICE');
+  if (exactHigh! < exactLow!) issues.push('HIGH_BELOW_LOW');
+  if (exactOpen! < exactLow! || exactOpen! > exactHigh!) issues.push('OPEN_OUTSIDE_RANGE');
+  if (exactClose! < exactLow! || exactClose! > exactHigh!) issues.push('CLOSE_OUTSIDE_RANGE');
   const [openPrice, high, low, close, baseVolume, quoteVolume] = values.map(Number) as number[];
   return {
-    timestamp: open,
-    closeTime,
-    open: openPrice!,
-    high: high!,
-    low: low!,
-    close: close!,
-    baseVolume: baseVolume!,
-    quoteVolume: quoteVolume!,
+    candle: {
+      timestamp: open,
+      closeTime,
+      open: openPrice!,
+      high: high!,
+      low: low!,
+      close: close!,
+      baseVolume: baseVolume!,
+      quoteVolume: quoteVolume!,
+    },
+    issues,
   };
 }
 
@@ -196,11 +214,12 @@ function klines(body: unknown, interval: number, boundary: number, note: Note): 
     rejected = true;
   };
   for (const [index, row] of body.entries()) {
-    const candle = kline(row);
-    if (!candle) {
+    const parsed = kline(row);
+    if (!parsed) {
       reject('MALFORMED_CANDLE', index);
       continue;
     }
+    const { candle, issues } = parsed;
     const { timestamp: open, closeTime } = candle;
     if (open >= boundary || closeTime >= boundary) reject('FUTURE_CANDLE', index);
     else if (open < first || open % interval !== 0 || closeTime !== open + interval - 1)
@@ -209,7 +228,7 @@ function klines(body: unknown, interval: number, boundary: number, note: Note): 
     else if (open < previous) reject('CANDLE_OUT_OF_ORDER', index);
     seen.add(open);
     previous = open;
-    for (const issue of validatePrices(candle, index)) reject(issue.code as Code, index);
+    for (const issue of issues) reject(issue, index);
     candles.push(candle);
   }
   if (rejected) return null;
@@ -224,6 +243,7 @@ function klines(body: unknown, interval: number, boundary: number, note: Note): 
   return candles;
 }
 
+// Both symbols were verified on receipt; a mismatch there is fatal.
 function liquidity(
   book: unknown,
   ticker: unknown,
@@ -241,7 +261,6 @@ function liquidity(
   };
   if (book !== undefined) {
     if (!record(book) || !timestamp(book['time'])) bad('MALFORMED_RESPONSE', 'bookTicker');
-    else if (book['symbol'] !== SYMBOL) bad('SYMBOL_MISMATCH', 'bookTicker');
     else {
       const { bidPrice, askPrice } = book;
       if (!decimal(bidPrice) || !decimal(askPrice) || !units(bidPrice) || !units(askPrice))
@@ -253,7 +272,6 @@ function liquidity(
   if (ticker !== undefined) {
     if (!record(ticker) || !timestamp(ticker['closeTime']) || !decimal(ticker['quoteVolume']))
       bad('MALFORMED_RESPONSE', 'ticker24hr');
-    else if (ticker['symbol'] !== SYMBOL) bad('SYMBOL_MISMATCH', 'ticker24hr');
     else age(ticker['closeTime'], PARAMETERS.maxTickerAgeMs, 'ticker24hr', 'TICKER');
   }
   if (!usable) return null;
@@ -303,19 +321,36 @@ export async function captureBtcusdtSnapshot({
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     if (transport?.kind !== 'mock') fail('LIVE_TRANSPORT_FORBIDDEN', 'transport');
-    const started = monotonicNow();
-    const overdue = () => monotonicNow() - started >= DEADLINE_MS;
+    // Every monotonic reading must be finite and non-decreasing, or the deadline cannot be trusted.
+    let last = -Infinity;
+    const read = (component: Component) => {
+      let now = Number.NaN;
+      try {
+        now = monotonicNow();
+      } catch {
+        // An unreadable clock is an invalid clock.
+      }
+      if (!Number.isFinite(now) || now < last) fail('INVALID_MONOTONIC_CLOCK', component);
+      last = now;
+      return now;
+    };
+    const started = read('time:start');
     // The timer bounds pending transport operations; the monotonic check bounds the aggregate.
+    let timedOut = false;
     const expired = new Promise<typeof FAILED>((resolve) => {
-      timer = setTimeout(() => resolve(FAILED), DEADLINE_MS);
+      timer = setTimeout(() => {
+        timedOut = true;
+        resolve(FAILED);
+      }, DEADLINE_MS);
     });
+    const overdue = (component: Component) => read(component) - started >= DEADLINE_MS || timedOut;
     // Returns the parsed body, or undefined once a missing or malformed body has been noted.
     const get = async (
       component: Component,
       path: Endpoint,
       query: Record<string, string> = {},
     ) => {
-      if (overdue()) fail('DEADLINE_EXCEEDED', component);
+      if (overdue(component)) fail('DEADLINE_EXCEEDED', component);
       let response: MockResponse | undefined | typeof FAILED;
       try {
         response = await Promise.race([
@@ -327,7 +362,7 @@ export async function captureBtcusdtSnapshot({
       } catch {
         return fail('TRANSPORT_ERROR', component);
       }
-      if (response === FAILED || overdue()) fail('DEADLINE_EXCEEDED', component);
+      if (response === FAILED || overdue(component)) fail('DEADLINE_EXCEEDED', component);
       if (!record(response) || !Number.isSafeInteger(response['status'])) {
         note('MISSING_RESPONSE', component);
         return undefined;
@@ -383,17 +418,32 @@ export async function captureBtcusdtSnapshot({
         note(code, component, index),
       );
     }
-    const book = await get('bookTicker', '/fapi/v1/ticker/bookTicker', { symbol: SYMBOL });
-    const ticker = await get('ticker24hr', '/fapi/v1/ticker/24hr', { symbol: SYMBOL });
+    // A response naming another symbol is an integrity failure, not missing data.
+    const identified = (component: 'bookTicker' | 'ticker24hr', body: unknown) =>
+      record(body) && body['symbol'] !== SYMBOL ? fail('SYMBOL_MISMATCH', component) : body;
+    const book = identified(
+      'bookTicker',
+      await get('bookTicker', '/fapi/v1/ticker/bookTicker', { symbol: SYMBOL }),
+    );
+    const ticker = identified(
+      'ticker24hr',
+      await get('ticker24hr', '/fapi/v1/ticker/24hr', { symbol: SYMBOL }),
+    );
     const observation = serverTime('time:end', await get('time:end', '/fapi/v1/time'));
     snapshot.observationServerTime = observation;
     if (observation < start) fail('SERVER_TIME_REGRESSED', 'time:end');
+    // The exchange clock may not span more than the approved capture budget either.
+    if (observation - start > DEADLINE_MS) fail('SERVER_TIME_SPAN_EXCEEDED', 'time:end');
     const changed = TIMEFRAMES.filter((t) => boundary(observation, t) !== boundary(start, t));
     for (const timeframe of changed) note('BOUNDARY_CHANGED', `klines:${timeframe}`);
     if (changed.length) throw FAILED;
 
+    const market = liquidity(book, ticker, observation, note);
+    if (market === null && TIMEFRAMES.every((timeframe) => candles[timeframe] === null))
+      fail('NO_USABLE_MARKET_DATA', 'snapshot');
+    if (overdue('snapshot')) fail('DEADLINE_EXCEEDED', 'snapshot');
     snapshot.candles = candles;
-    snapshot.liquidity = liquidity(book, ticker, observation, note);
+    snapshot.liquidity = market;
     snapshot.outcome = diagnostics.length ? 'partial' : 'complete';
   } catch (error) {
     if (error !== FAILED) throw error;
@@ -402,11 +452,16 @@ export async function captureBtcusdtSnapshot({
     clearTimeout(timer);
     controller.abort();
   }
-  const rank = ({ code, component, index }: Diagnostic) =>
-    [CODES.indexOf(code), COMPONENTS.indexOf(component), index ?? -1] as const;
+  const rank = ({ code, component, index }: Diagnostic) => {
+    const fatal =
+      CODES.indexOf(code) <= LAST_FATAL_CODE ||
+      component.startsWith('time:') ||
+      component === 'exchangeInfo';
+    return [fatal ? 0 : 1, CODES.indexOf(code), COMPONENTS.indexOf(component), index ?? -1];
+  };
   diagnostics.sort((a, b) => {
     const [x, y] = [rank(a), rank(b)];
-    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+    return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]! || x[3]! - y[3]!;
   });
   return { ...snapshot, snapshotSha256: await webSha256(stableSerialize(snapshot)) };
 }
