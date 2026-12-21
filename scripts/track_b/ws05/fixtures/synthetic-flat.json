@@ -1,0 +1,871 @@
+{
+  "schemaVersion": "ws05-snapshot-v1",
+  "source": "synthetic",
+  "observationTime": 1893456120000,
+  "contract": {
+    "symbol": "SYNTHUSDT",
+    "baseAsset": "SYNTH",
+    "quoteAsset": "USDT",
+    "marginAsset": "USDT",
+    "market": "USD-M",
+    "contractType": "PERPETUAL",
+    "assetClass": "CRYPTO"
+  },
+  "liquidity": {
+    "bid": "1999",
+    "ask": "2001",
+    "quoteVolume24h": "20000000",
+    "quoteTime": 1893456105000,
+    "tickerTime": 1893456060000
+  },
+  "candles": {
+    "15m": [
+      {
+        "timestamp": 1893437100000,
+        "closeTime": 1893437999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893438000000,
+        "closeTime": 1893438899999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893438900000,
+        "closeTime": 1893439799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893439800000,
+        "closeTime": 1893440699999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893440700000,
+        "closeTime": 1893441599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893441600000,
+        "closeTime": 1893442499999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893442500000,
+        "closeTime": 1893443399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893443400000,
+        "closeTime": 1893444299999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893444300000,
+        "closeTime": 1893445199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893445200000,
+        "closeTime": 1893446099999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893446100000,
+        "closeTime": 1893446999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893447000000,
+        "closeTime": 1893447899999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893447900000,
+        "closeTime": 1893448799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893448800000,
+        "closeTime": 1893449699999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893449700000,
+        "closeTime": 1893450599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893450600000,
+        "closeTime": 1893451499999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893451500000,
+        "closeTime": 1893452399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893452400000,
+        "closeTime": 1893453299999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893453300000,
+        "closeTime": 1893454199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893454200000,
+        "closeTime": 1893455099999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893455100000,
+        "closeTime": 1893455999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      }
+    ],
+    "1h": [
+      {
+        "timestamp": 1893380400000,
+        "closeTime": 1893383999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893384000000,
+        "closeTime": 1893387599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893387600000,
+        "closeTime": 1893391199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893391200000,
+        "closeTime": 1893394799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893394800000,
+        "closeTime": 1893398399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893398400000,
+        "closeTime": 1893401999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893402000000,
+        "closeTime": 1893405599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893405600000,
+        "closeTime": 1893409199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893409200000,
+        "closeTime": 1893412799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893412800000,
+        "closeTime": 1893416399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893416400000,
+        "closeTime": 1893419999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893420000000,
+        "closeTime": 1893423599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893423600000,
+        "closeTime": 1893427199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893427200000,
+        "closeTime": 1893430799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893430800000,
+        "closeTime": 1893434399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893434400000,
+        "closeTime": 1893437999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893438000000,
+        "closeTime": 1893441599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893441600000,
+        "closeTime": 1893445199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893445200000,
+        "closeTime": 1893448799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893448800000,
+        "closeTime": 1893452399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893452400000,
+        "closeTime": 1893455999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      }
+    ],
+    "4h": [
+      {
+        "timestamp": 1893153600000,
+        "closeTime": 1893167999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893168000000,
+        "closeTime": 1893182399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893182400000,
+        "closeTime": 1893196799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893196800000,
+        "closeTime": 1893211199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893211200000,
+        "closeTime": 1893225599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893225600000,
+        "closeTime": 1893239999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893240000000,
+        "closeTime": 1893254399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893254400000,
+        "closeTime": 1893268799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893268800000,
+        "closeTime": 1893283199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893283200000,
+        "closeTime": 1893297599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893297600000,
+        "closeTime": 1893311999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893312000000,
+        "closeTime": 1893326399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893326400000,
+        "closeTime": 1893340799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893340800000,
+        "closeTime": 1893355199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893355200000,
+        "closeTime": 1893369599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893369600000,
+        "closeTime": 1893383999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893384000000,
+        "closeTime": 1893398399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893398400000,
+        "closeTime": 1893412799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893412800000,
+        "closeTime": 1893427199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893427200000,
+        "closeTime": 1893441599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893441600000,
+        "closeTime": 1893455999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      }
+    ],
+    "1D": [
+      {
+        "timestamp": 1891641600000,
+        "closeTime": 1891727999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1891728000000,
+        "closeTime": 1891814399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1891814400000,
+        "closeTime": 1891900799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1891900800000,
+        "closeTime": 1891987199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1891987200000,
+        "closeTime": 1892073599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892073600000,
+        "closeTime": 1892159999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892160000000,
+        "closeTime": 1892246399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892246400000,
+        "closeTime": 1892332799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892332800000,
+        "closeTime": 1892419199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892419200000,
+        "closeTime": 1892505599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892505600000,
+        "closeTime": 1892591999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892592000000,
+        "closeTime": 1892678399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892678400000,
+        "closeTime": 1892764799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892764800000,
+        "closeTime": 1892851199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892851200000,
+        "closeTime": 1892937599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1892937600000,
+        "closeTime": 1893023999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893024000000,
+        "closeTime": 1893110399999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893110400000,
+        "closeTime": 1893196799999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893196800000,
+        "closeTime": 1893283199999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893283200000,
+        "closeTime": 1893369599999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      },
+      {
+        "timestamp": 1893369600000,
+        "closeTime": 1893455999999,
+        "open": 2000,
+        "high": 2002,
+        "low": 1998,
+        "close": 2000,
+        "baseVolume": 10,
+        "quoteVolume": 20000
+      }
+    ]
+  }
+}
