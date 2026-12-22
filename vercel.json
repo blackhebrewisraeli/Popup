@@ -1,7 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/track-b-ws05": false
+      "codex/track-b-*": false
     }
   }
 }
