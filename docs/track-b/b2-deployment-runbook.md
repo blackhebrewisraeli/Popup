@@ -26,13 +26,13 @@ The command's trust model (root trusted, the service account trusted to run only
 
 Record these approved values with the release record. Every later step checks against them and refuses on any difference:
 
-| Value                | From                                                                                                                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Release commit       | The commit that passed independent review                                                                                                                                                                                      |
-| Manifest SHA-256     | Step 2, `manifest sha256`                                                                                                                                                                                                      |
-| `release.sh` SHA-256 | Step 2, `release.sh sha256`                                                                                                                                                                                                    |
-| Node version         | The owner picks an exact Node 24 LTS release, `v24.x.y`. The runtime needs Node 22.18 or later and no npm package. It has been loaded under Node 25 and 26 only. Step 6 is its first run under 24                              |
-| Node release key     | The 40-character fingerprint of the key that signs that release's `SHASUMS256.txt.asc`. Take it from the release keys list in the nodejs/node README, and confirm it against a second source, such as the release announcement |
+| Value                | From                                                                                                                                                                                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release commit       | The commit that passed independent review                                                                                                                                                                                                            |
+| Manifest SHA-256     | Step 2, `manifest sha256`                                                                                                                                                                                                                            |
+| `release.sh` SHA-256 | Step 2, `release.sh sha256`                                                                                                                                                                                                                          |
+| Node version         | The owner picks an exact Node 24 LTS release, `v24.x.y`. The runtime needs Node 22.18 or later and no npm package. Offline, its tests, the WS05 replay and the built CLI have run under Node 24.24.0, 25 and 26. Step 6 is its first run on the host |
+| Node release key     | The 40-character fingerprint of the key that signs that release's `SHASUMS256.txt.asc`. Take it from the release keys list in the nodejs/node README, and confirm it against a second source, such as the release announcement                       |
 
 Also confirm:
 

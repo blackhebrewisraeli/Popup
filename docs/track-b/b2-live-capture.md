@@ -94,7 +94,7 @@ Exit codes: 0 for a complete, verified snapshot, and for `--check` when ready. 1
 
 ## Limits
 
-- Nothing here has run against Binance, on the server, or under Node 24. The runtime has been loaded under Node 25 and 26 only.
+- Nothing here has run against Binance or on the server. Offline, the tests and the built CLI run under Node 24.24.0, the server's line, and under 25 and 26.
 - A snapshot carries no attestation: its digest shows integrity only (Provenance).
 - The authorization proves the owner's intent only as far as root on the host does: anyone with root can issue one. A signature checked against a key shipped in the release would not depend on the host; it is not implemented.
 - `blocked.json` is never cleared automatically. The owner decides whether and when to remove it.
