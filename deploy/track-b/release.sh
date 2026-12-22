@@ -104,7 +104,9 @@ stop_capture() {
 node_ready() { # folder version
   local dir=$1
   trusted "$dir" || fail "$dir is not a trusted folder"
-  [ -z "$(find "$dir" ! -user "$OWNER" -o -perm -020 -o -perm -002 -o -perm -4000 -o -perm -2000 | head -1)" ] ||
+  # Symlinks are left out of the mode test: Linux shows every symlink as 0777 and never uses that
+  # mode. Their owner is still checked, and node-install keeps their targets inside the tree.
+  [ -z "$(find "$dir" ! -user "$OWNER" -o ! -type l \( -perm -020 -o -perm -002 -o -perm -4000 -o -perm -2000 \) | head -1)" ] ||
     fail "$dir has a file not owned by $OWNER, writable by others or set-id"
   [ "$("$dir/bin/node" --version)" = "$2" ] || fail "$dir/bin/node is not $2"
 }

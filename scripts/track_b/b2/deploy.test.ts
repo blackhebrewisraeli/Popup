@@ -590,6 +590,19 @@ describe('release.sh: Node', { timeout: 30_000 }, () => {
     expect(readdirSync(join(where.prefix, 'opt/popup-track-b')).sort()).toEqual(['releases']);
   });
 
+  it('accepts the tree’s own symlinks but refuses a file others can write', () => {
+    const where = setup();
+    const node = nodeTarball(where);
+    expect(
+      run(where, ['node-install', VERSION, node.tarball, node.asc, node.key, FPR]),
+    ).toMatchObject({ code: 0 });
+    const tree = join(where.prefix, `opt/popup-track-b/node-${VERSION}-linux-x64`);
+    expect(lstatSync(join(tree, 'bin/npx')).isSymbolicLink()).toBe(true);
+    chmodSync(join(tree, 'lib/npx.js'), 0o646);
+    expect(run(where, ['node-use', VERSION])).toMatchObject(refusedWith('writable by others'));
+    expect(existsSync(join(where.prefix, 'opt/popup-track-b/node'))).toBe(false);
+  });
+
   it('refuses a Node tree with a symlink leading out of it', () => {
     const where = setup();
     const node = nodeTarball(where, { escape: true });
