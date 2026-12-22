@@ -2,7 +2,8 @@ import { stableSerialize } from '../../../supabase/functions/_shared/stableSeria
 import { webSha256 } from '../../../supabase/functions/_shared/webSha256.ts';
 import { type MockRequest, PROVIDER, runCapture } from './binanceAdapter.ts';
 import {
-  type PublicRestTransport,
+  createBinancePublicRestTransport,
+  type Fetch,
   RestTransportError,
   type RestTransportErrorCode,
   TRANSPORT_KIND,
@@ -10,9 +11,11 @@ import {
 
 // B2.3 live-capable capture: the B2.1 sequence, unchanged (nine requests, boundary checks, 10 s
 // deadline, no retries), driven through the B2.2 public REST transport. Its snapshot has its own
-// schema and states where its data came from: `simulated` unless the caller ran the platform fetch,
-// which only liveCli.ts does. The B2.1 mock entry point and the synthetic-only WS05 engine are
-// untouched: WS05 rejects this schema.
+// schema and states where its data came from, which the caller cannot choose: `simulated` whenever
+// a fetch is passed in, and `binance-usdm-public-rest` only when the platform fetch is used, named
+// here and nowhere else. Its digest shows only that it is unchanged since it was written
+// (`attestation: 'none'`): nothing signs it. The B2.1 mock entry point and the synthetic-only WS05
+// engine are untouched: WS05 rejects this schema.
 
 export const LIVE_SCHEMA_VERSION = 'b2-binance-usdm-live-snapshot-v1';
 export const DATA_ORIGINS = Object.freeze(['binance-usdm-public-rest', 'simulated'] as const);
@@ -51,37 +54,42 @@ export type RequestRecord = {
   usedWeight1m: number | null;
   usedWeightReliable: boolean;
   retryAfterSeconds: number | null;
+  retryAfterUnparsed: boolean;
 };
 
 export type Access =
   | { state: 'open' }
   | { state: 'restricted'; status: number }
-  | { state: 'rate-limited'; status: number; retryAfterSeconds: number | null };
+  | {
+      state: 'rate-limited';
+      status: number;
+      retryAfterSeconds: number | null;
+      retryAfterUnparsed: boolean;
+    };
 
 /** 403 and 451 mean Binance refuses this host; 418 and 429 mean it is rate-limiting or banning it. */
 function accessOf(requests: RequestRecord[]): Access {
-  for (const { status, retryAfterSeconds } of requests) {
+  for (const { status, retryAfterSeconds, retryAfterUnparsed } of requests) {
     if (status === 403 || status === 451) return { state: 'restricted', status };
     if (status === 418 || status === 429)
-      return { state: 'rate-limited', status, retryAfterSeconds };
+      return { state: 'rate-limited', status, retryAfterSeconds, retryAfterUnparsed };
   }
   return { state: 'open' };
 }
 
 export async function captureBtcusdtLiveSnapshot({
-  transport,
-  dataOrigin,
+  fetch,
   provenance,
   monotonicNow = () => performance.now(),
 }: {
-  transport: PublicRestTransport;
-  dataOrigin: DataOrigin;
+  /** Tests only. Any fetch passed in makes the data `simulated`. */
+  fetch?: Fetch;
   provenance: LiveProvenance;
   monotonicNow?: () => number;
 }) {
-  if (transport?.kind !== TRANSPORT_KIND)
-    throw new TypeError('Live capture needs the B2.2 public REST transport.');
-  if (!DATA_ORIGINS.includes(dataOrigin)) throw new TypeError('The data origin must be declared.');
+  if (fetch !== undefined && typeof fetch !== 'function')
+    throw new TypeError('An injected fetch must be a function.');
+  const dataOrigin: DataOrigin = fetch === undefined ? 'binance-usdm-public-rest' : 'simulated';
   const fields = Object.keys(PROVENANCE_FORMAT) as (keyof LiveProvenance)[];
   if (
     typeof provenance !== 'object' ||
@@ -90,6 +98,7 @@ export async function captureBtcusdtLiveSnapshot({
     !fields.every((key) => PROVENANCE_FORMAT[key].test(String(provenance[key])))
   )
     throw new TypeError('The provenance is incomplete or malformed.');
+  const transport = createBinancePublicRestTransport({ fetch: fetch ?? globalThis.fetch });
 
   // A request still pending when the capture ends is recorded as it stood then.
   const elapsed = (started: number | null) => {
@@ -117,6 +126,7 @@ export async function captureBtcusdtLiveSnapshot({
         usedWeight1m: null,
         usedWeightReliable: sent.path !== UNRELIABLE_WEIGHT_PATH,
         retryAfterSeconds: null,
+        retryAfterUnparsed: false,
       };
       requests.push(record);
       let started: number | null = null;
@@ -131,6 +141,7 @@ export async function captureBtcusdtLiveSnapshot({
         record.bodyChars = response.body?.length ?? 0;
         record.usedWeight1m = response.usedWeight1m ?? null;
         record.retryAfterSeconds = response.retryAfterSeconds ?? null;
+        record.retryAfterUnparsed = response.retryAfterUnparsed === true;
         return response;
       } catch (error) {
         record.transportError = error instanceof RestTransportError ? error.code : 'UNEXPECTED';
@@ -151,6 +162,7 @@ export async function captureBtcusdtLiveSnapshot({
     provider: PROVIDER,
     captureMode: 'live' as const,
     dataOrigin,
+    attestation: 'none' as const,
     provenance: { ...provenance },
     ...capture,
     diagnostics: capture.diagnostics.slice(0, MAX_DIAGNOSTICS),
@@ -164,12 +176,16 @@ export async function captureBtcusdtLiveSnapshot({
 
 export type LiveSnapshot = Awaited<ReturnType<typeof captureBtcusdtLiveSnapshot>>;
 
-/** Whether a parsed live snapshot still matches its own digest. */
+/**
+ * Whether a parsed live snapshot still matches its own digest. That is integrity only: anyone can
+ * recompute the digest of any content, so it never shows where the data came from.
+ */
 export async function liveSnapshotIntact(value: unknown) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const { snapshotSha256, ...rest } = value as Record<string, unknown>;
   return (
     rest['schemaVersion'] === LIVE_SCHEMA_VERSION &&
+    rest['attestation'] === 'none' &&
     typeof snapshotSha256 === 'string' &&
     snapshotSha256 === (await webSha256(stableSerialize(rest)))
   );

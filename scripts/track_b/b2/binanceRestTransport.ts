@@ -152,12 +152,22 @@ const discard = (response: Response) => void response.body?.cancel().catch(() =>
 // Request metadata the caller may record. Only plain decimal counts are kept: anything else, such as
 // an HTTP-date Retry-After, is dropped and treated as missing.
 const COUNT = /^\d{1,9}$/;
-function headerMeta(headers: Headers): { usedWeight1m?: number; retryAfterSeconds?: number } {
+/** Retry-After beyond nine digits still asks to wait at least this long. */
+const LONGEST_RETRY_AFTER = 999_999_999;
+function headerMeta(
+  headers: Headers,
+): Pick<RestResponse, 'usedWeight1m' | 'retryAfterSeconds' | 'retryAfterUnparsed'> {
   const weight = headers.get('x-mbx-used-weight-1m');
   const retry = headers.get('retry-after');
+  // Only a count of seconds is understood. An HTTP date, or anything else, is reported as present
+  // but unparsed, so that the caller can wait conservatively instead of not at all.
+  let retryAfter = {};
+  if (retry !== null && /^\d+$/.test(retry))
+    retryAfter = { retryAfterSeconds: COUNT.test(retry) ? Number(retry) : LONGEST_RETRY_AFTER };
+  else if (retry !== null) retryAfter = { retryAfterUnparsed: true };
   return {
     ...(weight !== null && COUNT.test(weight) ? { usedWeight1m: Number(weight) } : {}),
-    ...(retry !== null && COUNT.test(retry) ? { retryAfterSeconds: Number(retry) } : {}),
+    ...retryAfter,
   };
 }
 
@@ -210,7 +220,12 @@ async function readBounded(
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 /** The adapter's response, plus Binance's used-weight and Retry-After counts when present. */
-export type RestResponse = MockResponse & { usedWeight1m?: number; retryAfterSeconds?: number };
+export type RestResponse = MockResponse & {
+  usedWeight1m?: number;
+  retryAfterSeconds?: number;
+  /** A Retry-After header was sent, but not as a count of seconds. */
+  retryAfterUnparsed?: true;
+};
 
 export type PublicRestTransport = Readonly<{
   kind: typeof TRANSPORT_KIND;

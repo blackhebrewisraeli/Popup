@@ -6,24 +6,30 @@ B2.3 drives the unchanged B2.1 capture sequence through the B2.2 public REST tra
 
 ## Modules
 
-| File                    | Role                                                                                                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `binanceAdapter.ts`     | `runCapture` is the B2.1 sequence, unchanged: nine requests, interval-boundary checks, the 10 s deadline, server-time bracketing, no retries. `captureBtcusdtSnapshot` (mock) and B2.3 each call it with the one transport kind they accept. |
-| `binanceLiveCapture.ts` | `captureBtcusdtLiveSnapshot` accepts only the B2.2 transport, a declared data origin and complete provenance. It records request metadata and classifies access. It never names `fetch`.                                                     |
-| `liveCli.ts`            | The one-shot command. It is the only file that names the platform `fetch`, and only when no fetch was injected.                                                                                                                              |
+| File                    | Role                                                                                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `binanceAdapter.ts`     | `runCapture` is the B2.1 sequence, unchanged: nine requests, interval-boundary checks, the 10 s deadline, server-time bracketing, no retries. `captureBtcusdtSnapshot` (mock) and B2.3 each call it with the one transport kind they accept.                              |
+| `binanceLiveCapture.ts` | `captureBtcusdtLiveSnapshot` builds the B2.2 transport itself and takes complete provenance. It decides the data origin itself, records request metadata and classifies access. It is the only file that names the platform `fetch`, and only when no fetch was injected. |
+| `liveCli.ts`            | The one-shot command and its `--check` and `--verify` modes. It passes a fetch only when a test injected one.                                                                                                                                                             |
 
 ## Live snapshot, `b2-binance-usdm-live-snapshot-v1`
 
 The fields of a B2.1 capture (`outcome`, `contract`, `acquisitionStartServerTime`, `observationServerTime`, `candles`, `liquidity`, `diagnostics`), plus:
 
-- `captureMode: 'live'` and `dataOrigin`. The origin is `simulated` whenever a fetch was injected, as in every test, and `binance-usdm-public-rest` only when the CLI used the platform fetch. Simulated responses are never labelled as market data;
+- `captureMode: 'live'`, `dataOrigin` and `attestation: 'none'`. See Provenance below;
 - `provenance`: release commit, manifest SHA-256, SHA-256 of `popup-track-b:<machine-id>` (the raw machine id is not stored), authorization nonce, Node version and start time. Every field is format-checked, and the capture refuses before any request if one is missing, malformed or extra;
-- `requests`: one bounded record per request sent: sequence, path, interval, status, transport error code, duration, body length in characters, `X-MBX-USED-WEIGHT-1M` and `Retry-After` as plain counts, and `usedWeightReliable`. The bookTicker weight is recorded but marked unreliable, and `maxReliableUsedWeight1m` leaves it out;
+- `requests`: one bounded record per request sent: sequence, path, interval, status, transport error code, duration, body length in characters, `X-MBX-USED-WEIGHT-1M` and `Retry-After` as plain counts, `retryAfterUnparsed` when a `Retry-After` was sent in any other form, and `usedWeightReliable`. The bookTicker weight is recorded but marked unreliable, and `maxReliableUsedWeight1m` leaves it out;
 - `diagnostics`: at most 64, fatal ones first, with `diagnosticsOmitted` counting the rest;
-- `access`: `open`, `restricted` (403 or 451) or `rate-limited` (418 or 429, with `Retry-After` when it was a plain count);
+- `access`: `open`, `restricted` (403 or 451) or `rate-limited` (418 or 429, with `retryAfterSeconds` and `retryAfterUnparsed`);
 - `snapshotSha256` over the stable serialization of everything else.
 
 Because the B2.1 sequence fails on the first non-200 status, a restricted or rate-limited response is always the last request made.
+
+## Provenance
+
+- **The origin cannot be chosen by the caller.** `captureBtcusdtLiveSnapshot` labels its data `simulated` whenever a fetch is passed in, as in every test, and `binance-usdm-public-rest` only when it uses the platform fetch itself. It ignores any origin a caller tries to pass. The CLI passes a fetch only when a test injected one through code, and the units pass none. So simulated responses cannot come out of a supported entry point labelled as market data. This label records which code path ran; it does not prove the answers came from Binance.
+- **The digest is integrity, not attestation.** `snapshotSha256` lets anyone check that a snapshot is unchanged since it was written, but anyone can also compute it for any content they like. `attestation: 'none'` states that nothing signs the snapshot or binds it to Binance or to this host: a relabelled snapshot with a recomputed digest passes `--verify` (a test shows this). `liveSnapshotIntact` refuses any snapshot that claims another attestation. Authentic source attestation would need a signature, for example over Binance's TLS session or by a host key, and is not implemented.
+- `--verify` therefore reports `{"result":"integrity-ok","attestation":"none"}` or `{"result":"integrity-mismatch"}`, never "verified".
 
 ## One-shot command
 
@@ -31,7 +37,7 @@ Because the B2.1 sequence fails on the first non-200 status, a restricted or rat
 liveCli.ts                       refused DISABLED, exit 2, sends nothing
 liveCli.ts --once                one capture, if every check below passes
 liveCli.ts --check               checks 1 to 5 only: reads no authorization, writes nothing, sends nothing
-liveCli.ts --verify <snapshot>   checks a stored snapshot against its own digest
+liveCli.ts --verify <snapshot>   integrity only: checks a stored snapshot against its own digest
 ```
 
 Any other argument list is a usage error, exit 64. **No location can be given on the command line.** Production always uses these fixed locations and accounts, which neither arguments nor the environment can change:
@@ -58,9 +64,16 @@ Offline tests substitute a stand-in host through `runLiveCli({ host })`, which o
 
 It then captures once, with at most nine requests. Next it records a block or cooldown, if any. Then it writes `snapshots/<origin>-<start>-<nonce>.json`, mode 0440: written to a temporary name, synced, hard-linked into place, never partial, never replaced. Finally it reads the snapshot back and checks its digest. **Only then does it remove `capture-pending.json`.** If anything fails or is interrupted after the lock, the lock stays: a crash, a `SIGTERM` or `SIGKILL` from systemd, out-of-memory, a failed write, or a snapshot that does not verify. Every later run then refuses with `CAPTURE_UNRESOLVED` until the operator reconciles it. Nothing is ever deleted by the command, except its own lock after a complete record.
 
-After a 403 or 451 it writes `blocked.json`. After a 429 it writes `cooldown.json` for the longer of `Retry-After` and one hour, and after a 418 for the longer of `Retry-After` and 24 hours.
+After a 403 or 451 it writes `blocked.json`. After a 418 or 429 it writes `cooldown.json` with `until`, the status, and `retryAfter` as the count of seconds, `absent` or `unparsed`:
 
-Exit codes: 0 for a complete, verified snapshot, and for `--check` when ready. 1 for a snapshot written but partial, failed or unverified, which then also reports `"reconcile": "capture-pending.json"`, or for a digest mismatch under `--verify`. 2 for refused. 64 for usage. A crash after the lock exits non-zero with no result line. Output is one JSON line on stdout.
+| Status | `Retry-After` a count of seconds | Absent | Present in any other form (an HTTP date, a negative or malformed value) |
+| ------ | -------------------------------- | ------ | ----------------------------------------------------------------------- |
+| 429    | the longer of it and 1 hour      | 1 hour | 24 hours                                                                |
+| 418    | the longer of it and 24 hours    | 3 days | 3 days                                                                  |
+
+Binance's 418 bans grow from minutes to three days, so a 418 without a usable count waits the longest. A count of more than nine digits is read as 999,999,999 seconds.
+
+Exit codes: 0 for a complete, verified snapshot, and for `--check` when ready. 1 for a snapshot written but partial, failed or unverified, which then also reports `"reconcile": "capture-pending.json"`, or for `integrity-mismatch` under `--verify`. 2 for refused. 64 for usage. A crash after the lock exits non-zero with no result line. Output is one JSON line on stdout.
 
 ## Threat model
 
@@ -83,11 +96,12 @@ The runbook gives the commands.
 
 ## Tests
 
-`binanceLiveCapture.test.ts` and `liveCli.test.ts` run every case with an injected fetch serving invented responses, under the B2 application-level network guard. The CLI tests use a stand-in host in a temporary folder. They cover replay, a second state folder, simultaneous runs, a capture still running, an interrupted run, and failed writes of the lock, ledger and snapshot. It is also part of the macOS `sandbox-exec` run described in `b2-public-rest-transport.md`. One test runs the CLI with no injected fetch and shows that the platform fetch is reached exactly once, by the guard, which refuses it. Targeted mutants of every guard above are killed.
+`binanceLiveCapture.test.ts` and `liveCli.test.ts` run every case with an injected fetch serving invented responses, under the B2 application-level network guard. The CLI tests use a stand-in host in a temporary folder. They cover replay, a second state folder, simultaneous runs, a capture still running, an interrupted run, and failed writes of the lock, ledger and snapshot. `deploy.test.ts` runs the installed release, issued authorization included, through `--check` and one simulated capture. All of them are also part of the macOS `sandbox-exec` run described in `b2-public-rest-transport.md`. Tests that run the capture and the CLI with no injected fetch show that the platform fetch is reached exactly once, by the guard, which refuses it, and that the data are then labelled `binance-usdm-public-rest`. Targeted mutants of the guards above are killed; the survivors are listed in the review evidence.
 
 ## Limits
 
 - Nothing here has run against Binance, on the server, or under Node 24. The runtime has been loaded under Node 25 and 26 only.
+- A snapshot carries no attestation: its digest shows integrity only (Provenance).
 - The authorization proves the owner's intent only as far as root on the host does: anyone with root can issue one. A signature checked against a key shipped in the release would not depend on the host; it is not implemented.
 - `blocked.json` is never cleared automatically. The owner decides whether and when to remove it.
 - The bookTicker weight is treated as unreliable, as the B2.3 brief requires. Why it is unreliable has not been investigated here.

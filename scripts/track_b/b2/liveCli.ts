@@ -20,12 +20,8 @@ import {
 import { userInfo } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import {
-  captureBtcusdtLiveSnapshot,
-  type DataOrigin,
-  liveSnapshotIntact,
-} from './binanceLiveCapture.ts';
-import { createBinancePublicRestTransport, type Fetch } from './binanceRestTransport.ts';
+import { captureBtcusdtLiveSnapshot, liveSnapshotIntact } from './binanceLiveCapture.ts';
+import type { Fetch } from './binanceRestTransport.ts';
 
 // B2.3 one-shot live capture command, disabled by default. It sends no request unless it runs with
 // --once as the service account, its release verifies against MANIFEST.sha256, its state folder is
@@ -40,10 +36,16 @@ export const AUTHORIZATION_PURPOSE = 'b2.3-one-shot-capture';
 export const EXIT = Object.freeze({ complete: 0, incomplete: 1, refused: 2, usage: 64 });
 const MANIFEST = 'MANIFEST.sha256';
 const MAX_AUTHORIZATION_WINDOW_MS = 24 * 60 * 60 * 1000;
-// The least time to wait after a rate limit, whatever Retry-After says; longer if it asks.
+// The least time to wait after a rate limit, longer if Retry-After asks. Binance's 418 bans grow
+// from minutes to three days, so a 418 without a usable count waits three days, and a 429 whose
+// Retry-After is present but not a count of seconds waits a day.
 const MIN_COOLDOWN_SECONDS: Readonly<Record<number, number>> = Object.freeze({
   418: 86_400,
   429: 3_600,
+});
+const UNKNOWN_COOLDOWN_SECONDS: Readonly<Record<number, number>> = Object.freeze({
+  418: 259_200,
+  429: 86_400,
 });
 /**
  * The only locations and accounts a production run uses. Neither the command line nor the
@@ -459,7 +461,10 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
       // Unreadable or not JSON: reported as a mismatch.
     }
     const intact = await liveSnapshotIntact(parsed);
-    emit({ result: intact ? 'verified' : 'mismatch' });
+    // Integrity only: the digest shows the file is unchanged, not that its data came from Binance.
+    emit(
+      intact ? { result: 'integrity-ok', attestation: 'none' } : { result: 'integrity-mismatch' },
+    );
     return intact ? EXIT.complete : EXIT.incomplete;
   }
 
@@ -515,12 +520,10 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
     return EXIT.refused;
   }
 
-  // The platform fetch is named only here, and only when no fetch was injected.
-  const dataOrigin: DataOrigin = deps.fetch ? 'simulated' : 'binance-usdm-public-rest';
+  // Without an injected fetch the capture uses the platform fetch; with one, its data are simulated.
   const startedAt = new Date(now()).toISOString();
   const snapshot = await captureBtcusdtLiveSnapshot({
-    transport: createBinancePublicRestTransport({ fetch: deps.fetch ?? globalThis.fetch }),
-    dataOrigin,
+    ...(deps.fetch ? { fetch: deps.fetch } : {}),
     provenance: {
       ...release,
       hostIdSha256,
@@ -531,6 +534,7 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
     ...(deps.monotonicNow ? { monotonicNow: deps.monotonicNow } : {}),
   });
 
+  const { dataOrigin } = snapshot;
   const name = `${dataOrigin}-${startedAt.replace(/[-:.]/g, '')}-${nonce}.json`;
   // A block or cooldown is recorded before the snapshot, so no later failure can lose it.
   const { access } = snapshot;
@@ -541,15 +545,21 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
       `${JSON.stringify({ since: startedAt, status: access.status, snapshot: name })}\n`,
     );
   if (access.state === 'rate-limited') {
-    const seconds = Math.max(
-      access.retryAfterSeconds ?? 0,
-      MIN_COOLDOWN_SECONDS[access.status] ?? 3_600,
-    );
+    const least = MIN_COOLDOWN_SECONDS[access.status] ?? 3_600;
+    const unknown = UNKNOWN_COOLDOWN_SECONDS[access.status] ?? 86_400;
+    const retryAfter =
+      access.retryAfterSeconds ?? (access.retryAfterUnparsed ? 'unparsed' : 'absent');
+    const seconds =
+      access.retryAfterSeconds !== null
+        ? Math.max(access.retryAfterSeconds, least)
+        : access.retryAfterUnparsed || access.status === 418
+          ? unknown
+          : least;
     const until = new Date(now() + seconds * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     writeReplacing(
       state,
       'cooldown.json',
-      `${JSON.stringify({ until, status: access.status, snapshot: name })}\n`,
+      `${JSON.stringify({ until, status: access.status, retryAfter, snapshot: name })}\n`,
     );
   }
 

@@ -226,7 +226,7 @@ describe('B2.3 CLI: one capture', () => {
 
     expect(await cli(where, { argv: ['--verify', file] })).toEqual({
       code: EXIT.complete,
-      out: { result: 'verified' },
+      out: { result: 'integrity-ok', attestation: 'none' },
     });
   });
 
@@ -581,19 +581,31 @@ describe('B2.3 CLI: authorization', () => {
 });
 
 describe('B2.3 CLI: cooldown', () => {
-  it.each([
-    [429, '7200', 7_200],
-    [429, '5', 3_600],
-    [418, '60', 86_400],
-  ])('on %i with Retry-After %s cools down for %i s', async (status, retryAfter, seconds) => {
+  it.each<[number, string | null, number, number | string]>([
+    [429, '7200', 7_200, 7_200],
+    [429, '5', 3_600, 5],
+    [429, null, 3_600, 'absent'],
+    [429, 'Wed, 01 Jan 2030 01:00:00 GMT', 86_400, 'unparsed'],
+    [418, '60', 86_400, 60],
+    [418, '345600', 345_600, 345_600],
+    [418, null, 259_200, 'absent'],
+    [418, 'soon', 259_200, 'unparsed'],
+    [429, '123456789012', 999_999_999, 999_999_999],
+  ])('on %i with Retry-After %s cools down for %i s', async (status, header, seconds, recorded) => {
     const where = layout();
     grant(where);
-    const fetch = simulated({ '4h': { status, headers: { 'retry-after': retryAfter } } });
+    const headers: Record<string, string> = header === null ? {} : { 'retry-after': header };
+    const fetch = simulated({ '4h': { status, headers } });
     expect((await cli(where, { fetch })).out['access']).toBe('rate-limited');
-    const { until } = JSON.parse(readFileSync(join(where.state, 'cooldown.json'), 'utf8')) as {
+    const cooldown = JSON.parse(readFileSync(join(where.state, 'cooldown.json'), 'utf8')) as {
       until: string;
+      retryAfter: unknown;
     };
-    expect(until).toBe(iso(T0 + seconds * 1000));
+    expect(cooldown).toMatchObject({
+      until: iso(T0 + seconds * 1000),
+      status,
+      retryAfter: recorded,
+    });
     const later = simulated();
     grant(where, {}, 'second');
     expect(await cli(where, { fetch: later, now: T0 + 1_000 })).toEqual(refused('COOLDOWN'));

@@ -61,7 +61,7 @@ The timeout is not a retry: no call ever sends a second request.
 - A value that is not a `Response` is `FETCH_FAILED`.
 - A redirect is `REDIRECT_REJECTED` and is never followed. This covers a 3xx status, `redirected`, an `opaqueredirect` type and a response URL other than the one requested.
 - Any status other than 200 is returned as `{ status }`. Its body is cancelled unread, and the adapter classifies the status.
-- Every returned response also carries `usedWeight1m` and `retryAfterSeconds` when Binance sent `X-MBX-USED-WEIGHT-1M` or `Retry-After` as a plain count of at most nine digits. Any other form, such as an HTTP date, is left out. The adapter ignores both, and B2.3 records them.
+- Every returned response also carries `usedWeight1m` when Binance sent `X-MBX-USED-WEIGHT-1M` as a plain count of at most nine digits. `Retry-After` gives `retryAfterSeconds` when it is a count of seconds, read as 999,999,999 beyond nine digits. In any other form, such as an HTTP date, it gives `retryAfterUnparsed: true` instead, so that B2.3 can wait conservatively rather than not at all. The adapter ignores all three, and B2.3 records them.
 - A 200 body is read as a stream up to the path's cap.
   - A `content-length` over the cap, or more bytes than the cap, ends the read (`RESPONSE_TOO_LARGE`).
   - Invalid UTF-8, including a character cut off at the end, or a stream error is `BODY_UNREADABLE`.

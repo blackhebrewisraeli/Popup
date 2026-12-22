@@ -23,12 +23,7 @@ const PROVENANCE: LiveProvenance = {
   startedAt: '2030-01-01T00:02:00.000Z',
 };
 const live = (fetch: Fetch, provenance: LiveProvenance = PROVENANCE) =>
-  captureBtcusdtLiveSnapshot({
-    transport: createBinancePublicRestTransport({ fetch }),
-    dataOrigin: 'simulated',
-    provenance,
-    monotonicNow: clock(),
-  });
+  captureBtcusdtLiveSnapshot({ fetch, provenance, monotonicNow: clock() });
 
 describe('B2.3 live capture entry point', () => {
   it('captures the nine requests through the REST transport, labelled simulated', async () => {
@@ -39,6 +34,7 @@ describe('B2.3 live capture entry point', () => {
       provider: 'binance-usdm-futures',
       captureMode: 'live',
       dataOrigin: 'simulated',
+      attestation: 'none',
       outcome: 'complete',
       provenance: PROVENANCE,
       access: { state: 'open' },
@@ -87,6 +83,40 @@ describe('B2.3 live capture entry point', () => {
     expect(await liveSnapshotIntact(null)).toBe(false);
   });
 
+  it('proves integrity only: an edited snapshot re-digested passes, so the digest is no proof of origin', async () => {
+    const { snapshotSha256: _, ...rest } = await live(simulated());
+    const redigest = async (content: object) => ({
+      ...content,
+      snapshotSha256: await webSha256(stableSerialize(content)),
+    });
+    const relabelled = await redigest({ ...rest, dataOrigin: 'binance-usdm-public-rest' });
+    expect(await liveSnapshotIntact(relabelled)).toBe(true);
+    // A snapshot claiming any attestation is refused: none is implemented.
+    expect(await liveSnapshotIntact(await redigest({ ...rest, attestation: 'binance' }))).toBe(
+      false,
+    );
+  });
+
+  it('labels its data simulated whenever a fetch is passed in, whatever the caller claims', async () => {
+    const snapshot = await captureBtcusdtLiveSnapshot({
+      fetch: simulated(),
+      provenance: PROVENANCE,
+      monotonicNow: clock(),
+      dataOrigin: 'binance-usdm-public-rest',
+    } as Parameters<typeof captureBtcusdtLiveSnapshot>[0]);
+    expect(snapshot.dataOrigin).toBe('simulated');
+  });
+
+  it('labels its data binance-usdm-public-rest only with the platform fetch, which the guard stops', async () => {
+    const snapshot = await captureBtcusdtLiveSnapshot({
+      provenance: PROVENANCE,
+      monotonicNow: clock(),
+    });
+    expect(snapshot).toMatchObject({ dataOrigin: 'binance-usdm-public-rest', outcome: 'failed' });
+    expect(snapshot.requests).toHaveLength(1);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it.each<[string, Route | 'time:end', Served, object]>([
     ['451 on the first request', 'time', { status: 451 }, { state: 'restricted', status: 451 }],
     ['403 on exchangeInfo', 'exchangeInfo', { status: 403 }, { state: 'restricted', status: 403 }],
@@ -94,13 +124,36 @@ describe('B2.3 live capture entry point', () => {
       '429 with Retry-After',
       '1h',
       { status: 429, headers: { 'retry-after': '120' } },
-      { state: 'rate-limited', status: 429, retryAfterSeconds: 120 },
+      { state: 'rate-limited', status: 429, retryAfterSeconds: 120, retryAfterUnparsed: false },
+    ],
+    [
+      '429 without Retry-After',
+      '1h',
+      { status: 429 },
+      { state: 'rate-limited', status: 429, retryAfterSeconds: null, retryAfterUnparsed: false },
+    ],
+    [
+      '429 with a Retry-After of more than nine digits',
+      '1h',
+      { status: 429, headers: { 'retry-after': '123456789012' } },
+      {
+        state: 'rate-limited',
+        status: 429,
+        retryAfterSeconds: 999_999_999,
+        retryAfterUnparsed: false,
+      },
     ],
     [
       '418 with an HTTP-date Retry-After',
       'bookTicker',
       { status: 418, headers: { 'retry-after': 'Wed, 01 Jan 2030 01:00:00 GMT' } },
-      { state: 'rate-limited', status: 418, retryAfterSeconds: null },
+      { state: 'rate-limited', status: 418, retryAfterSeconds: null, retryAfterUnparsed: true },
+    ],
+    [
+      '429 with a malformed Retry-After',
+      '4h',
+      { status: 429, headers: { 'retry-after': '-5' } },
+      { state: 'rate-limited', status: 429, retryAfterSeconds: null, retryAfterUnparsed: true },
     ],
   ])('fails closed on %s, with no further request', async (_, route, served, access) => {
     const fetch = simulated({ [route]: served });
@@ -136,18 +189,15 @@ describe('B2.3 live capture entry point', () => {
     expect(snapshot.diagnostics).toHaveLength(MAX_DIAGNOSTICS);
   });
 
-  it('refuses any transport but the REST one, a missing origin and malformed provenance', async () => {
+  it('refuses a fetch that is not a function and malformed provenance', async () => {
     const fetch = simulated();
-    const transport = createBinancePublicRestTransport({ fetch });
     const call = (args: Record<string, unknown>) =>
       captureBtcusdtLiveSnapshot({
-        transport,
-        dataOrigin: 'simulated',
+        fetch,
         provenance: PROVENANCE,
         ...args,
       } as Parameters<typeof captureBtcusdtLiveSnapshot>[0]);
-    await expect(call({ transport: { kind: 'mock', request: fetch } })).rejects.toThrow(TypeError);
-    await expect(call({ dataOrigin: 'live' })).rejects.toThrow(TypeError);
+    await expect(call({ fetch: { request: fetch } })).rejects.toThrow(TypeError);
     await expect(call({ provenance: { ...PROVENANCE, releaseCommit: 'main' } })).rejects.toThrow(
       TypeError,
     );
@@ -175,12 +225,13 @@ describe('B2.3 live capture entry point', () => {
     expect(codes).toEqual(expect.arrayContaining(['INVALID_SCHEMA', 'INVALID_SOURCE']));
   });
 
-  it('names the platform fetch only in the CLI', () => {
+  it('names the platform fetch once, in the live capture, and calls no fetch directly', () => {
     const source = (name: string) =>
       readFileSync(new URL(name, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-    expect(source('./binanceLiveCapture.ts')).not.toMatch(
-      /\bfetch\s*\(|globalThis|node:net|node:http/,
-    );
-    expect(source('./liveCli.ts').match(/globalThis\.fetch/g)).toHaveLength(1);
+    expect(source('./binanceLiveCapture.ts').match(/globalThis/g)).toEqual(['globalThis']);
+    expect(source('./binanceLiveCapture.ts')).toContain('fetch ?? globalThis.fetch');
+    for (const name of ['./binanceLiveCapture.ts', './liveCli.ts'])
+      expect(source(name)).not.toMatch(/\bfetch\s*\(|node:net|node:http/);
+    expect(source('./liveCli.ts')).not.toMatch(/globalThis|createBinancePublicRestTransport/);
   });
 });
