@@ -25,10 +25,17 @@ function closure(entry: string) {
 }
 
 describe('B2.3 release and units', () => {
-  it('ships exactly the CLI and what it imports, with no npm package', () => {
-    expect(lines(read('deploy/track-b/release-files.txt'))).toEqual(
+  it('ships exactly the CLI, what it imports and the host installer, with no npm package', () => {
+    const shipped = lines(read('deploy/track-b/release-files.txt'));
+    const deploy = shipped.filter((path) => path.startsWith('deploy/'));
+    expect(shipped.filter((path) => !path.startsWith('deploy/'))).toEqual(
       closure('scripts/track_b/b2/liveCli.ts'),
     );
+    expect(deploy).toEqual([
+      'deploy/track-b/popup-track-b-capture.service',
+      'deploy/track-b/popup-track-b-selfcheck.service',
+      'deploy/track-b/release.sh',
+    ]);
   });
 
   const capture = lines(read('deploy/track-b/popup-track-b-capture.service'));

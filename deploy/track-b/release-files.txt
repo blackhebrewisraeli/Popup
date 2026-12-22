@@ -7,3 +7,6 @@ src/lib/candleValidation.ts
 src/lib/indicators.ts
 supabase/functions/_shared/stableSerialize.ts
 supabase/functions/_shared/webSha256.ts
+deploy/track-b/popup-track-b-capture.service
+deploy/track-b/popup-track-b-selfcheck.service
+deploy/track-b/release.sh

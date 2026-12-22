@@ -4,24 +4,38 @@ Status: **prepared only.** Nothing in this runbook has been run on the server. T
 
 Host: the existing `popup-track-b` Azure VM, Ubuntu 24.04 LTS, x86_64, 2 vCPU, 1 GiB RAM, 32 GiB disk, reached over Tailscale SSH only. It is independent of Track A.
 
+Every host step goes through one script, `deploy/track-b/release.sh`, run as root. It verifies before it changes anything, refuses rather than overwrites, and stops the capture before it changes what the capture runs. It never touches `/var/lib/popup-track-b`. Its offline tests are in `scripts/track_b/b2/deploy.test.ts`. They run it against a temporary root, with stand-ins for `systemctl` and `gpg`.
+
 What it installs:
 
-| Path                                                                           | Owner, mode           | What                                                                                                                         |
-| ------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `/opt/popup-track-b/node-<version>-linux-x64/`, `/opt/popup-track-b/node` → it | root, 0755            | Pinned Node 24 LTS, verified offline                                                                                         |
-| `/opt/popup-track-b/releases/<commit>/`, `/opt/popup-track-b/current` → it     | root, read-only       | One immutable release per reviewed commit                                                                                    |
-| `/etc/systemd/system/popup-track-b-capture.service`                            | root, 0644            | The one-shot capture. It has no `[Install]` and no timer, and runs only when the owner starts it and an authorization exists |
-| `/etc/systemd/system/popup-track-b-selfcheck.service`                          | root, 0644            | The same command and sandbox with no network, which can never send                                                           |
-| `/etc/popup-track-b/`                                                          | root, 0755            | Where the owner puts one authorization at a time                                                                             |
-| `/usr/local/sbin/popup-track-b-authorize`                                      | root, 0755            | `deploy/track-b/issue-authorization.sh`                                                                                      |
-| `/var/lib/popup-track-b/`                                                      | `popup-track-b`, 0700 | Snapshots, used-authorization markers, `blocked.json`, `cooldown.json`. Never deleted automatically                          |
+| Path                                                                           | Owner, mode           | What                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/opt/popup-track-b/node-<version>-linux-x64/`, `/opt/popup-track-b/node` → it | root, 0755            | Node 24 LTS, from a tarball whose checksum is signed by the approved Node release key                                                                 |
+| `/opt/popup-track-b/releases/<commit>/`, `/opt/popup-track-b/current` → it     | root, 0755/0644       | One immutable release per reviewed commit, never overwritten                                                                                          |
+| `/etc/systemd/system/popup-track-b-capture.service`                            | root, 0644            | The one-shot capture, from the active release. It has no `[Install]` and no timer, and runs only when the owner starts it and an authorization exists |
+| `/etc/systemd/system/popup-track-b-selfcheck.service`                          | root, 0644            | The same sandbox with no network, running `--check`. It can never send a request or read the authorization                                            |
+| `/usr/local/sbin/popup-track-b-release`                                        | root, 0755            | `release.sh` from the active release                                                                                                                  |
+| `/etc/popup-track-b/`                                                          | root, 0755            | Where the owner puts one authorization at a time                                                                                                      |
+| `/var/lib/popup-track-b/`                                                      | `popup-track-b`, 0700 | Snapshots, the authorization ledger, the capture lock, `blocked.json`, `cooldown.json`. Never deleted automatically                                   |
 
-None of the steps changes `sshd`, Tailscale, the host firewall (`ufw`/`nftables`), Azure network security groups or any other Azure networking. The capture unit's network limits are its own (`IPAddressDeny`, `RestrictAddressFamilies`) and apply to no other process.
+None of the steps changes `sshd`, Tailscale, the host firewall (`ufw`/`nftables`), Azure network security groups or any other Azure networking. The capture unit's network limits are its own and apply to no other process.
+
+The command's trust model (root trusted, the service account trusted to run only the released command, everyone else untrusted) is in `b2-live-capture.md`, under Threat model.
 
 ## 0. Prerequisites and owner decisions
 
-- [ ] The release commit has passed independent review. Its manifest SHA-256 is recorded from step 2.
-- [ ] Node: the owner picks the exact Node 24 LTS version (`v24.x.y`). The runtime needs at least Node 22.18 (`.ts` type stripping by default) and uses no npm package. It has been loaded under Node 25 and 26 only, not yet under 24. Step 4 is its first run under 24.
+Record these approved values with the release record. Every later step checks against them and refuses on any difference:
+
+| Value                | From                                                                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Release commit       | The commit that passed independent review                                                                                                                                                                                      |
+| Manifest SHA-256     | Step 2, `manifest sha256`                                                                                                                                                                                                      |
+| `release.sh` SHA-256 | Step 2, `release.sh sha256`                                                                                                                                                                                                    |
+| Node version         | The owner picks an exact Node 24 LTS release, `v24.x.y`. The runtime needs Node 22.18 or later and no npm package. It has been loaded under Node 25 and 26 only. Step 6 is its first run under 24                              |
+| Node release key     | The 40-character fingerprint of the key that signs that release's `SHASUMS256.txt.asc`. Take it from the release keys list in the nodejs/node README, and confirm it against a second source, such as the release announcement |
+
+Also confirm:
+
 - [ ] The capture stays within the Binance public-data use already on record: public endpoints, within rate limits, non-commercial, no redistribution.
 - [ ] Binance may refuse this VM's region or address with 403 or 451. The first capture then records `blocked.json` and stops. Changing the VM, its region or its network is out of scope here.
 - [ ] Azure's default outbound internet access lets the VM reach `fapi.binance.com:443`. If it does not, the capture fails closed (`FETCH_FAILED`). Do not open it without a separate approval.
@@ -32,6 +46,7 @@ systemctl --version | head -1                 # systemd 255 or later
 stat -fc %T /sys/fs/cgroup                    # cgroup2fs, needed by IPAddressDeny
 readlink -f /etc/resolv.conf                  # /run/systemd/resolve/stub-resolv.conf
 grep ^nameserver /etc/resolv.conf             # nameserver 127.0.0.53
+command -v perl gpg xz sha256sum              # all four present
 free -m; df -h /opt /var/lib
 ```
 
@@ -52,72 +67,88 @@ sudo install -d -o root -g root -m 0755 /opt/popup-track-b /opt/popup-track-b/re
 deploy/track-b/build-release.sh <reviewed commit> /tmp/popup-track-b-<commit>
 ```
 
-It takes exactly the files in that commit's `deploy/track-b/release-files.txt`: the CLI and everything it imports, no tests and no `node_modules`. It adds `RELEASE_COMMIT` and a minimal `package.json`, and writes `MANIFEST.sha256`. It prints the manifest's SHA-256, which the owner records, and the same commit always gives the same value. A B2 test checks that the file list is exactly the CLI's import closure.
+It takes exactly the files in that commit's `deploy/track-b/release-files.txt`: the CLI and everything it imports, the two units and `release.sh`, with no tests and no `node_modules`. It adds `RELEASE_COMMIT` and a minimal `package.json`, writes `MANIFEST.sha256`, and packs `/tmp/popup-track-b-<commit>.tgz`. It prints the release commit, the manifest's SHA-256 and `release.sh`'s SHA-256. The same commit always gives the same two digests. A B2 test checks that the file list is the CLI's import closure plus those three deploy files, and that two builds agree.
 
-## 3. Install Node 24 (owner, on the host)
+## 3. Put the installer in place (owner, on the host)
+
+Copy `/tmp/popup-track-b-<commit>.tgz` and `/tmp/popup-track-b-<commit>/deploy/track-b/release.sh` to the host's `/tmp` over the existing Tailscale SSH, then:
 
 ```bash
-NODE_VERSION=v24.x.y   # the owner's pinned version
-cd /tmp
-curl -fsSLO https://nodejs.org/dist/$NODE_VERSION/node-$NODE_VERSION-linux-x64.tar.xz
-curl -fsSLO https://nodejs.org/dist/$NODE_VERSION/SHASUMS256.txt.asc
-gpg --verify SHASUMS256.txt.asc   # against the Node.js release keys, imported beforehand from github.com/nodejs/release-keys
-grep " node-$NODE_VERSION-linux-x64.tar.xz\$" SHASUMS256.txt.asc | sha256sum -c -
-sudo tar -xJf node-$NODE_VERSION-linux-x64.tar.xz -C /opt/popup-track-b --no-same-owner
-sudo ln -sfn node-$NODE_VERSION-linux-x64 /opt/popup-track-b/node
-/opt/popup-track-b/node/bin/node --version
+sudo install -o root -g root -m 0755 /tmp/release.sh /usr/local/sbin/popup-track-b-release
+echo "<approved release.sh sha256>  /usr/local/sbin/popup-track-b-release" | sha256sum -c --strict -
 ```
 
-Record the version and the tarball's SHA-256 with the release record. These downloads are from nodejs.org, never Binance.
+`sha256sum -c` exits non-zero on any difference. Stop there if it does. From here on, the installer runs from that root-owned copy, never from `/tmp`. Activating a release later replaces it with the copy inside that verified release.
 
-## 4. Install the release and the units (owner, on the host)
-
-Copy the release folder, as a tarball made with `tar -C /tmp/popup-track-b-<commit> -czf popup-track-b-<commit>.tgz .`, and `deploy/track-b/` to the host over the existing Tailscale SSH, then:
+## 4. Install Node 24 (owner, on the host)
 
 ```bash
-C=<commit>
-sudo install -d -o root -g root -m 0755 /opt/popup-track-b/releases/$C
-sudo tar -xzf /tmp/popup-track-b-$C.tgz -C /opt/popup-track-b/releases/$C --no-same-owner
-sudo chmod -R u=rwX,go=rX /opt/popup-track-b/releases/$C
-cd /opt/popup-track-b/releases/$C
-sha256sum -c --strict --quiet MANIFEST.sha256
-diff <(find . -type f ! -name MANIFEST.sha256 | sed 's|^\./||' | LC_ALL=C sort) <(cut -c67- MANIFEST.sha256)
-sha256sum MANIFEST.sha256          # must equal the value recorded in step 2
-sudo ln -s releases/$C /opt/popup-track-b/current.new && sudo mv -T /opt/popup-track-b/current.new /opt/popup-track-b/current
+V=v24.x.y; KEY=<approved 40-character fingerprint>
+cd /tmp
+curl -fsSLO https://nodejs.org/dist/$V/node-$V-linux-x64.tar.xz
+curl -fsSLO https://nodejs.org/dist/$V/SHASUMS256.txt.asc
+curl -fsSL -o $KEY.asc https://raw.githubusercontent.com/nodejs/release-keys/HEAD/keys/$KEY.asc
+sudo popup-track-b-release node-install $V node-$V-linux-x64.tar.xz SHASUMS256.txt.asc $KEY.asc $KEY
+sudo popup-track-b-release node-use $V
+```
 
-sudo install -o root -g root -m 0644 popup-track-b-capture.service popup-track-b-selfcheck.service /etc/systemd/system/
-sudo install -o root -g root -m 0755 issue-authorization.sh /usr/local/sbin/popup-track-b-authorize
-sudo systemctl daemon-reload
+`node-install` refuses, installing nothing, unless all of these hold:
+
+- the key file holds exactly one key, whose primary fingerprint is the approved one. It is imported into a temporary keyring, never root's;
+- `gpg` reports a good, valid signature by that key, and nothing bad, expired, revoked or unknown;
+- exactly one line of the signed text, and nothing outside the signature, gives the tarball's checksum, and the tarball matches it;
+- the tarball holds only `node-$V-linux-x64/`, its symlinks stay inside it, and its `bin/node --version` prints `$V`.
+
+The new folder is never written over. `node-use` checks it again, stops the capture, and switches `/opt/popup-track-b/node` atomically. These downloads are from nodejs.org and the Node.js release-keys repository, never Binance.
+
+## 5. Install and activate the release (owner, on the host)
+
+```bash
+C=<commit>; M=<approved manifest sha256>
+sudo popup-track-b-release install /tmp/popup-track-b-$C.tgz $C $M
+sudo popup-track-b-release activate $C $M
 systemd-analyze verify /etc/systemd/system/popup-track-b-capture.service /etc/systemd/system/popup-track-b-selfcheck.service
 ```
 
+`install` checks the tarball's names, then unpacks it into a private staging folder beside the releases. It makes root the owner of everything and removes group and other write access. It then requires all of these, and otherwise deletes the staging folder:
+
+- only plain files and folders;
+- the manifest's SHA-256 is the approved value;
+- the files on disk are exactly the manifest's, byte for byte;
+- `RELEASE_COMMIT` is `$C`.
+
+Only then does it rename the staging folder to `releases/$C`, never over an existing one, and verify it again. It does not activate.
+
+`activate` verifies the installed release and the Node in use again, and checks that `/etc/popup-track-b` and `/etc/systemd/system` are root's and writable by nobody else. It then stops the capture. It installs the units and `popup-track-b-release` from the verified release's own `deploy/track-b/`, points `/opt/popup-track-b/current` at the release atomically, and reloads systemd.
+
 Do not `systemctl enable` either unit (neither can be enabled) and do not add a timer. The CLI also re-checks the whole release against its manifest on every run.
 
-## 5. Offline acceptance on the host (owner)
+## 6. Offline acceptance on the host (owner)
 
 ```bash
-sudo systemctl start popup-track-b-selfcheck.service
+sudo systemctl start popup-track-b-selfcheck.service && echo ready
 journalctl -u popup-track-b-selfcheck.service -o cat -n 4
 systemd-analyze security popup-track-b-capture.service
-ls -la /var/lib/popup-track-b
 ```
 
 Pass means:
 
-- the result line is exactly `{"result":"refused","reason":"AUTHORIZATION_UNREADABLE"}`. That proves Node 24 loaded the release, the release matched its manifest, the host id was read, and the run stopped at the authorization;
-- systemd's `Consumed … memory peak` line is recorded. It is the first measured memory figure;
-- `/var/lib/popup-track-b` holds no snapshot and no used authorization.
+- `systemctl start` succeeds and the result line is exactly `{"result":"ready"}`. That shows several things. Node 24 loaded the release, and the release matched its manifest. The run was the service account, the host id was readable, and the state folder is trusted. No capture is unresolved and no block or cooldown is recorded;
+- systemd's `Consumed … memory peak` line is recorded. It is the first measured memory figure.
 
-`RELEASE_UNVERIFIED`, `HOST_UNREADABLE`, `ACCOUNT_REFUSED` or any crash means stop and fix before going further. The self-check has no network (`PrivateNetwork=yes`), and `/dev/null` can never be an authorization, so it cannot send a request or consume anything.
+Any other result exits 2, so `systemctl start` fails. Its reason (`ACCOUNT_REFUSED`, `RELEASE_UNVERIFIED`, `HOST_UNREADABLE`, `STATE_UNTRUSTED`, …) or any crash means stop and fix before going further. The self-check has no network (`PrivateNetwork=yes`), never reads the authorization, and writes nothing.
 
-## 6. One live capture (future: needs its own written owner approval)
+## 7. Inspecting the state
+
+Use the self-check of step 6. It reads the state folder as the capture does: anything it cannot read refuses with `STATE_UNREADABLE`, and it reports `CAPTURE_UNRESOLVED`, `BLOCKED` or `COOLDOWN` by name. Run any direct look as root (`sudo ls -la /var/lib/popup-track-b`, `sudo cat …`). As another account, a missing file and a file you may not read look the same: `test ! -e /var/lib/popup-track-b/blocked.json` without `sudo` would report "no block" for a block it cannot see.
+
+## 8. One live capture (future: needs its own written owner approval)
 
 Not authorised by this change. When it is:
 
 ```bash
-test ! -e /var/lib/popup-track-b/blocked.json && echo no block
-cat /var/lib/popup-track-b/cooldown.json 2>/dev/null   # its "until" must have passed
-sudo popup-track-b-authorize /opt/popup-track-b/current 30
+sudo systemctl start popup-track-b-selfcheck.service && echo ready    # must print ready
+sudo popup-track-b-release authorize 30
 sudo systemctl start popup-track-b-capture.service     # returns when the one capture ends, at most 60 s
 journalctl -u popup-track-b-capture.service -o cat -n 4
 sudo rm /etc/popup-track-b/authorization.json          # spent either way
@@ -125,26 +156,60 @@ sudo -u popup-track-b /opt/popup-track-b/node/bin/node --disable-warning=Experim
   /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --verify /var/lib/popup-track-b/snapshots/<file>
 ```
 
-It makes at most nine requests to the five allowlisted public `fapi` endpoints. It never retries, and no second capture runs without a new authorization. Stop and report, issuing no further authorization, when:
+`authorize` verifies the active release first. It writes `/etc/popup-track-b/authorization.json` bound to that release's commit and manifest, this host's machine id and a 1 to 1440 minute window, and never replaces one already there. Without an authorization, `systemctl start` succeeds without running anything (`ConditionPathExists`), so always read the result line. `--verify` checks only that the file matches its own digest. It is not proof that the data came from Binance (`b2-live-capture.md`, Provenance).
+
+The capture makes at most nine requests to the five allowlisted public `fapi` endpoints. It never retries, and no second capture runs without a new authorization. Stop and report, issuing no further authorization, when:
 
 - the result's `access` is `restricted`, which leaves `blocked.json`. The owner decides whether it is ever removed;
-- `access` is `rate-limited`, which leaves `cooldown.json`. Never start a capture before its `until`;
-- the result is a refusal, `snapshot-unverified`, or a crash.
+- `access` is `rate-limited`, which leaves `cooldown.json`. The self-check refuses with `COOLDOWN` until its `until`;
+- the result is a refusal, `snapshot-unverified`, a crash, a timeout, or no result line at all. The last three leave the capture lock: see step 9.
+
+## 9. Reconciling an unresolved capture (owner)
+
+The self-check reports `CAPTURE_UNRESOLVED` while `/var/lib/popup-track-b/capture-pending.json` exists. That happens during a capture, and after one that was killed, timed out, ran out of memory or could not record its result. Nothing runs until the owner resolves it:
+
+```bash
+sudo cat /var/lib/popup-track-b/capture-pending.json             # the nonce, start time and release
+journalctl -u popup-track-b-capture.service -o cat --since "<start time>"
+sudo ls -la /var/lib/popup-track-b/snapshots | grep <nonce>
+```
+
+- If the journal or a snapshot shows the run's access result, it decides. A `blocked.json` or `cooldown.json` it wrote stays.
+- If the run may have reached Binance and nothing shows its result, assume it was rate-limited and record a cooldown, written as the service account so that the capture can read it:
+
+```bash
+sudo -u popup-track-b sh -c 'umask 077; printf "{\"until\":\"%s\",\"status\":null,\"snapshot\":null}\n" "$(date -u -d "+24 hours" +%Y-%m-%dT%H:%M:%SZ)" > /var/lib/popup-track-b/cooldown.json'
+```
+
+- Only then remove the lock: `sudo rm /var/lib/popup-track-b/capture-pending.json`. The authorization stays spent; its marker in `authorizations/` is never removed.
+
+## 10. Rollback
+
+- **Release:** `sudo popup-track-b-release activate <previous commit> <its approved manifest sha256>`. It verifies that release again and stops the capture. It reinstalls that release's units and installer, and switches `current` back. A capture it stopped keeps its lock (step 9). An unused authorization for the newer release no longer matches (`AUTHORIZATION_WRONG_RELEASE`): remove it, and issue a new one only with a new approval. Every release folder, snapshot and authorization marker is kept.
+- **Node:** `sudo popup-track-b-release node-use <previous version>`, then repeat step 6.
+- **Remove the capture entirely:** `sudo systemctl stop popup-track-b-capture.service`. Then `sudo rm /etc/systemd/system/popup-track-b-capture.service /etc/systemd/system/popup-track-b-selfcheck.service /etc/popup-track-b/authorization.json /usr/local/sbin/popup-track-b-release`, then `sudo systemctl daemon-reload`. Snapshots in `/var/lib/popup-track-b`, releases, Node and the account stay until the owner decides otherwise.
+- There is no firewall, Azure, Tailscale or SSH change to undo, because none was made.
 
 ## Limits, all provisional until measured
 
 | Limit      | Value                                                           | Basis, and how to measure                                                                                                                                                                                                                                                                                      |
 | ---------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wall time  | `TimeoutStartSec=60`                                            | The capture's own deadline is 10 s, plus Node start and the manifest check. The self-check and each capture log their duration.                                                                                                                                                                                |
-| Memory     | `--max-old-space-size=192`, `MemoryHigh=256M`, `MemoryMax=320M` | Not measured. The largest response is `exchangeInfo`, capped at 8 MiB. Record the `memory peak` from steps 5 and 6.                                                                                                                                                                                            |
+| Memory     | `--max-old-space-size=192`, `MemoryHigh=256M`, `MemoryMax=320M` | Not measured. The largest response is `exchangeInfo`, capped at 8 MiB. Record the `memory peak` from steps 6 and 8.                                                                                                                                                                                            |
 | Tasks, CPU | `TasksMax=32`, `CPUQuota=100%`                                  | Not measured.                                                                                                                                                                                                                                                                                                  |
 | Disk       | No automatic deletion                                           | In the offline rehearsal, a simulated complete snapshot was 15,064 bytes and a used-authorization marker 228 bytes, each taking at least one filesystem block. At one capture per approval, growth is negligible against 32 GiB. Re-measure from the first real snapshot with `du -sh /var/lib/popup-track-b`. |
 
-`MemoryDenyWriteExecute` is not set because V8 needs it off. The system-call filter returns `EPERM` rather than killing the process, so a call it refuses fails visibly in the journal.
+## What the capture unit's systemd directives do, and do not, enforce
 
-## Rollback
+Reviewed against the unit file. Their effect on the host is not yet measured: run `systemd-analyze security popup-track-b-capture.service` in step 6 and keep its output with the release record.
 
-- **Release:** `sudo ln -s releases/<previous commit> /opt/popup-track-b/current.new && sudo mv -T /opt/popup-track-b/current.new /opt/popup-track-b/current`. An unused authorization for the newer release no longer matches (`AUTHORIZATION_WRONG_RELEASE`): remove it, and issue a new one only with a new approval. Release folders are kept.
-- **Node:** point `/opt/popup-track-b/node` back to the previous version's folder, then repeat step 5.
-- **Remove the capture entirely:** `sudo rm /etc/systemd/system/popup-track-b-capture.service /etc/systemd/system/popup-track-b-selfcheck.service /etc/popup-track-b/authorization.json /usr/local/sbin/popup-track-b-authorize && sudo systemctl daemon-reload`. Snapshots in `/var/lib/popup-track-b`, releases, Node and the account stay until the owner decides otherwise.
-- There is no firewall, Azure, Tailscale or SSH change to undo, because none was made.
+| Directives                                                                                                                                                                                        | Effect                                                                                                                                                                         | Boundary                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `User=`/`Group=popup-track-b`, `NoNewPrivileges`, empty `CapabilityBoundingSet` and `AmbientCapabilities`                                                                                         | Runs as the non-root service account, with no capabilities and no way to gain any through set-id files                                                                         | Matches the CLI's own account check. Root can still start anything else under any account                                                                                                                                                                                                                      |
+| `ProtectSystem=strict`, `StateDirectory=popup-track-b`, `StateDirectoryMode=0700`, `UMask=0077`                                                                                                   | The whole filesystem is read-only to the process, except its private state folder. The release, Node, `/etc` and the units are unwritable even if their permissions were wrong | Within the state folder the service may write anything: the ledger, lock, block and cooldown protect against mistakes and replay, not against code running as the service account (threat model)                                                                                                               |
+| `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `ProtectProc=invisible`, `ProtectKernelTunables`/`Modules`/`Logs`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname`                       | No home folders, a private `/tmp`, no device nodes, no view of other processes, no kernel, cgroup, clock or hostname changes                                                   | Standard isolation; none of it limits where the process connects                                                                                                                                                                                                                                               |
+| `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK`                                                                                                                                     | Only IP, local sockets (name resolution through `systemd-resolved`) and netlink (interface lookup)                                                                             | Raw and packet sockets are refused                                                                                                                                                                                                                                                                             |
+| `IPAddressDeny=` link-local, multicast, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `168.63.129.16`, `fc00::/7`                                                             | A deny list, enforced by the kernel for this unit's cgroup only: no Azure metadata or wire server, no private, Tailscale, link-local or multicast address                      | **Not an allow list.** Any public address, and loopback (needed for the DNS stub at `127.0.0.53`), stays reachable. Restricting connections to `fapi.binance.com` and the five endpoints is done in-process by the transport, not by systemd. Whether IPv4-mapped IPv6 forms are matched has not been verified |
+| `SystemCallFilter=@system-service`, `SystemCallErrorNumber=EPERM`, `SystemCallArchitectures=native`, `LockPersonality`, `RestrictNamespaces`, `RestrictRealtime`, `RestrictSUIDSGID`, `RemoveIPC` | A system-call allow list for ordinary services. A refused call fails with `EPERM`, visibly in the journal, rather than killing the process                                     | `MemoryDenyWriteExecute` is not set, because V8 compiles code at run time                                                                                                                                                                                                                                      |
+| `TimeoutStartSec=60`, `MemoryMax=320M`, `TasksMax=32`, `CPUQuota=100%`, `Restart=no`                                                                                                              | Bounds one run. A timeout or out-of-memory kill ends it at once                                                                                                                | A killed run leaves `capture-pending.json`, so nothing runs again until step 9. `Restart=no`, with no `[Install]` and no timer, means systemd never starts it on its own                                                                                                                                       |
+| `ConditionPathExists=/etc/popup-track-b/authorization.json`                                                                                                                                       | Skips the run when no authorization exists                                                                                                                                     | A convenience only: the CLI makes every authorization check itself, and a skipped start still reports success                                                                                                                                                                                                  |
