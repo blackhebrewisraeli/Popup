@@ -46,7 +46,7 @@ systemctl --version | head -1                 # systemd 255 or later
 stat -fc %T /sys/fs/cgroup                    # cgroup2fs, needed by IPAddressDeny
 readlink -f /etc/resolv.conf                  # /run/systemd/resolve/stub-resolv.conf
 grep ^nameserver /etc/resolv.conf             # nameserver 127.0.0.53
-command -v perl gpg xz sha256sum              # all four present
+command -v perl gpg xz sha256sum setpriv      # all five present (setpriv: util-linux)
 free -m; df -h /opt /var/lib
 ```
 
@@ -190,6 +190,8 @@ It refuses, changing nothing, while the capture is anything but inactive or fail
 - keeps `blocked.json` and `cooldown.json` exactly as they are, and, when no block exists, records one (`"reason":"unresolved-capture"`) that no expiry lifts, because what the provider answered that run is unknown;
 - records `authorizations/<nonce>.used` if the run had not, and removes or replaces nothing in `authorizations/`;
 - moves the lock to `authorizations/<nonce>.reconciled`, where it stays as the record of the run.
+
+Everything in `/var/lib/popup-track-b` is done as that folder's owner, through `setpriv`, never with root's rights, so a link planted there by a compromised service account gains nothing. Only the authorization removal in `/etc/popup-track-b` runs as root.
 
 3. The host then refuses every capture with `BLOCKED`. Remove the block yourself, `sudo rm /var/lib/popup-track-b/blocked.json`, only once the journal shows that run received no 403, 418, 429 or 451. If it did, or the journal does not show, keep the block and record the reason in the operations log. A cooldown the run wrote stays until it expires. A next capture needs a new authorization; the old one stays spent.
 

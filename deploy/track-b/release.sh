@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Track B / B2.3 host installer, run as root by the owner. Every step verifies before it changes
 # anything and refuses rather than overwrites. Only reconcile writes in /var/lib/popup-track-b, and
-# it removes nothing there: it adds a block and a ledger record, and moves the lock into the ledger.
+# it removes nothing there: it adds a block and a ledger record, and moves the lock into the ledger,
+# all as that folder's owner.
 #
 #   release.sh node-install <v24.x.y> <node tarball> <SHASUMS256.txt.asc> <key file> <approved fingerprint>
 #   release.sh node-use     <v24.x.y>
@@ -244,46 +245,52 @@ authorize() { # minutes
   echo "authorization $nonce for release $commit, valid $minutes minutes"
 }
 
-# Writes a new file for the state folder's owner, never replacing one.
-put_new() { # path content uid
-  local temporary
-  temporary=$(mktemp "$1.XXXXXX")
-  TEMP+=("$temporary")
-  printf '%s\n' "$2" >"$temporary"
-  chown "$3" "$temporary"
-  chmod 0440 "$temporary"
-  ln "$temporary" "$1" 2>/dev/null || fail "$1 appeared meanwhile"
-  rm -f "$temporary"
-}
-
 # Resolves a capture lock left by a capture that did not finish, only at the owner's word: the
 # nonce they read in the lock. What the provider answered that capture is unknown, so this lifts
 # no restriction: it keeps any block and cooldown and records a block the owner alone removes.
+# Everything in the state folder runs as that folder's owner (setpriv), never with root's rights,
+# so that a link planted there gains nothing.
 reconcile() { # nonce
-  local nonce=$1 pending=$STATE/capture-pending.json ledger=$STATE/authorizations active owner now
+  local nonce=$1 active ids uid gid now
   [[ $nonce =~ ^[0-9a-f]{32}$ ]] || fail "not an authorization nonce: $nonce"
   # A running capture holds its lock rightly.
   active=$(systemctl show -p ActiveState --value "$CAPTURE")
   [[ $active == inactive || $active == failed ]] || fail "the capture is $active; reconcile only a stopped capture"
-  owner=$(perl -e '@s = lstat $ARGV[0] or exit 1; -d _ && !($s[2] & 077) && $s[4] != 0 or exit 1; print $s[4]' "$STATE") ||
+  ids=$(perl -e '@s = lstat $ARGV[0] or exit 1; -d _ && !($s[2] & 077) && $s[4] != 0 or exit 1; print "$s[4] $s[5]"' "$STATE") ||
     fail "$STATE is not the service account's private folder"
-  [ -f "$pending" ] && [ ! -L "$pending" ] || fail "no unresolved capture in $STATE"
-  grep -q "\"nonce\":\"$nonce\"" "$pending" || fail "the unresolved capture is not $nonce; read $pending"
-  [ ! -L "$ledger" ] || fail "$ledger is a symlink"
-  if [ ! -d "$ledger" ]; then mkdir -m 0700 "$ledger" && chown "$owner" "$ledger"; fi
+  read -r uid gid <<<"$ids"
+  trusted "$AUTHORIZATIONS" || fail "$AUTHORIZATIONS is not a trusted folder"
+  as_state() { setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs -- "$@"; }
+  # shellcheck disable=SC2016
+  as_state sh -c '[ -f "$1" ] && [ ! -L "$1" ]' sh "$STATE/capture-pending.json" || fail "no unresolved capture in $STATE"
+  as_state grep -q "\"nonce\":\"$nonce\"" "$STATE/capture-pending.json" ||
+    fail "the unresolved capture is not $nonce; read $STATE/capture-pending.json"
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  # 1. No authorization stays issued.
+  # 1. No authorization stays issued (root's own folder).
   rm -f "$AUTHORIZATIONS/authorization.json"
   # 2. An existing block or cooldown stays as it is; without a block, one is recorded.
-  [ -e "$STATE/blocked.json" ] || [ -L "$STATE/blocked.json" ] ||
-    put_new "$STATE/blocked.json" "{\"since\":\"$now\",\"status\":null,\"reason\":\"unresolved-capture\",\"nonce\":\"$nonce\"}" "$owner"
   # 3. The authorization is recorded as spent; nothing in the ledger is removed or replaced.
-  [ -e "$ledger/$nonce.used" ] ||
-    put_new "$ledger/$nonce.used" "{\"nonce\":\"$nonce\",\"reconciled\":\"$now\"}" "$owner"
   # 4. Last, the lock moves into the ledger, where it stays as the record of the run.
-  absent "$ledger/$nonce.reconciled"
-  perl -e 'rename $ARGV[0], $ARGV[1] or die "rename: $!\n"' "$pending" "$ledger/$nonce.reconciled"
-  sync
+  # shellcheck disable=SC2016
+  as_state sh -c '
+    set -eu
+    state=$1 nonce=$2 ledger=$1/authorizations
+    new() { # path content: a new file, mode 0440, never replacing one
+      t=$(mktemp "$1.XXXXXX")
+      printf "%s\n" "$2" >"$t" && chmod 0440 "$t" && ln "$t" "$1" || { rm -f "$t"; exit 1; }
+      rm -f "$t"
+    }
+    if [ -e "$ledger/$nonce.reconciled" ] || [ -L "$ledger/$nonce.reconciled" ]; then
+      echo "release.sh: refused: $ledger/$nonce.reconciled already exists" >&2; exit 1
+    fi
+    [ -d "$ledger" ] || mkdir -m 0700 "$ledger"
+    [ -e "$state/blocked.json" ] || [ -L "$state/blocked.json" ] || new "$state/blocked.json" "$3"
+    [ -e "$ledger/$nonce.used" ] || [ -L "$ledger/$nonce.used" ] || new "$ledger/$nonce.used" "$4"
+    perl -e "rename \$ARGV[0], \$ARGV[1] or die qq(rename: \$!\n)" "$state/capture-pending.json" "$ledger/$nonce.reconciled"
+    sync
+  ' sh "$STATE" "$nonce" \
+    "{\"since\":\"$now\",\"status\":null,\"reason\":\"unresolved-capture\",\"nonce\":\"$nonce\"}" \
+    "{\"nonce\":\"$nonce\",\"reconciled\":\"$now\"}" || fail "reconcile did not complete; read $STATE"
   echo "reconciled $nonce: no authorization issued, block kept or recorded, lock kept as authorizations/$nonce.reconciled."
   echo "Remove $STATE/blocked.json yourself only once the journal shows that run got no 403, 418, 429 or 451."
 }

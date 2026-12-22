@@ -40,6 +40,14 @@ case $1 in
   stop) [ -e "$SHIM/stuck" ] && echo deactivating >"$SHIM/state" || echo inactive >"$SHIM/state" ;;
 esac
 `;
+// A stand-in for setpriv: it logs how it was asked to drop privileges, then runs the command.
+const SETPRIV = `#!/bin/sh
+args="$*"
+echo "\${args%% -- *}" >>"$SHIM/setpriv.log"
+while [ "$1" != -- ]; do shift; done
+shift
+exec "$@"
+`;
 // A stand-in for gpg: the key file lists one fingerprint per key, and FAKE_SIG picks the outcome.
 const GPG = `#!/bin/bash
 set -e
@@ -87,6 +95,7 @@ function setup(): Host2 {
   mkdirSync(shim);
   writeFileSync(join(shim, 'systemctl'), SYSTEMCTL, { mode: 0o755 });
   writeFileSync(join(shim, 'gpg'), GPG, { mode: 0o755 });
+  writeFileSync(join(shim, 'setpriv'), SETPRIV, { mode: 0o755 });
   return { root, prefix, shim, state };
 }
 
@@ -578,6 +587,9 @@ describe('release.sh: reconcile', { timeout: 30_000 }, () => {
       '{"earlier":true}\n',
     );
     expect(log(where)).toEqual(['show -p ActiveState --value popup-track-b-capture.service']);
+    // Every step in the state folder ran as that folder's owner, never as root.
+    const drop = `--reuid=${ME} --regid=${statSync(where.state).gid} --clear-groups --no-new-privs`;
+    expect(readFileSync(join(where.shim, 'setpriv.log'), 'utf8')).toBe(`${drop}\n`.repeat(3));
   });
 
   it('keeps an existing block and an existing ledger record as they are', () => {
