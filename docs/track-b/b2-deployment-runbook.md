@@ -1,6 +1,6 @@
 # Track B / B2.3 deployment runbook for `popup-track-b`
 
-Status: **prepared only.** Nothing in this runbook has been run on the server. The server has not been accessed, nothing is deployed, and no live capture is authorised. Each section below is a separate owner step. Installing the files does not authorise a capture.
+Status: **installed, never run live.** On 2026-12-22 the owner ran steps 0 to 6 on the host with release `1c5fd219764d4ff9581994998b723332129f7575` and Node v24.24.0, and all passed. No authorization has been issued and the capture has never run (step 8). Each section below is a separate owner step. Installing the files does not authorise a capture.
 
 Host: the existing `popup-track-b` Azure VM, Ubuntu 24.04 LTS, x86_64, 2 vCPU, 1 GiB RAM, 32 GiB disk, reached over Tailscale SSH only. It is independent of Track A.
 
@@ -153,15 +153,25 @@ sudo ls -a /etc/systemd/system /usr/local/sbin | grep '^\.popup-track-b' # copie
 ## 6. Offline acceptance on the host (owner)
 
 ```bash
-sudo systemctl start popup-track-b-selfcheck.service && echo ready
-journalctl -u popup-track-b-selfcheck.service -o cat -n 4
+sudo bash <<'EOF'
+U=popup-track-b-selfcheck.service
+F=/sys/fs/cgroup/system.slice/$U/memory.peak
+systemctl start "$U" & S=$!
+p=
+while kill -0 "$S" 2>/dev/null; do p=$(cat "$F" 2>/dev/null || echo "$p"); sleep 0.02; done
+wait "$S"; echo "start exit $?"
+echo "memory.peak: ${p:-not read} bytes"
+journalctl -u "$U" -o cat -n 4 --no-pager
+EOF
 systemd-analyze security popup-track-b-capture.service
 ```
 
+The first command starts the unit and, while `systemctl start` waits for it, keeps reading the unit's cgroup `memory.peak`, the kernel's high-water mark, which counts what `MemoryHigh` and `MemoryMax` limit.
+
 Pass means:
 
-- `systemctl start` succeeds and the result line is exactly `{"result":"ready"}`. That shows several things. Node 24 loaded the release, and the release matched its manifest. The run was the service account, the host id was readable, and the state folder is trusted. No capture is unresolved and no block or cooldown is recorded;
-- systemd's `Consumed … memory peak` line is recorded. It is the first measured memory figure.
+- `start exit 0`, and the result line is exactly `{"result":"ready"}`. That shows several things. Node 24 loaded the release, and the release matched its manifest. The run was the service account, the host id was readable, and the state folder is trusted. No capture is unresolved and no block or cooldown is recorded;
+- a `memory.peak` byte count, recorded under Limits. Do not wait for systemd's own `Consumed … memory peak` line: systemd 255 logs it only at debug level unless the run used over 1 s of CPU, over 1 MiB of disk I/O, or counted IP traffic, which these units do not count. The short self-check does none of these, so the line is not logged.
 
 Any other result exits 2, so `systemctl start` fails. Its reason (`ACCOUNT_REFUSED`, `RELEASE_UNVERIFIED`, `HOST_UNREADABLE`, `STATE_UNTRUSTED`, …) or any crash means stop and fix before going further. The self-check has no network (`PrivateNetwork=yes`), never reads the authorization, and writes nothing.
 
@@ -176,8 +186,16 @@ Not authorised by this change. When it is:
 ```bash
 sudo systemctl start popup-track-b-selfcheck.service && echo ready    # must print ready
 sudo popup-track-b-release authorize 30
-sudo systemctl start popup-track-b-capture.service     # returns when the one capture ends, at most 60 s
-journalctl -u popup-track-b-capture.service -o cat -n 4
+sudo bash <<'EOF'                                      # returns when the one capture ends, at most 60 s
+U=popup-track-b-capture.service
+F=/sys/fs/cgroup/system.slice/$U/memory.peak
+systemctl start "$U" & S=$!
+p=
+while kill -0 "$S" 2>/dev/null; do p=$(cat "$F" 2>/dev/null || echo "$p"); sleep 0.02; done
+wait "$S"; echo "start exit $?"
+echo "memory.peak: ${p:-not read} bytes"
+journalctl -u "$U" -o cat -n 4 --no-pager
+EOF
 sudo rm /etc/popup-track-b/authorization.json          # spent either way
 sudo -u popup-track-b /opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning \
   /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --verify /var/lib/popup-track-b/snapshots/<file>
@@ -234,13 +252,20 @@ Everything in `/var/lib/popup-track-b` is done as that folder's owner, through `
 | Limit      | Value                                                           | Basis, and how to measure                                                                                                                                                                                                                                                                                      |
 | ---------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wall time  | `TimeoutStartSec=60`                                            | The capture's own deadline is 10 s, plus Node start and the manifest check. The self-check and each capture log their duration.                                                                                                                                                                                |
-| Memory     | `--max-old-space-size=192`, `MemoryHigh=256M`, `MemoryMax=320M` | Not measured. The largest response is `exchangeInfo`, capped at 8 MiB. Record the `memory peak` from steps 6 and 8.                                                                                                                                                                                            |
+| Memory     | `--max-old-space-size=192`, `MemoryHigh=256M`, `MemoryMax=320M` | Self-check, measured on the host on 2026-12-22: `memory.peak` 38,932,480 bytes (37.1 MiB). It has no network and parses no response. The capture is not yet measured; its largest response is `exchangeInfo`, capped at 8 MiB. Record its `memory.peak` from step 8.                                           |
 | Tasks, CPU | `TasksMax=32`, `CPUQuota=100%`                                  | Not measured.                                                                                                                                                                                                                                                                                                  |
 | Disk       | No automatic deletion                                           | In the offline rehearsal, a simulated complete snapshot was 15,064 bytes and a used-authorization marker 228 bytes, each taking at least one filesystem block. At one capture per approval, growth is negligible against 32 GiB. Re-measure from the first real snapshot with `du -sh /var/lib/popup-track-b`. |
 
 ## What the capture unit's systemd directives do, and do not, enforce
 
-Reviewed against the unit file. Their effect on the host is not yet measured: run `systemd-analyze security popup-track-b-capture.service` in step 6 and keep its output with the release record.
+Reviewed against the unit file. On the host on 2026-12-22, `systemd-analyze security popup-track-b-capture.service` (step 6) rated the unit 1.5, "OK". The items it still counts are:
+
+- the network ones, which the capture needs (`PrivateNetwork`, `IPAddressDeny`, `RestrictAddressFamilies`);
+- `MemoryDenyWriteExecute`, which V8 rules out (below);
+- the `@privileged` and `@resources` system-call groups, parts of which `@system-service` allows;
+- `RootDirectory`/`RootImage`, `ProcSubset`, `PrivateUsers` and `DeviceAllow`.
+
+None of these items scores more than 0.5.
 
 | Directives                                                                                                                                                                                        | Effect                                                                                                                                                                         | Boundary                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
