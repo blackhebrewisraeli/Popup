@@ -31,7 +31,29 @@ env:
     /scripts/track_b/ws05/vitest.config.ts
     /scripts/track_b/ws05/fixtures/synthetic-flat.json
     /scripts/track_b/ws05/fixtures/synthetic-partial.json
+    /scripts/track_b/b2/binanceAdapter.ts
+    /scripts/track_b/b2/binanceAdapter.test.ts
+    /scripts/track_b/b2/binanceRestTransport.ts
+    /scripts/track_b/b2/binanceRestTransport.test.ts
+    /scripts/track_b/b2/binanceLiveCapture.ts
+    /scripts/track_b/b2/binanceLiveCapture.test.ts
+    /scripts/track_b/b2/liveCli.ts
+    /scripts/track_b/b2/liveCli.test.ts
+    /scripts/track_b/b2/simulatedBinance.ts
+    /scripts/track_b/b2/release.test.ts
+    /scripts/track_b/b2/deploy.test.ts
+    /scripts/track_b/b2/offline.setup.ts
+    /scripts/track_b/b2/tsconfig.json
+    /scripts/track_b/b2/vitest.config.ts
+    /deploy/track-b/release-files.txt
+    /deploy/track-b/popup-track-b-capture.service
+    /deploy/track-b/popup-track-b-selfcheck.service
+    /deploy/track-b/release.sh
     /vercel.json
+  # The publication under review, pinned by its reviewer: the PR's base commit and the reviewed commit
+  # the policy commit sits on. UNRESOLVED refuses every Track B PR (docs/track-b/b2-ci-policy.md).
+  TRACK_B_BASE_SHA: 8d344e5bab2a4845568922c04f929d244f23c083
+  TRACK_B_ACCEPTED_SHA: 1c5fd219764d4ff9581994998b723332129f7575
 
 jobs:
   build:
@@ -45,7 +67,7 @@ jobs:
           PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request &&
-                "${GITHUB_HEAD_REF:-}" == codex/track-b-ws05 &&
+                "${GITHUB_HEAD_REF:-}" =~ ^codex/track-b-[^/]*$ &&
                 "${GITHUB_BASE_REF:-}" == main &&
                 "$PR_HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
             echo "TRACK_B_PR=true" >> "$GITHUB_ENV"
@@ -58,7 +80,7 @@ jobs:
         if: env.TRACK_B_PR == 'true'
         uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ env.TRACK_B_FILES }}
@@ -72,8 +94,12 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          base=23d97e9ff6e898e4da3ba450ab87d44978af9a25
-          accepted=046cd4d99c079ff791cffc7dde8a88661c06b264
+          base=$TRACK_B_BASE_SHA
+          accepted=$TRACK_B_ACCEPTED_SHA
+          if [[ ! $base =~ ^[0-9a-f]{40}$ || ! $accepted =~ ^[0-9a-f]{40}$ ]]; then
+            echo "No Track B publication is pinned; independent review is required."
+            exit 1
+          fi
           if [[ "$PR_BASE_SHA" != "$base" ||
                 "$(git rev-parse HEAD^1)" != "$PR_BASE_SHA" ||
                 "$(git rev-parse HEAD^2)" != "$PR_HEAD_SHA" ]]; then
@@ -81,14 +107,14 @@ jobs:
             exit 1
           fi
           git merge-base --is-ancestor "$accepted" "$PR_HEAD_SHA"
-          expected=$(printf 'M\t.github/workflows/ci.yml\nA\tvercel.json\n' | LC_ALL=C sort)
+          expected=$(printf 'M\t.github/workflows/ci.yml\nA\tdocs/track-b/b2-ci-policy.md\nM\tvercel.json\n' | LC_ALL=C sort)
           actual=$(git diff --no-renames --name-status "$accepted" HEAD | LC_ALL=C sort)
           if [[ "$actual" != "$expected" ]]; then
-            echo "Changes outside the reviewed acceptance commit and two policy files; refusing Track B CI."
+            echo "Changes outside the reviewed commit and the three policy files; refusing Track B CI."
             exit 1
           fi
           [[ -f vercel.json && ! -L vercel.json ]]
-          printf '%s  vercel.json\n' '34ab5c8bc06574e9b2c5aac53efe48693a239d6551969b6ff828baffe830b3ca' | sha256sum -c -
+          printf '%s  vercel.json\n' 'b5bb7ef6c1e97f5ecb350cfacdd0874ddedbc58b5d8abe05bb9c94c1f4ae7d04' | sha256sum -c -
 
       - name: Run offline Track B acceptance
         if: env.TRACK_B_PR == 'true'
@@ -110,14 +136,16 @@ jobs:
           done <<< "$TRACK_B_FILES"
 
           # Install the existing locked dependencies separately, with lifecycle scripts disabled.
-          # Both containers use the same Node 22 image; no host credentials or sockets are mounted.
+          # Node 22 and Node 24 LTS images only; no host credentials or sockets are mounted.
           docker pull node:22-bookworm
+          docker pull node:24-bookworm
           image=$(docker image inspect --format '{{.Id}}' node:22-bookworm)
+          node24=$(docker image inspect --format '{{.Id}}' node:24-bookworm)
           options=(
             --rm --pull=never --read-only
             --user "$(id -u):$(id -g)"
             --cap-drop=ALL --security-opt=no-new-privileges=true
-            --tmpfs /tmp:rw,nosuid,nodev,mode=1777
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777
             --mount "type=bind,source=$scratch,target=/work"
             --workdir /work
             --env HOME=/tmp --env CI=true
@@ -145,6 +173,32 @@ jobs:
               scripts/track_b/ws05/analysis.ts scripts/track_b/ws05/analysis.test.ts \
               scripts/track_b/ws05/cli.ts scripts/track_b/ws05/cli.test.ts \
               scripts/track_b/ws05/snapshot.ts scripts/track_b/ws05/vitest.config.ts
+            node_modules/.bin/vitest run --config scripts/track_b/b2/vitest.config.ts --configLoader runner \
+              scripts/track_b/b2/binanceAdapter.test.ts scripts/track_b/b2/binanceRestTransport.test.ts \
+              scripts/track_b/b2/binanceLiveCapture.test.ts scripts/track_b/b2/liveCli.test.ts \
+              scripts/track_b/b2/release.test.ts scripts/track_b/b2/deploy.test.ts
+            node_modules/.bin/tsc -p scripts/track_b/b2/tsconfig.json
+            node_modules/.bin/eslint \
+              scripts/track_b/b2/binanceAdapter.ts scripts/track_b/b2/binanceAdapter.test.ts \
+              scripts/track_b/b2/binanceRestTransport.ts scripts/track_b/b2/binanceRestTransport.test.ts \
+              scripts/track_b/b2/binanceLiveCapture.ts scripts/track_b/b2/binanceLiveCapture.test.ts \
+              scripts/track_b/b2/liveCli.ts scripts/track_b/b2/liveCli.test.ts \
+              scripts/track_b/b2/simulatedBinance.ts scripts/track_b/b2/release.test.ts \
+              scripts/track_b/b2/deploy.test.ts \
+              scripts/track_b/b2/offline.setup.ts scripts/track_b/b2/vitest.config.ts
+          '
+
+          # The B2 tests again on the Node 24 LTS line the server is to run, then the disabled CLI
+          # itself, which needs no npm package and must refuse without sending anything.
+          docker run "${options[@]}" --network=none "$node24" bash -euo pipefail -c '
+            node -e "require(\"node:assert/strict\").deepEqual(Object.keys(require(\"node:os\").networkInterfaces()), [\"lo\"])"
+            [[ $(node --version) == v24.* ]]
+            node_modules/.bin/vitest run --config scripts/track_b/b2/vitest.config.ts --configLoader runner \
+              scripts/track_b/b2/binanceAdapter.test.ts scripts/track_b/b2/binanceRestTransport.test.ts \
+              scripts/track_b/b2/binanceLiveCapture.test.ts scripts/track_b/b2/liveCli.test.ts \
+              scripts/track_b/b2/release.test.ts scripts/track_b/b2/deploy.test.ts
+            out=$(node --disable-warning=ExperimentalWarning scripts/track_b/b2/liveCli.ts) && exit 1 || code=$?
+            [[ $code == 2 && $out == "{\"result\":\"refused\",\"reason\":\"DISABLED\"}" ]]
           '
 
       - name: Configure application CI environment
