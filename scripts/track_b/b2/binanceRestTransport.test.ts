@@ -724,3 +724,48 @@ describe('B2.2 review regressions', () => {
     );
   });
 });
+
+describe('B2.2 residual findings', () => {
+  const unlisted = (value: Record<string, unknown>, key: string) =>
+    Object.defineProperty({ ...value }, key, { value: value[key], enumerable: false });
+
+  it.each<[string, unknown]>([
+    [
+      'path',
+      unlisted({ path: '/fapi/v1/time', query: {}, signal: new AbortController().signal }, 'path'),
+    ],
+    [
+      'query',
+      unlisted({ path: '/fapi/v1/time', query: {}, signal: new AbortController().signal }, 'query'),
+    ],
+  ])('refuses a request whose required %s is not enumerable', async (_, sent) => {
+    const { fetch, transport } = setup();
+    expect(await outcome(transport.request(sent as MockRequest))).toBe('REQUEST_NOT_ALLOWED');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['/fapi/v1/ticker/bookTicker', unlisted({ symbol: 'BTCUSDT' }, 'symbol')],
+    ['/fapi/v1/klines', unlisted(klineQuery('1h'), 'limit')],
+  ])('refuses %s when a required parameter is not enumerable', async (path, query) => {
+    const { fetch, transport } = setup();
+    expect(await outcome(transport.request(request(path, query)))).toBe('QUERY_NOT_ALLOWED');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not return a body when the abort lands while the read completes', async () => {
+    const controller = new AbortController();
+    // The final flush of the decoder runs after the last read: abort exactly then.
+    class AbortingDecoder extends TextDecoder {
+      override decode(...args: Parameters<TextDecoder['decode']>) {
+        if (args.length === 0) controller.abort();
+        return super.decode(...args);
+      }
+    }
+    vi.stubGlobal('TextDecoder', AbortingDecoder);
+    const { transport } = setup(() => new Response('{"serverTime":1}'));
+    expect(await outcome(transport.request(request('/fapi/v1/time', {}, controller.signal)))).toBe(
+      'ABORTED',
+    );
+  });
+});

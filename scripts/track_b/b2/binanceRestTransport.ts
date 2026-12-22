@@ -100,9 +100,9 @@ export class RestTransportError extends Error {
 }
 
 /**
- * A copy of exactly the own data properties `keys` of a plain object, or null. Any other own key,
- * symbol or non-enumerable ones included, a missing or inherited key, and a getter all fail. Each
- * value is read once, so what is checked is what is sent.
+ * A copy of exactly the own, enumerable data properties `keys` of a plain object, or null. Any other
+ * own key, symbol or non-enumerable ones included, a missing, inherited or non-enumerable required
+ * key, and a getter all fail. Each value is read once, so what is checked is what is sent.
  */
 function exactly(value: unknown, keys: readonly string[]): Record<string, unknown> | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -113,7 +113,7 @@ function exactly(value: unknown, keys: readonly string[]): Record<string, unknow
   const copy = Object.create(null) as Record<string, unknown>;
   for (const key of keys) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !('value' in descriptor)) return null;
+    if (!descriptor?.enumerable || !('value' in descriptor)) return null;
     copy[key] = descriptor.value;
   }
   return copy;
@@ -267,7 +267,10 @@ export function createBinancePublicRestTransport({ fetch }: { fetch: Fetch }): P
           discard(response);
           return { status };
         }
-        return { status, body: await readBounded(response, maxBytes, signal, stopped) };
+        const body = await readBounded(response, maxBytes, signal, stopped);
+        // An abort that lands while the read completes still wins: never return after it.
+        if (signal.aborted) throw stopped();
+        return { status, body };
       } finally {
         clearTimeout(timer);
         caller.removeEventListener('abort', onAbort);

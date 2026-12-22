@@ -34,7 +34,7 @@ Each call checks the request, then sends exactly one GET to `https://fapi.binanc
 
 Any aligned 21-candle window passes: the transport cannot know the server time, so the adapter remains responsible for choosing the boundary.
 
-The request and its query must each be a plain object, with prototype `Object.prototype` or `null`, holding exactly the expected own data properties. Each value is copied once from its property descriptor, so the value that is checked is the value that is sent. A request is rejected before fetch, with a `RestTransportError`, when:
+The request and its query must each be a plain object, with prototype `Object.prototype` or `null`, holding exactly the expected own, enumerable data properties. Each value is copied once from its property descriptor, so the value that is checked is the value that is sent. A request is rejected before fetch, with a `RestTransportError`, when:
 
 - it is not exactly `{ path, query, signal }` with a real `AbortSignal` (`REQUEST_NOT_ALLOWED`). This covers an added header, method, body, URL or credentials mode, a hidden (non-enumerable) or symbol key, a getter, a class instance, and keys that only match when joined with commas;
 - its path is not one of the five above, compared exactly (`ENDPOINT_NOT_ALLOWED`);
@@ -51,6 +51,7 @@ Every call settles within `REQUEST_TIMEOUT_MS` (10 s) of being made, body includ
 - a fetch that ignores the signal and never settles still leaves the call settled on the abort or the timeout;
 - a response that arrives after the abort is never used, whatever its status or body. Its body is cancelled unread;
 - an abort that lands after the fetch settled, but before the response is used, also ends the call as `ABORTED`.
+- an abort that lands while the body read completes is checked once more before the call returns, so it also ends the call as `ABORTED` or `TIMEOUT`.
 
 The timeout is not a retry: no call ever sends a second request.
 
