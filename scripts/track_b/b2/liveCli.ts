@@ -423,8 +423,14 @@ function preflight(host: Host, now: number) {
   trustedDirectory(host.state, host.identity.uid, 0o077, 'STATE_UNTRUSTED');
   for (const name of [LEDGER, SNAPSHOTS]) privateFolder(host.state, name, host.identity.uid, false);
   if (stateFile(host.state, PENDING) !== null) throw new Refusal('CAPTURE_UNRESOLVED');
-  if (stateFile(host.state, 'blocked.json') !== null) throw new Refusal('BLOCKED');
-  const cooldown = stateFile(host.state, 'cooldown.json');
+  restricted(host.state, now);
+  return { release, machineId };
+}
+
+/** Refuses while a block or an unexpired cooldown is recorded. */
+function restricted(state: string, now: number) {
+  if (stateFile(state, 'blocked.json') !== null) throw new Refusal('BLOCKED');
+  const cooldown = stateFile(state, 'cooldown.json');
   if (cooldown !== null) {
     let until: number | null = null;
     try {
@@ -435,7 +441,6 @@ function preflight(host: Host, now: number) {
     if (until === null) throw new Refusal('STATE_UNREADABLE');
     if (now < until) throw new Refusal('COOLDOWN');
   }
-  return { release, machineId };
 }
 
 export async function runLiveCli(deps: CliDeps): Promise<number> {
@@ -498,6 +503,24 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
       createDurable(pending, `${JSON.stringify(record)}\n`);
     } catch (error) {
       throw new Refusal(errorCode(error) === 'EEXIST' ? 'CAPTURE_UNRESOLVED' : 'STATE_UNWRITABLE');
+    }
+    // Under the lock, check again what another capture or the owner may have changed since the
+    // checks above: a block or cooldown recorded meanwhile, or an authorization revoked, replaced or
+    // expired. Nothing is spent or sent yet, so a refusal here releases the lock.
+    try {
+      restricted(state, now());
+      const again = readAuthorization(
+        host.authorization,
+        host.issuerUid,
+        release,
+        checked.machineId,
+        now(),
+      );
+      if (again !== nonce) throw new Refusal('AUTHORIZATION_CHANGED');
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      removeDurable(pending);
+      throw error;
     }
     // Single use, durable before the first request. Any failure here but a marker already there
     // keeps the lock: the authorization may be spent, so the operator decides.

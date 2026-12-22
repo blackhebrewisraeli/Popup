@@ -103,7 +103,13 @@ function grant(where: Layout, overrides: Record<string, unknown> = {}, seed = 'f
   return nonce;
 }
 
-type Options = { fetch?: Fetch; now?: number; argv?: string[]; host?: Partial<Host> };
+type Options = {
+  fetch?: Fetch;
+  now?: number;
+  clock?: () => number;
+  argv?: string[];
+  host?: Partial<Host>;
+};
 
 async function cli(where: Layout, options: Options = {}) {
   const lines: string[] = [];
@@ -111,7 +117,7 @@ async function cli(where: Layout, options: Options = {}) {
     argv: options.argv ?? ['--once'],
     host: { ...where.host, ...options.host },
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
-    now: () => options.now ?? T0,
+    now: options.clock ?? (() => options.now ?? T0),
     monotonicNow: clock(),
     nodeVersion: 'v24.0.0',
     stdout: (line) => lines.push(line),
@@ -373,6 +379,67 @@ describe('B2.3 CLI: replay, concurrency and interruption', () => {
     const fetch = simulated();
     expect(await cli(where, { fetch })).toEqual(refused('STATE_UNWRITABLE'));
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('B2.3 CLI: checks again under the lock', () => {
+  /**
+   * A clock that runs `change` once, at its third reading: the one the CLI takes just before the
+   * capture lock, after preflight has checked the block and cooldown and the authorization was read.
+   */
+  const changingClock = (change: () => void) => {
+    let readings = 0;
+    return () => {
+      if (++readings === 3) change();
+      return T0;
+    };
+  };
+
+  it.each<[string, (where: Layout) => void, string]>([
+    [
+      'a block recorded by another capture',
+      (w) => writeFileSync(join(w.state, 'blocked.json'), '{"status":451}\n', { mode: 0o600 }),
+      'BLOCKED',
+    ],
+    [
+      'a cooldown recorded by another capture',
+      (w) =>
+        writeFileSync(join(w.state, 'cooldown.json'), `{"until":"${iso(T0 + 3_600_000)}"}\n`, {
+          mode: 0o600,
+        }),
+      'COOLDOWN',
+    ],
+    ['the authorization revoked', (w) => rmSync(w.host.authorization), 'AUTHORIZATION_MISSING'],
+    [
+      'the authorization replaced',
+      (w) => void grant(w, {}, 'replacement'),
+      'AUTHORIZATION_CHANGED',
+    ],
+  ])(
+    'refuses when %s appears between the checks and the lock, spending and sending nothing',
+    async (_, change, reason) => {
+      const where = layout();
+      grant(where);
+      const fetch = simulated();
+      const clock = changingClock(() => change(where));
+      expect(await cli(where, { fetch, clock })).toEqual(refused(reason));
+      expect(fetch).not.toHaveBeenCalled();
+      expect(ledger(where)).toEqual([]);
+      expect(existsSync(pendingAt(where))).toBe(false);
+      if (reason === 'BLOCKED') expect(await cli(where, { fetch })).toEqual(refused('BLOCKED'));
+    },
+  );
+
+  it('refuses an authorization that expires while the lock is taken', async () => {
+    const where = layout();
+    grant(where);
+    const fetch = simulated();
+    // The clock moves past the authorization's window once the lock exists.
+    const clock = () => (existsSync(pendingAt(where)) ? T0 + 7_200_000 : T0);
+    expect(await cli(where, { fetch, clock })).toEqual(refused('AUTHORIZATION_NOT_CURRENT'));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(ledger(where)).toEqual([]);
+    expect(existsSync(pendingAt(where))).toBe(false);
   });
 });
 
