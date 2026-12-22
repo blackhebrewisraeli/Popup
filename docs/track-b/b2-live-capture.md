@@ -35,13 +35,14 @@ liveCli.ts --verify <snapshot file>          checks a stored snapshot against it
 
 Any other argument list is a usage error, exit 64. `--once` refuses with exit 2 and sends nothing unless every check below passes, in this order:
 
-1. **Release.** `<dir>/MANIFEST.sha256` lists, sorted, every file in the release, each with its SHA-256, and nothing else is present. No path may leave the release or resolve through a symlink. `RELEASE_COMMIT` is listed and holds a full commit id, and the running `liveCli.ts` is itself a listed file. Otherwise `RELEASE_UNVERIFIED`.
-2. **Host.** `/etc/machine-id` holds 32 hex characters (`HOST_UNREADABLE`).
-3. **Block and cooldown.** A `blocked.json` in the state folder refuses every run (`BLOCKED`) until the owner removes it. A `cooldown.json` whose `until` has not passed refuses (`COOLDOWN`). Unreadable state refuses (`STATE_UNREADABLE`).
-4. **Authorization.** A regular file, not a symlink, owned by an account other than the one running the command, and writable by nobody else. It holds exactly `version: 1`, `purpose: "b2.3-one-shot-capture"`, a 32-hex `nonce`, this release's `releaseCommit` and `manifestSha256`, this host's `machineId`, and a `notBefore`/`notAfter` UTC window of at most 24 hours that contains now.
-5. **Single use.** The command creates `<state>/authorizations/<nonce>.used` with an exclusive create before the first request. Of two runs with the same authorization, simultaneous or not, exactly one proceeds (`AUTHORIZATION_USED`). The authorization is spent even if the capture then fails: there is no retry.
+1. **Account.** It refuses to run as root or as an account it cannot identify (`ACCOUNT_REFUSED`), since root could issue its own authorization.
+2. **Release.** `<dir>/MANIFEST.sha256` lists, sorted, every file in the release, each with its SHA-256, and nothing else is present. No path may leave the release or resolve through a symlink. `RELEASE_COMMIT` is listed and holds a full commit id, and the running `liveCli.ts` is itself a listed file. Otherwise `RELEASE_UNVERIFIED`.
+3. **Host.** `/etc/machine-id` holds 32 hex characters (`HOST_UNREADABLE`).
+4. **Block and cooldown.** A `blocked.json` in the state folder refuses every run (`BLOCKED`) until the owner removes it. A `cooldown.json` whose `until` has not passed refuses (`COOLDOWN`). Unreadable state refuses (`STATE_UNREADABLE`).
+5. **Authorization.** A regular file, not a symlink, owned by the pinned issuer (root on the host), in a real folder that root owns, with neither file nor folder writable by group or others (`AUTHORIZATION_NOT_OWNER_CONTROLLED`). It holds exactly `version: 1`, `purpose: "b2.3-one-shot-capture"`, a 32-hex `nonce`, this release's `releaseCommit` and `manifestSha256`, this host's `machineId`, and a `notBefore`/`notAfter` UTC window of at most 24 hours that contains now.
+6. **Single use.** The command creates `<state>/authorizations/<nonce>.used` with an exclusive create before the first request. Of two runs with the same authorization, simultaneous or not, exactly one proceeds (`AUTHORIZATION_USED`). The authorization is spent even if the capture then fails: there is no retry.
 
-Then it captures once, at most nine requests, and writes `<state>/snapshots/<origin>-<start>-<nonce>.json`, mode 0440. The file is written to a temporary name, synced, then hard-linked into place, so a snapshot is never partial and never replaced. It is read back and its digest checked. Nothing is ever deleted.
+Then it captures once, at most nine requests. A block or cooldown from that capture is recorded first, as below, so no later failure can lose it. It then writes `<state>/snapshots/<origin>-<start>-<nonce>.json`, mode 0440. The file is written to a temporary name, synced, then hard-linked into place, so a snapshot is never partial and never replaced. It is read back and its digest checked. Nothing is ever deleted.
 
 After a 403 or 451 it writes `blocked.json`. After a 429 it writes `cooldown.json` for the longer of `Retry-After` and one hour, and after a 418 for the longer of `Retry-After` and 24 hours.
 
@@ -54,6 +55,6 @@ Exit codes: 0 for a complete, verified snapshot; 1 for a snapshot written but pa
 ## Limits
 
 - Nothing here has run against Binance, on the server, or under Node 24. The runtime has been loaded under Node 25 and 26 only.
-- The authorization proves the owner's intent only as far as file ownership on the host does. Anyone with root on the host can issue one.
+- The authorization proves the owner's intent only as far as root on the host does: anyone with root can issue one. A signature checked against a key shipped in the release would not depend on the host; it is not implemented.
 - `blocked.json` is never cleared automatically. The owner decides whether and when to remove it.
 - The bookTicker weight is treated as unreliable, as the B2.3 brief requires. Why it is unreliable has not been investigated here.

@@ -357,7 +357,14 @@ function grant(
 function cli(
   where: ReturnType<typeof layout>,
   authorization: string,
-  options: { fetch?: Fetch; now?: number; uid?: number; argv?: string[]; self?: string } = {},
+  options: {
+    fetch?: Fetch;
+    now?: number;
+    uid?: number;
+    issuer?: number;
+    argv?: string[];
+    self?: string;
+  } = {},
 ) {
   const lines: string[] = [];
   const run = runLiveCli({
@@ -375,6 +382,7 @@ function cli(
     monotonicNow: clock(),
     machineIdPath: join(where.root, 'machine-id'),
     processUid: options.uid ?? process.getuid!() + 1,
+    issuerUid: options.issuer ?? process.getuid!(),
     nodeVersion: 'v24.0.0',
     selfPath: options.self ?? join(where.release, 'scripts/track_b/b2/liveCli.ts'),
     stdout: (line) => lines.push(line),
@@ -623,5 +631,54 @@ describe('B2.3 one-shot CLI, release binding', () => {
       reason: 'RELEASE_UNVERIFIED',
     });
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('B2.3 one-shot CLI, review findings', () => {
+  it('refuses to run as root or as an unknown account, before anything else', async () => {
+    const where = layout();
+    const fetch = simulated();
+    for (const uid of [0, -1]) {
+      expect((await cli(where, grant(where), { fetch, uid })).out).toEqual({
+        result: 'refused',
+        reason: 'ACCOUNT_REFUSED',
+      });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('accepts an authorization only from the pinned issuer, in a folder only it can change', async () => {
+    const where = layout();
+    const authorization = grant(where);
+    const fetch = simulated();
+    const me = process.getuid!();
+    expect((await cli(where, authorization, { fetch, issuer: me + 2 })).out['reason']).toBe(
+      'AUTHORIZATION_NOT_OWNER_CONTROLLED',
+    );
+    chmodSync(where.root, 0o770);
+    expect((await cli(where, authorization, { fetch })).out['reason']).toBe(
+      'AUTHORIZATION_NOT_OWNER_CONTROLLED',
+    );
+    chmodSync(where.root, 0o700);
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await cli(where, authorization, { fetch })).code).toBe(EXIT.complete);
+  });
+
+  it('records a block even when the snapshot cannot then be written', async () => {
+    const where = layout();
+    writeFileSync(join(where.state, 'snapshots'), 'not a folder');
+    const fetch = simulated({ time: { status: 451 } });
+    await expect(cli(where, grant(where), { fetch })).rejects.toThrow();
+    expect(JSON.parse(readFileSync(join(where.state, 'blocked.json'), 'utf8'))).toMatchObject({
+      status: 451,
+    });
+  });
+
+  it('records a cooldown even when the snapshot cannot then be written', async () => {
+    const where = layout();
+    writeFileSync(join(where.state, 'snapshots'), 'not a folder');
+    const fetch = simulated({ time: { status: 429 } });
+    await expect(cli(where, grant(where), { fetch })).rejects.toThrow();
+    expect(existsSync(join(where.state, 'cooldown.json'))).toBe(true);
   });
 });

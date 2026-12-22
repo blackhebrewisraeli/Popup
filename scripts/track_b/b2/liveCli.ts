@@ -17,7 +17,7 @@ import {
   unlinkSync,
   writeSync,
 } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   captureBtcusdtLiveSnapshot,
@@ -69,6 +69,8 @@ export type CliDeps = {
   monotonicNow?: () => number;
   machineIdPath?: string;
   processUid?: number;
+  /** The account that issues authorizations: root on the host unless a test injects another. */
+  issuerUid?: number;
   nodeVersion?: string;
   selfPath?: string;
   stdout?: (line: string) => void;
@@ -186,14 +188,28 @@ function plainRecord(value: unknown, keys: string[]): Record<string, unknown> | 
 
 function readAuthorization(
   path: string,
-  processUid: number,
+  accounts: { process: number; issuer: number },
   release: { releaseCommit: string; manifestSha256: string },
   machineId: string,
   now: number,
 ) {
   const { bytes, stat } = readSmall(path, 4096, 'AUTHORIZATION');
-  // Owner-controlled: issued by another account, and writable by nobody but its owner.
-  if (stat.uid === processUid || (stat.mode & 0o022) !== 0)
+  // Owner-controlled: issued by the pinned issuer, never the account running this command, in a
+  // real folder the issuer owns, and writable by nobody else, file and folder alike.
+  let folder: Stats | null = null;
+  try {
+    folder = lstatSync(dirname(path));
+  } catch {
+    // Refused below.
+  }
+  if (
+    accounts.process === accounts.issuer ||
+    stat.uid !== accounts.issuer ||
+    (stat.mode & 0o022) !== 0 ||
+    !folder?.isDirectory() ||
+    folder.uid !== accounts.issuer ||
+    (folder.mode & 0o022) !== 0
+  )
     throw new Refusal('AUTHORIZATION_NOT_OWNER_CONTROLLED');
   let parsed: unknown;
   try {
@@ -343,6 +359,9 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
   let release: { releaseCommit: string; manifestSha256: string };
   let hostIdSha256: string;
   try {
+    // Never as root or an unknown account: root could issue its own authorization.
+    const processUid = deps.processUid ?? process.getuid?.() ?? -1;
+    if (processUid <= 0) throw new Refusal('ACCOUNT_REFUSED');
     release = verifyRelease(args.release, deps.selfPath ?? fileURLToPath(import.meta.url));
     const machineId = readSmall(deps.machineIdPath ?? '/etc/machine-id', 64, 'HOST')
       .bytes.toString('utf8')
@@ -370,7 +389,7 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
     }
     nonce = readAuthorization(
       args.authorization,
-      deps.processUid ?? process.getuid?.() ?? -1,
+      { process: processUid, issuer: deps.issuerUid ?? 0 },
       release,
       machineId,
       now(),
@@ -415,17 +434,8 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
     ...(deps.monotonicNow ? { monotonicNow: deps.monotonicNow } : {}),
   });
 
-  const snapshots = join(args.state, 'snapshots');
-  mkdirSync(snapshots, { recursive: true, mode: 0o700 });
   const name = `${dataOrigin}-${startedAt.replace(/[-:.]/g, '')}-${nonce}.json`;
-  writeOnce(snapshots, name, `${JSON.stringify(snapshot)}\n`);
-  const stored: unknown = JSON.parse(
-    readSmall(join(snapshots, name), 4 * 1024 * 1024, 'SNAPSHOT').bytes.toString('utf8'),
-  );
-  const verified =
-    (await liveSnapshotIntact(stored)) &&
-    (stored as { snapshotSha256: unknown }).snapshotSha256 === snapshot.snapshotSha256;
-
+  // A block or cooldown is recorded before the snapshot, so no later failure can lose it.
   const { access } = snapshot;
   if (access.state === 'restricted')
     writeOnce(
@@ -445,6 +455,17 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
       `${JSON.stringify({ until, status: access.status, snapshot: name })}\n`,
     );
   }
+
+  const snapshots = join(args.state, 'snapshots');
+  mkdirSync(snapshots, { recursive: true, mode: 0o700 });
+  writeOnce(snapshots, name, `${JSON.stringify(snapshot)}\n`);
+  const stored: unknown = JSON.parse(
+    readSmall(join(snapshots, name), 4 * 1024 * 1024, 'SNAPSHOT').bytes.toString('utf8'),
+  );
+  const verified =
+    (await liveSnapshotIntact(stored)) &&
+    (stored as { snapshotSha256: unknown }).snapshotSha256 === snapshot.snapshotSha256;
+
   emit({
     result: verified ? 'snapshot-written' : 'snapshot-unverified',
     outcome: snapshot.outcome,
