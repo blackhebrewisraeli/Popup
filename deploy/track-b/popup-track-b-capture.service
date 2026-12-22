@@ -9,7 +9,7 @@ ConditionPathExists=/etc/popup-track-b/authorization.json
 
 [Service]
 Type=oneshot
-ExecStart=/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --once --release /opt/popup-track-b/current --state /var/lib/popup-track-b --authorization /etc/popup-track-b/authorization.json
+ExecStart=/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --once
 User=popup-track-b
 Group=popup-track-b
 WorkingDirectory=/opt/popup-track-b/current

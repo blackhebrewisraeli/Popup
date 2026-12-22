@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PRODUCTION } from './liveCli.ts';
 
 // The deployment files in deploy/track-b, checked offline against the code they ship.
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -32,16 +33,17 @@ describe('B2.3 release and units', () => {
 
   const capture = lines(read('deploy/track-b/popup-track-b-capture.service'));
   const selfcheck = lines(read('deploy/track-b/popup-track-b-selfcheck.service'));
-  const node =
-    '/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --once --release /opt/popup-track-b/current --state /var/lib/popup-track-b --authorization';
+  const node = `/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 ${PRODUCTION.release}/scripts/track_b/b2/liveCli.ts`;
 
   it('runs the capture once, by hand, only with an authorization present', () => {
     expect(capture).toEqual(
       expect.arrayContaining([
-        'ConditionPathExists=/etc/popup-track-b/authorization.json',
+        `ConditionPathExists=${PRODUCTION.authorization}`,
         'Type=oneshot',
-        `ExecStart=${node} /etc/popup-track-b/authorization.json`,
-        'User=popup-track-b',
+        `ExecStart=${node} --once`,
+        `User=${PRODUCTION.serviceUser}`,
+        `WorkingDirectory=${PRODUCTION.release}`,
+        `StateDirectory=${PRODUCTION.state.replace('/var/lib/', '')}`,
         'Restart=no',
         'TimeoutStartSec=60',
         'NoNewPrivileges=yes',
@@ -60,7 +62,7 @@ describe('B2.3 release and units', () => {
     ).toEqual([]);
   });
 
-  it('self-checks with the same sandbox, no network and an impossible authorization', () => {
+  it('self-checks with the same sandbox, no network and no authorization', () => {
     const own = (unit: string[]) =>
       unit.filter(
         (line) => !/^(Description|ExecStart|ConditionPathExists|After|Wants)=/.test(line),
@@ -69,11 +71,10 @@ describe('B2.3 release and units', () => {
       '[Unit]',
       '[Service]',
       'Type=oneshot',
-      'SuccessExitStatus=2',
       'PrivateNetwork=yes',
       ...own(capture).slice(3),
     ]);
-    expect(selfcheck).toContain(`ExecStart=${node} /dev/null`);
+    expect(selfcheck).toContain(`ExecStart=${node} --check`);
     expect(selfcheck.join('\n')).not.toMatch(/ConditionPathExists|\[Install\]/);
   });
 });

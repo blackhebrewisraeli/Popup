@@ -1,14 +1,13 @@
-# Track B / B2.3 offline self-check: the capture unit's sandbox and command, without a network and
-# with /dev/null, never a valid authorization, in place of the authorization file. It verifies the
-# Node runtime and the installed release, then must refuse with AUTHORIZATION_UNREADABLE. It can
-# never send a request or consume an authorization. Started by hand only.
+# Track B / B2.3 offline self-check: the capture unit's sandbox, without a network, running the CLI's
+# --check mode. That verifies the account, the Node runtime, the installed release, the host id and
+# the state folder, and reports a block, a cooldown or an unresolved capture. It never reads the
+# authorization, writes nothing, and cannot send a request. Exit 0 means ready. Started by hand only.
 [Unit]
 Description=Popup Track B offline self-check of the B2.3 capture (no network)
 
 [Service]
 Type=oneshot
-ExecStart=/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --once --release /opt/popup-track-b/current --state /var/lib/popup-track-b --authorization /dev/null
-SuccessExitStatus=2
+ExecStart=/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --check
 PrivateNetwork=yes
 User=popup-track-b
 Group=popup-track-b

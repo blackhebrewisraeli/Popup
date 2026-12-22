@@ -17,6 +17,7 @@ import {
   unlinkSync,
   writeSync,
 } from 'node:fs';
+import { userInfo } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -26,10 +27,14 @@ import {
 } from './binanceLiveCapture.ts';
 import { createBinancePublicRestTransport, type Fetch } from './binanceRestTransport.ts';
 
-// B2.3 one-shot live capture command, disabled by default. It sends no request unless it is run
-// with --once, its release verifies against MANIFEST.sha256, no block or cooldown is recorded, and
-// it finds an owner-issued authorization bound to this release and this host, which it consumes
-// before the first request. The contract is docs/track-b/b2-live-capture.md.
+// B2.3 one-shot live capture command, disabled by default. It sends no request unless it runs with
+// --once as the service account, its release verifies against MANIFEST.sha256, its state folder is
+// trusted, no capture is unresolved, no block or cooldown is recorded, and it finds a root-issued
+// authorization bound to this release and this host. Before the first request it takes a durable
+// capture lock and consumes the authorization durably. The lock is released only once the capture
+// is fully recorded, so an interrupted or failed run needs the operator before another can start.
+// Every location is fixed: nothing on the command line can move the state or the authorization.
+// The contract and threat model are in docs/track-b/b2-live-capture.md.
 
 export const AUTHORIZATION_PURPOSE = 'b2.3-one-shot-capture';
 export const EXIT = Object.freeze({ complete: 0, incomplete: 1, refused: 2, usage: 64 });
@@ -40,6 +45,22 @@ const MIN_COOLDOWN_SECONDS: Readonly<Record<number, number>> = Object.freeze({
   418: 86_400,
   429: 3_600,
 });
+/**
+ * The only locations and accounts a production run uses. Neither the command line nor the
+ * environment can change them; offline tests substitute a `host`, which only code can pass.
+ */
+export const PRODUCTION = Object.freeze({
+  release: '/opt/popup-track-b/current',
+  state: '/var/lib/popup-track-b',
+  authorization: '/etc/popup-track-b/authorization.json',
+  machineId: '/etc/machine-id',
+  serviceUser: 'popup-track-b',
+  issuerUid: 0,
+});
+/** Present from just before a capture until it is fully recorded; removed by the operator otherwise. */
+export const PENDING = 'capture-pending.json';
+const LEDGER = 'authorizations';
+const SNAPSHOTS = 'snapshots';
 const HEX = (length: number) => new RegExp(`^[0-9a-f]{${length}}$`);
 const UTC_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const AUTHORIZATION_KEYS = [
@@ -61,20 +82,44 @@ class Refusal extends Error {
   }
 }
 
+export type Host = {
+  release: string;
+  state: string;
+  authorization: string;
+  machineId: string;
+  serviceUser: string;
+  issuerUid: number;
+  /** This file, which must be one of the verified release's files. */
+  self: string;
+  /** The account running the command. */
+  identity: { uid: number; user: string };
+};
+
 export type CliDeps = {
   argv: string[];
-  /** Injected only by tests: the data are then recorded as `simulated`. */
+  /** Offline tests only: a stand-in for the host. Without it, PRODUCTION applies. */
+  host?: Host;
+  /** Offline tests only: the data are then recorded as `simulated`. */
   fetch?: Fetch;
   now?: () => number;
   monotonicNow?: () => number;
-  machineIdPath?: string;
-  processUid?: number;
-  /** The account that issues authorizations: root on the host unless a test injects another. */
-  issuerUid?: number;
   nodeVersion?: string;
-  selfPath?: string;
   stdout?: (line: string) => void;
 };
+
+function productionHost(): Host {
+  let user = '';
+  try {
+    user = userInfo().username;
+  } catch {
+    // An account without a name is refused.
+  }
+  return {
+    ...PRODUCTION,
+    self: fileURLToPath(import.meta.url),
+    identity: { uid: process.getuid?.() ?? -1, user },
+  };
+}
 
 const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code;
@@ -186,30 +231,60 @@ function plainRecord(value: unknown, keys: string[]): Record<string, unknown> | 
     : null;
 }
 
+/**
+ * Refuses with `reason` unless `path` is a real folder reached through no symlink, owned by
+ * `owner`, with none of the `forbidden` permission bits, and every folder above it is owned by root
+ * or `owner` and writable by nobody else, except a root-owned sticky folder such as /tmp.
+ */
+function trustedDirectory(path: string, owner: number, forbidden: number, reason: string) {
+  try {
+    const stat = lstatSync(path);
+    if (realpathSync(path) !== path || !stat.isDirectory() || stat.uid !== owner) throw 0;
+    if ((stat.mode & forbidden) !== 0) throw 0;
+    for (let folder = dirname(path); ; folder = dirname(folder)) {
+      const above = lstatSync(folder);
+      if (above.uid !== 0 && above.uid !== owner) throw 0;
+      const shared = (above.mode & 0o022) !== 0;
+      if (shared && (above.uid !== 0 || (above.mode & 0o1000) === 0)) throw 0;
+      if (folder === dirname(folder)) break;
+    }
+  } catch {
+    throw new Refusal(reason);
+  }
+}
+
+/** A private subfolder of the state folder: checked when present, else created durably if asked. */
+function privateFolder(state: string, name: string, owner: number, create: boolean) {
+  const path = join(state, name);
+  let stat: Stats;
+  try {
+    stat = lstatSync(path);
+  } catch (error) {
+    if (errorCode(error) !== 'ENOENT') throw new Refusal('STATE_UNTRUSTED');
+    if (create) {
+      mkdirSync(path, { mode: 0o700 });
+      // The new folder is durable before anything is written in it.
+      syncDirectory(state);
+    }
+    return path;
+  }
+  if (!stat.isDirectory() || stat.uid !== owner || (stat.mode & 0o077) !== 0)
+    throw new Refusal('STATE_UNTRUSTED');
+  return path;
+}
+
 function readAuthorization(
   path: string,
-  accounts: { process: number; issuer: number },
+  issuerUid: number,
   release: { releaseCommit: string; manifestSha256: string },
   machineId: string,
   now: number,
 ) {
+  // Owner-controlled: issued by the pinned issuer (root in production), in a trusted folder the
+  // issuer owns, and writable by nobody else, file and folder alike.
+  trustedDirectory(dirname(path), issuerUid, 0o022, 'AUTHORIZATION_NOT_OWNER_CONTROLLED');
   const { bytes, stat } = readSmall(path, 4096, 'AUTHORIZATION');
-  // Owner-controlled: issued by the pinned issuer, never the account running this command, in a
-  // real folder the issuer owns, and writable by nobody else, file and folder alike.
-  let folder: Stats | null = null;
-  try {
-    folder = lstatSync(dirname(path));
-  } catch {
-    // Refused below.
-  }
-  if (
-    accounts.process === accounts.issuer ||
-    stat.uid !== accounts.issuer ||
-    (stat.mode & 0o022) !== 0 ||
-    !folder?.isDirectory() ||
-    folder.uid !== accounts.issuer ||
-    (folder.mode & 0o022) !== 0
-  )
+  if (stat.uid !== issuerUid || (stat.mode & 0o022) !== 0)
     throw new Refusal('AUTHORIZATION_NOT_OWNER_CONTROLLED');
   let parsed: unknown;
   try {
@@ -263,6 +338,33 @@ function writeAll(fd: number, text: string) {
 
 const CREATE_NEW = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
 
+/** Creates `path` holding `text`, synced with its folder before returning. Never replaces. */
+function createDurable(path: string, text: string) {
+  const fd = openSync(path, CREATE_NEW, 0o440);
+  try {
+    writeAll(fd, text);
+  } finally {
+    closeSync(fd);
+  }
+  syncDirectory(dirname(path));
+}
+
+function removeDurable(path: string) {
+  unlinkSync(path);
+  syncDirectory(dirname(path));
+}
+
+/** Whether a state entry exists; anything that cannot be checked refuses. */
+function present(path: string) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') return false;
+    throw new Refusal('STATE_UNREADABLE');
+  }
+}
+
 /** Written whole under a temporary name, then linked into place: never partial, never replacing. */
 function writeOnce(directory: string, name: string, text: string) {
   const temporary = join(directory, `.${name}.tmp`);
@@ -297,33 +399,41 @@ function writeReplacing(directory: string, name: string, text: string) {
   syncDirectory(directory);
 }
 
-type Parsed =
-  | { mode: 'disabled' }
-  | { mode: 'usage' }
-  | { mode: 'verify'; file: string }
-  | { mode: 'once'; release: string; state: string; authorization: string };
+type Parsed = { mode: 'disabled' | 'usage' | 'once' | 'check' } | { mode: 'verify'; file: string };
 
 function parse(argv: string[]): Parsed {
-  const values = new Map<string, string | true>();
-  for (let i = 0; i < argv.length; i += 1) {
-    const flag = argv[i]!;
-    if (values.has(flag)) return { mode: 'usage' };
-    if (flag === '--once') values.set(flag, true);
-    else if (['--verify', '--release', '--state', '--authorization'].includes(flag)) {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) return { mode: 'usage' };
-      values.set(flag, value);
-      i += 1;
-    } else return { mode: 'usage' };
+  if (argv.length === 0) return { mode: 'disabled' };
+  if (argv.length === 1 && argv[0] === '--once') return { mode: 'once' };
+  if (argv.length === 1 && argv[0] === '--check') return { mode: 'check' };
+  if (argv.length === 2 && argv[0] === '--verify' && !argv[1]!.startsWith('--'))
+    return { mode: 'verify', file: argv[1]! };
+  return { mode: 'usage' };
+}
+
+/** Every check a capture needs before its authorization; `--check` stops here. */
+function preflight(host: Host, now: number) {
+  // Only the service account, never root: root issues authorizations.
+  if (host.identity.uid <= 0 || host.identity.user !== host.serviceUser)
+    throw new Refusal('ACCOUNT_REFUSED');
+  const release = verifyRelease(host.release, host.self);
+  const machineId = readSmall(host.machineId, 64, 'HOST').bytes.toString('utf8').trim();
+  if (!HEX(32).test(machineId)) throw new Refusal('HOST_UNREADABLE');
+  trustedDirectory(host.state, host.identity.uid, 0o077, 'STATE_UNTRUSTED');
+  for (const name of [LEDGER, SNAPSHOTS]) privateFolder(host.state, name, host.identity.uid, false);
+  if (stateFile(host.state, PENDING) !== null) throw new Refusal('CAPTURE_UNRESOLVED');
+  if (stateFile(host.state, 'blocked.json') !== null) throw new Refusal('BLOCKED');
+  const cooldown = stateFile(host.state, 'cooldown.json');
+  if (cooldown !== null) {
+    let until: number | null = null;
+    try {
+      until = utcSecond((JSON.parse(cooldown) as { until?: unknown }).until);
+    } catch {
+      // Unparsable: refused below.
+    }
+    if (until === null) throw new Refusal('STATE_UNREADABLE');
+    if (now < until) throw new Refusal('COOLDOWN');
   }
-  const value = (flag: string) => values.get(flag) as string | undefined;
-  const file = value('--verify');
-  if (file !== undefined) return values.size === 1 ? { mode: 'verify', file } : { mode: 'usage' };
-  if (!values.has('--once')) return { mode: values.size ? 'usage' : 'disabled' };
-  const [release, state, authorization] = ['--release', '--state', '--authorization'].map(value);
-  return release && state && authorization
-    ? { mode: 'once', release, state, authorization }
-    : { mode: 'usage' };
+  return { release, machineId };
 }
 
 export async function runLiveCli(deps: CliDeps): Promise<number> {
@@ -333,8 +443,7 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
   if (args.mode === 'usage') {
     emit({
       result: 'usage',
-      usage:
-        'liveCli.ts --once --release <dir> --state <dir> --authorization <file> | --verify <file>',
+      usage: 'liveCli.ts --once | --check | --verify <snapshot file>',
     });
     return EXIT.usage;
   }
@@ -355,63 +464,51 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
   }
 
   const now = deps.now ?? Date.now;
+  const host = deps.host ?? productionHost();
+  const state = host.state;
+  const pending = join(state, PENDING);
   let nonce: string;
   let release: { releaseCommit: string; manifestSha256: string };
   let hostIdSha256: string;
   try {
-    // Never as root or an unknown account: root could issue its own authorization.
-    const processUid = deps.processUid ?? process.getuid?.() ?? -1;
-    if (processUid <= 0) throw new Refusal('ACCOUNT_REFUSED');
-    release = verifyRelease(args.release, deps.selfPath ?? fileURLToPath(import.meta.url));
-    const machineId = readSmall(deps.machineIdPath ?? '/etc/machine-id', 64, 'HOST')
-      .bytes.toString('utf8')
-      .trim();
-    if (!HEX(32).test(machineId)) throw new Refusal('HOST_UNREADABLE');
-    hostIdSha256 = sha256(`popup-track-b:${machineId}`);
-    let stateRoot: Stats;
-    try {
-      stateRoot = lstatSync(args.state);
-    } catch {
-      throw new Refusal('STATE_UNREADABLE');
+    const checked = preflight(host, now());
+    if (args.mode === 'check') {
+      emit({ result: 'ready' });
+      return EXIT.complete;
     }
-    if (!stateRoot.isDirectory()) throw new Refusal('STATE_UNREADABLE');
-    if (stateFile(args.state, 'blocked.json') !== null) throw new Refusal('BLOCKED');
-    const cooldown = stateFile(args.state, 'cooldown.json');
-    if (cooldown !== null) {
-      let until: number | null = null;
-      try {
-        until = utcSecond((JSON.parse(cooldown) as { until?: unknown }).until);
-      } catch {
-        // Unparsable: refused below.
-      }
-      if (until === null) throw new Refusal('STATE_UNREADABLE');
-      if (now() < until) throw new Refusal('COOLDOWN');
-    }
+    release = checked.release;
+    hostIdSha256 = sha256(`popup-track-b:${checked.machineId}`);
     nonce = readAuthorization(
-      args.authorization,
-      { process: processUid, issuer: deps.issuerUid ?? 0 },
+      host.authorization,
+      host.issuerUid,
       release,
-      machineId,
+      checked.machineId,
       now(),
     );
-    // Single use: the first run to create this marker wins; any other run refuses.
-    const used = join(args.state, 'authorizations');
-    mkdirSync(used, { recursive: true, mode: 0o700 });
-    let fd: number;
+    if (present(join(state, LEDGER, `${nonce}.used`))) throw new Refusal('AUTHORIZATION_USED');
+
+    // The capture lock: only one capture at a time, and none after one that did not finish.
+    const record = { nonce, since: new Date(now()).toISOString(), ...release };
     try {
-      fd = openSync(join(used, `${nonce}.used`), CREATE_NEW, 0o440);
+      createDurable(pending, `${JSON.stringify(record)}\n`);
     } catch (error) {
-      throw new Refusal(errorCode(error) === 'EEXIST' ? 'AUTHORIZATION_USED' : 'STATE_UNREADABLE');
+      throw new Refusal(errorCode(error) === 'EEXIST' ? 'CAPTURE_UNRESOLVED' : 'STATE_UNWRITABLE');
+    }
+    // Single use, durable before the first request. Any failure here but a marker already there
+    // keeps the lock: the authorization may be spent, so the operator decides.
+    let ledger: string;
+    try {
+      ledger = privateFolder(state, LEDGER, host.identity.uid, true);
+    } catch (error) {
+      throw new Refusal(error instanceof Refusal ? error.reason : 'STATE_UNWRITABLE');
     }
     try {
-      writeAll(
-        fd,
-        `${JSON.stringify({ nonce, consumedAt: new Date(now()).toISOString(), ...release })}\n`,
-      );
-    } finally {
-      closeSync(fd);
+      createDurable(join(ledger, `${nonce}.used`), `${JSON.stringify(record)}\n`);
+    } catch (error) {
+      if (errorCode(error) !== 'EEXIST') throw new Refusal('STATE_UNWRITABLE');
+      removeDurable(pending);
+      throw new Refusal('AUTHORIZATION_USED');
     }
-    syncDirectory(used);
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     emit({ result: 'refused', reason: error.reason });
@@ -439,7 +536,7 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
   const { access } = snapshot;
   if (access.state === 'restricted')
     writeOnce(
-      args.state,
+      state,
       'blocked.json',
       `${JSON.stringify({ since: startedAt, status: access.status, snapshot: name })}\n`,
     );
@@ -450,14 +547,13 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
     );
     const until = new Date(now() + seconds * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     writeReplacing(
-      args.state,
+      state,
       'cooldown.json',
       `${JSON.stringify({ until, status: access.status, snapshot: name })}\n`,
     );
   }
 
-  const snapshots = join(args.state, 'snapshots');
-  mkdirSync(snapshots, { recursive: true, mode: 0o700 });
+  const snapshots = privateFolder(state, SNAPSHOTS, host.identity.uid, true);
   writeOnce(snapshots, name, `${JSON.stringify(snapshot)}\n`);
   const stored: unknown = JSON.parse(
     readSmall(join(snapshots, name), 4 * 1024 * 1024, 'SNAPSHOT').bytes.toString('utf8'),
@@ -465,6 +561,8 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
   const verified =
     (await liveSnapshotIntact(stored)) &&
     (stored as { snapshotSha256: unknown }).snapshotSha256 === snapshot.snapshotSha256;
+  // Fully recorded: release the lock. Anything short of that keeps it for the operator.
+  if (verified) removeDurable(pending);
 
   emit({
     result: verified ? 'snapshot-written' : 'snapshot-unverified',
@@ -474,6 +572,7 @@ export async function runLiveCli(deps: CliDeps): Promise<number> {
     snapshotSha256: snapshot.snapshotSha256,
     requests: snapshot.requests.length,
     access: access.state,
+    ...(verified ? {} : { reconcile: PENDING }),
   });
   return verified && snapshot.outcome === 'complete' ? EXIT.complete : EXIT.incomplete;
 }
