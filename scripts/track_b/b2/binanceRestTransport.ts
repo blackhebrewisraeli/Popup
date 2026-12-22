@@ -149,6 +149,18 @@ function allow(request: unknown) {
 // The source's own cancel is never awaited, so it cannot hold a call open.
 const discard = (response: Response) => void response.body?.cancel().catch(() => undefined);
 
+// Request metadata the caller may record. Only plain decimal counts are kept: anything else, such as
+// an HTTP-date Retry-After, is dropped and treated as missing.
+const COUNT = /^\d{1,9}$/;
+function headerMeta(headers: Headers): { usedWeight1m?: number; retryAfterSeconds?: number } {
+  const weight = headers.get('x-mbx-used-weight-1m');
+  const retry = headers.get('retry-after');
+  return {
+    ...(weight !== null && COUNT.test(weight) ? { usedWeight1m: Number(weight) } : {}),
+    ...(retry !== null && COUNT.test(retry) ? { retryAfterSeconds: Number(retry) } : {}),
+  };
+}
+
 /**
  * The whole body as strict UTF-8 within `maxBytes`. Every way out cancels what is left unread and
  * releases the reader.
@@ -197,9 +209,12 @@ async function readBounded(
 /** What the transport calls: the platform fetch fits, and so does an in-memory test double. */
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
+/** The adapter's response, plus Binance's used-weight and Retry-After counts when present. */
+export type RestResponse = MockResponse & { usedWeight1m?: number; retryAfterSeconds?: number };
+
 export type PublicRestTransport = Readonly<{
   kind: typeof TRANSPORT_KIND;
-  request(request: MockRequest): Promise<MockResponse>;
+  request(request: MockRequest): Promise<RestResponse>;
 }>;
 
 /**
@@ -211,7 +226,7 @@ export function createBinancePublicRestTransport({ fetch }: { fetch: Fetch }): P
   if (typeof fetch !== 'function') throw new TypeError('An injected fetch is required.');
   return Object.freeze({
     kind: TRANSPORT_KIND,
-    async request(request: MockRequest): Promise<MockResponse> {
+    async request(request: MockRequest): Promise<RestResponse> {
       const { url, signal: caller, maxBytes } = allow(request);
       if (caller.aborted) throw new RestTransportError('ABORTED');
       // One signal covers the fetch and the body read: the caller's abort or the timeout raises it.
@@ -265,12 +280,12 @@ export function createBinancePublicRestTransport({ fetch }: { fetch: Fetch }): P
         }
         if (status !== 200) {
           discard(response);
-          return { status };
+          return { status, ...headerMeta(response.headers) };
         }
         const body = await readBounded(response, maxBytes, signal, stopped);
         // An abort that lands while the read completes still wins: never return after it.
         if (signal.aborted) throw stopped();
-        return { status, body };
+        return { status, body, ...headerMeta(response.headers) };
       } finally {
         clearTimeout(timer);
         caller.removeEventListener('abort', onAbort);

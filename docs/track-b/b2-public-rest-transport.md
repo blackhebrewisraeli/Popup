@@ -61,6 +61,7 @@ The timeout is not a retry: no call ever sends a second request.
 - A value that is not a `Response` is `FETCH_FAILED`.
 - A redirect is `REDIRECT_REJECTED` and is never followed. This covers a 3xx status, `redirected`, an `opaqueredirect` type and a response URL other than the one requested.
 - Any status other than 200 is returned as `{ status }`. Its body is cancelled unread, and the adapter classifies the status.
+- Every returned response also carries `usedWeight1m` and `retryAfterSeconds` when Binance sent `X-MBX-USED-WEIGHT-1M` or `Retry-After` as a plain count of at most nine digits. Any other form, such as an HTTP date, is left out. The adapter ignores both, and B2.3 records them.
 - A 200 body is read as a stream up to the path's cap.
   - A `content-length` over the cap, or more bytes than the cap, ends the read (`RESPONSE_TOO_LARGE`).
   - Invalid UTF-8, including a character cut off at the end, or a stream error is `BODY_UNREADABLE`.
@@ -88,4 +89,4 @@ Linux equivalents for B2.3 are `unshare --net` (or `systemd-run -p PrivateNetwor
 - The 8 MiB `exchangeInfo` cap is a generous bound, not a measured live size.
 - `REQUEST_TIMEOUT_MS` equals the adapter's whole 10-second capture budget. Under live capture, the adapter's deadline would normally end a slow call first.
 - The opt-in OS-level check is macOS-only, and CI does not run any B2 file yet.
-- The transport is not wired into the adapter, the WS05 CLI or any server, and the adapter still forbids it.
+- The B2.1 mock entry point still forbids this transport. Only the B2.3 live capture (`docs/track-b/b2-live-capture.md`) drives it, and nothing has run it against Binance.

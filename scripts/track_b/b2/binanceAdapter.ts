@@ -297,11 +297,32 @@ export async function captureBtcusdtSnapshot({
   transport: MockTransport;
   monotonicNow?: () => number;
 }) {
-  const diagnostics: Diagnostic[] = [];
   const snapshot = {
     schemaVersion: B2_SCHEMA_VERSION,
     provider: PROVIDER,
     captureMode: 'mock' as const,
+    ...(await runCapture(transport, monotonicNow, 'mock')),
+  };
+  return { ...snapshot, snapshotSha256: await webSha256(stableSerialize(snapshot)) };
+}
+
+/** A transport the capture sequence can drive: the B2.1 mock, or B2.2's for live capture only. */
+export type CaptureTransport = {
+  kind: string;
+  request(request: MockRequest): Promise<MockResponse | undefined>;
+};
+
+/**
+ * Internal: the capture sequence over one transport, which must be of `expectedKind`. Only
+ * captureBtcusdtSnapshot and binanceLiveCapture.ts call it; each adds its own header and digest.
+ */
+export async function runCapture(
+  transport: CaptureTransport,
+  monotonicNow: () => number,
+  expectedKind: 'mock' | 'binance-public-rest',
+) {
+  const diagnostics: Diagnostic[] = [];
+  const snapshot = {
     outcome: 'complete' as 'complete' | 'partial' | 'failed',
     contract: null as typeof CONTRACT | null,
     acquisitionStartServerTime: null as number | null,
@@ -320,7 +341,7 @@ export async function captureBtcusdtSnapshot({
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    if (transport?.kind !== 'mock') fail('LIVE_TRANSPORT_FORBIDDEN', 'transport');
+    if (transport?.kind !== expectedKind) fail('LIVE_TRANSPORT_FORBIDDEN', 'transport');
     // Every monotonic reading must be finite and non-decreasing, or the deadline cannot be trusted.
     let last = -Infinity;
     const read = (component: Component) => {
@@ -463,7 +484,7 @@ export async function captureBtcusdtSnapshot({
     const [x, y] = [rank(a), rank(b)];
     return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]! || x[3]! - y[3]!;
   });
-  return { ...snapshot, snapshotSha256: await webSha256(stableSerialize(snapshot)) };
+  return snapshot;
 }
 
 export type B2Snapshot = Awaited<ReturnType<typeof captureBtcusdtSnapshot>>;
