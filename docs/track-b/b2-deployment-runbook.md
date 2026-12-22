@@ -84,7 +84,7 @@ echo "<approved release.sh sha256>  /usr/local/sbin/popup-track-b-release" | sha
 
 ```bash
 V=v24.x.y; KEY=<approved 40-character fingerprint>
-cd /tmp
+cd "$(mktemp -d)"
 curl -fsSLO https://nodejs.org/dist/$V/node-$V-linux-x64.tar.xz
 curl -fsSLO https://nodejs.org/dist/$V/SHASUMS256.txt.asc
 curl -fsSL -o $KEY.asc https://raw.githubusercontent.com/nodejs/release-keys/HEAD/keys/$KEY.asc
@@ -99,7 +99,7 @@ sudo popup-track-b-release node-use $V
 - exactly one line of the signed text, and nothing outside the signature, gives the tarball's checksum, and the tarball matches it;
 - the tarball holds only `node-$V-linux-x64/`, its symlinks stay inside it, and its `bin/node --version` prints `$V`.
 
-The new folder is never written over. `node-use` checks it again, stops the capture, and switches `/opt/popup-track-b/node` atomically. These downloads are from nodejs.org and the Node.js release-keys repository, never Binance.
+`node-install` and `install` copy their inputs into a root-only temporary folder first, then check and unpack only those copies. The new folder is never written over. `node-use` checks it again, stops the capture, and switches `/opt/popup-track-b/node` atomically. These downloads are from nodejs.org and the Node.js release-keys repository, never Binance.
 
 ## 5. Install and activate the release (owner, on the host)
 

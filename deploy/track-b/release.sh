@@ -115,6 +115,11 @@ node_install() { # version tarball asc key fingerprint
 
   work=$(mktemp -d)
   TEMP+=("$work")
+  # Verify and unpack only private copies, so that nobody can swap a file between check and use.
+  cp -- "$tarball" "$work/$name.tar.xz"
+  cp -- "$asc" "$work/SHASUMS256.txt.asc"
+  cp -- "$key" "$work/key.asc"
+  tarball=$work/$name.tar.xz asc=$work/SHASUMS256.txt.asc key=$work/key.asc
   export GNUPGHOME=$work/gnupg
   mkdir -m 0700 "$GNUPGHOME"
   gpg --batch --quiet --import "$key" 2>/dev/null || fail "the key file does not import"
@@ -162,12 +167,17 @@ node_use() { # version
 }
 
 install_release() { # tarball commit approved
-  local tarball=$1 commit=$2 approved=$3 target staging names
+  local tarball=$1 commit=$2 approved=$3 target staging names copy
   commit_arg "$commit"
   digest_arg "$approved"
   trusted "$RELEASES" || fail "$RELEASES is not a trusted folder"
   target=$RELEASES/$commit
   absent "$target"
+  # Check and unpack one private copy, so that nobody can swap the file between check and use.
+  copy=$(mktemp -d)
+  TEMP+=("$copy")
+  cp -- "$tarball" "$copy/release.tgz"
+  tarball=$copy/release.tgz
   names=$(tar -tzf "$tarball") || fail "cannot read $tarball"
   ! grep -Evq '^(\./)?([A-Za-z0-9._-]+/)*[A-Za-z0-9._-]*$' <<<"$names" || fail "the tarball has an unexpected name"
   ! grep -Eq '(^|/)\.\.(/|$)' <<<"$names" || fail "the tarball has a .. path"
