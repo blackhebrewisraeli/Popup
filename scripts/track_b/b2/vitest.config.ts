@@ -5,5 +5,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['scripts/track_b/b2/*.test.ts'],
+    setupFiles: ['scripts/track_b/b2/offline.setup.ts'],
   },
 });
