@@ -682,3 +682,16 @@ describe('B2.3 one-shot CLI, review findings', () => {
     expect(existsSync(join(where.state, 'cooldown.json'))).toBe(true);
   });
 });
+
+describe('B2.3 one-shot CLI, offline self-check', () => {
+  it('refuses /dev/null as an authorization, after checking release and host, writing nothing', async () => {
+    const where = layout();
+    const fetch = simulated();
+    expect((await cli(where, '/dev/null', { fetch })).out).toEqual({
+      result: 'refused',
+      reason: 'AUTHORIZATION_UNREADABLE',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(readdirSync(where.state)).toEqual([]);
+  });
+});

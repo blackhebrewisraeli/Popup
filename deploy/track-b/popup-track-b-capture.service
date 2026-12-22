@@ -1,0 +1,51 @@
+# Track B / B2.3: one BTCUSDT public market-data capture, started by hand only.
+# No [Install] section and no timer: it cannot be enabled or scheduled. It does nothing unless the
+# owner has issued an authorization, which the command consumes before its first request.
+[Unit]
+Description=Popup Track B one-shot BTCUSDT public market-data capture (B2.3)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/popup-track-b/authorization.json
+
+[Service]
+Type=oneshot
+ExecStart=/opt/popup-track-b/node/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=192 /opt/popup-track-b/current/scripts/track_b/b2/liveCli.ts --once --release /opt/popup-track-b/current --state /var/lib/popup-track-b --authorization /etc/popup-track-b/authorization.json
+User=popup-track-b
+Group=popup-track-b
+WorkingDirectory=/opt/popup-track-b/current
+StateDirectory=popup-track-b
+StateDirectoryMode=0700
+UMask=0077
+Restart=no
+TimeoutStartSec=60
+# Provisional until measured on the host; see docs/track-b/b2-deployment-runbook.md.
+MemoryHigh=256M
+MemoryMax=320M
+TasksMax=32
+CPUQuota=100%
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# This unit only, not the host firewall: no Azure metadata or wire server, no private, Tailscale,
+# link-local or multicast address. DNS goes through the local systemd-resolved stub.
+IPAddressDeny=link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 168.63.129.16 fc00::/7
