@@ -207,6 +207,31 @@ afterEach(() => {
   }
 });
 
+/** The active release's CLI, run as it would be on the host, against simulated responses. */
+async function installedCli(where: Host2, argv: string[]) {
+  const release = join(where.prefix, 'opt/popup-track-b/current');
+  const host: Host = {
+    release,
+    state: where.state,
+    authorization: join(where.prefix, 'etc/popup-track-b/authorization.json'),
+    machineId: join(where.prefix, 'etc/machine-id'),
+    serviceUser: 'popup-track-b',
+    issuerUid: ME,
+    self: join(release, 'scripts/track_b/b2/liveCli.ts'),
+    identity: { uid: ME, user: 'popup-track-b' },
+  };
+  const lines: string[] = [];
+  const code = await runLiveCli({
+    argv,
+    host,
+    fetch: simulated(),
+    monotonicNow: clock(),
+    nodeVersion: VERSION,
+    stdout: (line) => lines.push(line),
+  });
+  return [code, JSON.parse(lines.at(-1)!) as unknown];
+}
+
 describe('release.sh: install and activate', { timeout: 30_000 }, () => {
   it('installs a verified release, then activates it with the units and itself from the release', () => {
     const where = setup();
@@ -487,29 +512,7 @@ describe('release.sh: authorize', { timeout: 30_000 }, () => {
     expect(run(where, ['authorize', '30'])).toMatchObject(refusedWith('already exists'));
 
     // The installed release, run as the CLI would on the host, accepts it once.
-    const release = join(where.prefix, 'opt/popup-track-b/current');
-    const host: Host = {
-      release,
-      state: where.state,
-      authorization: file,
-      machineId: join(where.prefix, 'etc/machine-id'),
-      serviceUser: 'popup-track-b',
-      issuerUid: ME,
-      self: join(release, 'scripts/track_b/b2/liveCli.ts'),
-      identity: { uid: ME, user: 'popup-track-b' },
-    };
-    const cli = async (argv: string[]) => {
-      const lines: string[] = [];
-      const code = await runLiveCli({
-        argv,
-        host,
-        fetch: simulated(),
-        monotonicNow: clock(),
-        nodeVersion: VERSION,
-        stdout: (line) => lines.push(line),
-      });
-      return [code, JSON.parse(lines.at(-1)!)];
-    };
+    const cli = (argv: string[]) => installedCli(where, argv);
     expect(await cli(['--check'])).toEqual([EXIT.complete, { result: 'ready' }]);
     expect((await cli(['--once']))[0]).toBe(EXIT.complete);
     expect(await cli(['--once'])).toEqual([
@@ -533,6 +536,116 @@ describe('release.sh: authorize', { timeout: 30_000 }, () => {
     writeFileSync(file, '{}\n');
     expect(run(where, ['authorize', '30'])).toMatchObject(refusedWith('do not match'));
     expect(existsSync(join(where.prefix, 'etc/popup-track-b/authorization.json'))).toBe(false);
+  });
+});
+
+describe('release.sh: reconcile', { timeout: 30_000 }, () => {
+  const NONCE = '0123456789abcdef'.repeat(2);
+  const lock = (where: Host2) => join(where.state, 'capture-pending.json');
+  const authorization = (where: Host2) =>
+    join(where.prefix, 'etc/popup-track-b/authorization.json');
+  /** What an interrupted capture leaves: its lock, and perhaps its still-issued authorization. */
+  function interrupted(where: Host2) {
+    const text = `{"nonce":"${NONCE}","since":"2030-01-01T00:02:00.000Z","releaseCommit":"${A}"}\n`;
+    writeFileSync(lock(where), text, { mode: 0o440 });
+    writeFileSync(authorization(where), '{"nonce":"issued"}\n', { mode: 0o644 });
+    return text;
+  }
+  const ledger = (where: Host2) => join(where.state, 'authorizations');
+
+  it('revokes the authorization, records a block, keeps the history and moves the lock into it', () => {
+    const where = setup();
+    const text = interrupted(where);
+    const cooldown = join(where.state, 'cooldown.json');
+    writeFileSync(cooldown, '{"until":"2030-01-02T00:00:00Z"}\n', { mode: 0o600 });
+    const done = run(where, ['reconcile', NONCE]);
+    expect(done).toMatchObject({ code: 0, out: expect.stringContaining('Remove') });
+    expect(existsSync(authorization(where))).toBe(false);
+    expect(existsSync(lock(where))).toBe(false);
+    expect(readFileSync(join(ledger(where), `${NONCE}.reconciled`), 'utf8')).toBe(text);
+    expect(readFileSync(join(ledger(where), 'earlier.used'), 'utf8')).toBe('{"nonce":"earlier"}\n');
+    expect(JSON.parse(readFileSync(join(ledger(where), `${NONCE}.used`), 'utf8'))).toMatchObject({
+      nonce: NONCE,
+    });
+    const blocked = join(where.state, 'blocked.json');
+    expect(JSON.parse(readFileSync(blocked, 'utf8'))).toMatchObject({
+      reason: 'unresolved-capture',
+      nonce: NONCE,
+    });
+    expect([statSync(blocked).uid, statSync(blocked).mode & 0o777]).toEqual([ME, 0o440]);
+    expect(readFileSync(cooldown, 'utf8')).toBe('{"until":"2030-01-02T00:00:00Z"}\n');
+    expect(readFileSync(join(where.state, 'snapshots/earlier.json'), 'utf8')).toBe(
+      '{"earlier":true}\n',
+    );
+    expect(log(where)).toEqual(['show -p ActiveState --value popup-track-b-capture.service']);
+  });
+
+  it('keeps an existing block and an existing ledger record as they are', () => {
+    const where = setup();
+    interrupted(where);
+    writeFileSync(join(where.state, 'blocked.json'), '{"status":451}\n', { mode: 0o440 });
+    writeFileSync(join(ledger(where), `${NONCE}.used`), '{"spent":true}\n', { mode: 0o440 });
+    expect(run(where, ['reconcile', NONCE]).code).toBe(0);
+    expect(readFileSync(join(where.state, 'blocked.json'), 'utf8')).toBe('{"status":451}\n');
+    expect(readFileSync(join(ledger(where), `${NONCE}.used`), 'utf8')).toBe('{"spent":true}\n');
+    expect(existsSync(lock(where))).toBe(false);
+  });
+
+  it.each<[string, (where: Host2) => Record<string, string> | void, string[], string]>([
+    [
+      'while the capture is still running',
+      (w) => void writeFileSync(join(w.shim, 'state'), 'active\n'),
+      [NONCE],
+      'the capture is active',
+    ],
+    ['for another capture than the one locked', () => {}, ['f'.repeat(32)], 'is not ffff'],
+    ['without a nonce', () => {}, ['latest'], 'not an authorization nonce'],
+    [
+      'with no unresolved capture',
+      (w) => rmSync(join(w.state, 'capture-pending.json')),
+      [NONCE],
+      'no unresolved capture',
+    ],
+    ['a state folder others can read', (w) => chmodSync(w.state, 0o750), [NONCE], 'private folder'],
+  ])('refuses %s, changing nothing', (_, damage, args, reason) => {
+    const where = setup();
+    interrupted(where);
+    damage(where);
+    const before = stateDigest(where);
+    expect(run(where, ['reconcile', ...args])).toMatchObject(refusedWith(reason));
+    expect(stateDigest(where)).toBe(before);
+    expect(existsSync(authorization(where))).toBe(true);
+  });
+
+  it('turns a capture that could not record itself into a block only the owner lifts', async () => {
+    const where = setup();
+    withNode(where);
+    const { tgz, digest } = release(where, A);
+    expect(run(where, ['install', tgz, A, digest]).code).toBe(0);
+    expect(run(where, ['activate', A, digest]).code).toBe(0);
+    expect(run(where, ['authorize', '30']).code).toBe(0);
+    // The snapshot cannot be written, so the capture ends without recording itself.
+    chmodSync(join(where.state, 'snapshots'), 0o500);
+    await expect(installedCli(where, ['--once'])).rejects.toThrow();
+    chmodSync(join(where.state, 'snapshots'), 0o700);
+    expect(await installedCli(where, ['--check'])).toEqual([
+      EXIT.refused,
+      { result: 'refused', reason: 'CAPTURE_UNRESOLVED' },
+    ]);
+    const { nonce } = JSON.parse(readFileSync(lock(where), 'utf8')) as { nonce: string };
+    expect(run(where, ['reconcile', nonce]).code).toBe(0);
+    expect(await installedCli(where, ['--check'])).toEqual([
+      EXIT.refused,
+      { result: 'refused', reason: 'BLOCKED' },
+    ]);
+    // Only the owner's own removal of the block makes the host ready again; a new capture then
+    // needs a new authorization, the old one being spent.
+    rmSync(join(where.state, 'blocked.json'));
+    expect(await installedCli(where, ['--check'])).toEqual([EXIT.complete, { result: 'ready' }]);
+    expect(await installedCli(where, ['--once'])).toEqual([
+      EXIT.refused,
+      { result: 'refused', reason: 'AUTHORIZATION_MISSING' },
+    ]);
   });
 });
 

@@ -86,13 +86,7 @@ Exit codes: 0 for a complete, verified snapshot, and for `--check` when ready. 1
 
 ## Reconciling an unresolved capture
 
-`capture-pending.json` holds the nonce, the start time and the release. The operator, as root:
-
-1. Read the unit's journal for that run, and look in `snapshots/` for a file ending in that nonce.
-2. If the run reached Binance, its access result decides what comes next, even when no snapshot exists. When unsure, treat the host as rate-limited or blocked: write `cooldown.json` or `blocked.json` by hand.
-3. Only then remove `capture-pending.json`. The authorization stays spent.
-
-The runbook gives the commands.
+`capture-pending.json` holds the nonce, the start time and the release. Only the owner resolves it, with `release.sh reconcile <nonce>`, after reading the run's journal. That command refuses while the capture unit is running, or for a nonce other than the lock's. It revokes any authorization still issued, keeps every block and cooldown, records a block when none exists, records the authorization as spent, and moves the lock into `authorizations/` as `<nonce>.reconciled`. It removes nothing from the state folder. No restriction is lifted automatically: the owner removes the recorded block by hand once the journal shows the run was not restricted. The runbook gives the steps.
 
 ## Tests
 

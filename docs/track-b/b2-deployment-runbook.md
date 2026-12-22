@@ -4,7 +4,7 @@ Status: **prepared only.** Nothing in this runbook has been run on the server. T
 
 Host: the existing `popup-track-b` Azure VM, Ubuntu 24.04 LTS, x86_64, 2 vCPU, 1 GiB RAM, 32 GiB disk, reached over Tailscale SSH only. It is independent of Track A.
 
-Every host step goes through one script, `deploy/track-b/release.sh`, run as root. It verifies before it changes anything, refuses rather than overwrites, and stops the capture before it changes what the capture runs. It never touches `/var/lib/popup-track-b`. Its offline tests are in `scripts/track_b/b2/deploy.test.ts`. They run it against a temporary root, with stand-ins for `systemctl` and `gpg`.
+Every host step goes through one script, `deploy/track-b/release.sh`, run as root. It verifies before it changes anything, refuses rather than overwrites, and stops the capture before it changes what the capture runs. Only `reconcile` writes in `/var/lib/popup-track-b`, and it removes nothing there (step 9). Its offline tests are in `scripts/track_b/b2/deploy.test.ts`. They run it against a temporary root, with stand-ins for `systemctl` and `gpg`.
 
 What it installs:
 
@@ -166,22 +166,32 @@ The capture makes at most nine requests to the five allowlisted public `fapi` en
 
 ## 9. Reconciling an unresolved capture (owner)
 
-The self-check reports `CAPTURE_UNRESOLVED` while `/var/lib/popup-track-b/capture-pending.json` exists. That happens during a capture, and after one that was killed, timed out, ran out of memory or could not record its result. Nothing runs until the owner resolves it:
+The self-check reports `CAPTURE_UNRESOLVED` while `/var/lib/popup-track-b/capture-pending.json` exists. That happens during a capture, and after one that was killed, timed out, ran out of memory or could not record its result. Nothing runs until the owner reconciles it, explicitly and only with `release.sh reconcile`; never remove the lock by hand.
+
+1. Make sure the capture is stopped, and read what the run left:
 
 ```bash
-sudo cat /var/lib/popup-track-b/capture-pending.json             # the nonce, start time and release
+systemctl show -p ActiveState --value popup-track-b-capture.service   # must be inactive or failed
+sudo systemctl stop popup-track-b-capture.service                     # only if it is not
+sudo cat /var/lib/popup-track-b/capture-pending.json                  # the nonce, start time and release
 journalctl -u popup-track-b-capture.service -o cat --since "<start time>"
 sudo ls -la /var/lib/popup-track-b/snapshots | grep <nonce>
 ```
 
-- If the journal or a snapshot shows the run's access result, it decides. A `blocked.json` or `cooldown.json` it wrote stays.
-- If the run may have reached Binance and nothing shows its result, assume it was rate-limited and record a cooldown, written as the service account so that the capture can read it:
+2. Reconcile, naming the nonce read in the lock:
 
 ```bash
-sudo -u popup-track-b sh -c 'umask 077; printf "{\"until\":\"%s\",\"status\":null,\"snapshot\":null}\n" "$(date -u -d "+24 hours" +%Y-%m-%dT%H:%M:%SZ)" > /var/lib/popup-track-b/cooldown.json'
+sudo popup-track-b-release reconcile <nonce>
 ```
 
-- Only then remove the lock: `sudo rm /var/lib/popup-track-b/capture-pending.json`. The authorization stays spent; its marker in `authorizations/` is never removed.
+It refuses, changing nothing, while the capture is anything but inactive or failed, when no lock exists, or when the lock is for another nonce. Otherwise, in this order, it:
+
+- removes `/etc/popup-track-b/authorization.json` if one is still issued, so that no authorization outlives the run;
+- keeps `blocked.json` and `cooldown.json` exactly as they are, and, when no block exists, records one (`"reason":"unresolved-capture"`) that no expiry lifts, because what the provider answered that run is unknown;
+- records `authorizations/<nonce>.used` if the run had not, and removes or replaces nothing in `authorizations/`;
+- moves the lock to `authorizations/<nonce>.reconciled`, where it stays as the record of the run.
+
+3. The host then refuses every capture with `BLOCKED`. Remove the block yourself, `sudo rm /var/lib/popup-track-b/blocked.json`, only once the journal shows that run received no 403, 418, 429 or 451. If it did, or the journal does not show, keep the block and record the reason in the operations log. A cooldown the run wrote stays until it expires. A next capture needs a new authorization; the old one stays spent.
 
 ## 10. Rollback
 

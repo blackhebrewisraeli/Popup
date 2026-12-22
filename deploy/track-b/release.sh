@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Track B / B2.3 host installer, run as root by the owner. Every step verifies before it changes
-# anything, refuses rather than overwrites, and never touches /var/lib/popup-track-b.
+# anything and refuses rather than overwrites. Only reconcile writes in /var/lib/popup-track-b, and
+# it removes nothing there: it adds a block and a ledger record, and moves the lock into the ledger.
 #
 #   release.sh node-install <v24.x.y> <node tarball> <SHASUMS256.txt.asc> <key file> <approved fingerprint>
 #   release.sh node-use     <v24.x.y>
@@ -8,6 +9,7 @@
 #   release.sh activate     <commit> <approved manifest sha256>      (also the rollback)
 #   release.sh verify       <commit> <approved manifest sha256>      (read-only)
 #   release.sh authorize    <minutes 1-1440>
+#   release.sh reconcile    <nonce of the unresolved capture>
 #
 # node-use and activate stop the capture unit first. A capture that was running keeps its lock and
 # must be reconciled (runbook) before the next one. TRACK_B_PREFIX and TRACK_B_OWNER exist only so
@@ -24,6 +26,7 @@ UNITS=$PREFIX/etc/systemd/system
 AUTHORIZATIONS=$PREFIX/etc/popup-track-b
 CAPTURE=popup-track-b-capture.service
 SELFCHECK=popup-track-b-selfcheck.service
+STATE=$PREFIX/var/lib/popup-track-b
 TEMP=()
 trap 'rm -rf ${TEMP[@]+"${TEMP[@]}"}' EXIT
 
@@ -241,6 +244,50 @@ authorize() { # minutes
   echo "authorization $nonce for release $commit, valid $minutes minutes"
 }
 
+# Writes a new file for the state folder's owner, never replacing one.
+put_new() { # path content uid
+  local temporary
+  temporary=$(mktemp "$1.XXXXXX")
+  TEMP+=("$temporary")
+  printf '%s\n' "$2" >"$temporary"
+  chown "$3" "$temporary"
+  chmod 0440 "$temporary"
+  ln "$temporary" "$1" 2>/dev/null || fail "$1 appeared meanwhile"
+  rm -f "$temporary"
+}
+
+# Resolves a capture lock left by a capture that did not finish, only at the owner's word: the
+# nonce they read in the lock. What the provider answered that capture is unknown, so this lifts
+# no restriction: it keeps any block and cooldown and records a block the owner alone removes.
+reconcile() { # nonce
+  local nonce=$1 pending=$STATE/capture-pending.json ledger=$STATE/authorizations active owner now
+  [[ $nonce =~ ^[0-9a-f]{32}$ ]] || fail "not an authorization nonce: $nonce"
+  # A running capture holds its lock rightly.
+  active=$(systemctl show -p ActiveState --value "$CAPTURE")
+  [[ $active == inactive || $active == failed ]] || fail "the capture is $active; reconcile only a stopped capture"
+  owner=$(perl -e '@s = lstat $ARGV[0] or exit 1; -d _ && !($s[2] & 077) && $s[4] != 0 or exit 1; print $s[4]' "$STATE") ||
+    fail "$STATE is not the service account's private folder"
+  [ -f "$pending" ] && [ ! -L "$pending" ] || fail "no unresolved capture in $STATE"
+  grep -q "\"nonce\":\"$nonce\"" "$pending" || fail "the unresolved capture is not $nonce; read $pending"
+  [ ! -L "$ledger" ] || fail "$ledger is a symlink"
+  if [ ! -d "$ledger" ]; then mkdir -m 0700 "$ledger" && chown "$owner" "$ledger"; fi
+  now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  # 1. No authorization stays issued.
+  rm -f "$AUTHORIZATIONS/authorization.json"
+  # 2. An existing block or cooldown stays as it is; without a block, one is recorded.
+  [ -e "$STATE/blocked.json" ] || [ -L "$STATE/blocked.json" ] ||
+    put_new "$STATE/blocked.json" "{\"since\":\"$now\",\"status\":null,\"reason\":\"unresolved-capture\",\"nonce\":\"$nonce\"}" "$owner"
+  # 3. The authorization is recorded as spent; nothing in the ledger is removed or replaced.
+  [ -e "$ledger/$nonce.used" ] ||
+    put_new "$ledger/$nonce.used" "{\"nonce\":\"$nonce\",\"reconciled\":\"$now\"}" "$owner"
+  # 4. Last, the lock moves into the ledger, where it stays as the record of the run.
+  absent "$ledger/$nonce.reconciled"
+  perl -e 'rename $ARGV[0], $ARGV[1] or die "rename: $!\n"' "$pending" "$ledger/$nonce.reconciled"
+  sync
+  echo "reconciled $nonce: no authorization issued, block kept or recorded, lock kept as authorizations/$nonce.reconciled."
+  echo "Remove $STATE/blocked.json yourself only once the journal shows that run got no 403, 418, 429 or 451."
+}
+
 as_owner
 case ${1:-} in
   node-install) [ $# -eq 6 ] || fail "usage: node-install <version> <tarball> <asc> <key> <fingerprint>"; node_install "${@:2}" ;;
@@ -251,5 +298,6 @@ case ${1:-} in
     [ $# -eq 3 ] || fail "usage: verify <commit> <approved sha256>"
     commit_arg "$2"; digest_arg "$3"; verify_release "$RELEASES/$2" "$2" "$3"; echo "release $2 verified" ;;
   authorize) [ $# -eq 2 ] || fail "usage: authorize <minutes>"; authorize "$2" ;;
-  *) fail "usage: release.sh node-install|node-use|install|activate|verify|authorize ..." ;;
+  reconcile) [ $# -eq 2 ] || fail "usage: reconcile <nonce>"; reconcile "$2" ;;
+  *) fail "usage: release.sh node-install|node-use|install|activate|verify|authorize|reconcile ..." ;;
 esac
