@@ -25,7 +25,8 @@ import { AUTHORIZATION_PURPOSE, EXIT, type Host, runLiveCli } from './liveCli.ts
 import { clock, simulated } from './simulatedBinance.ts';
 
 // deploy/track-b/release.sh against a temporary root, as the test's own account, with stand-ins for
-// systemctl and gpg on PATH. Nothing here touches the real /opt, /etc or systemd.
+// systemctl, setpriv and gpg on PATH (and the real gpg where installed, for one test). Nothing here
+// touches the real /opt, /etc or systemd.
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const SCRIPT = join(repo, 'deploy/track-b/release.sh');
 const ME = process.getuid!();
@@ -607,6 +608,145 @@ describe('release.sh: Node', { timeout: 30_000 }, () => {
     expect(run(where, ['node-use', 'v22.0.0'])).toMatchObject(refusedWith('not a Node 24 version'));
   });
 });
+
+describe('release.sh: checks and unpacks only private copies', { timeout: 30_000 }, () => {
+  /** A tar that, before its first run, replaces the file at SWAP_TO with SWAP_FROM. */
+  function swapOnTar(where: Host2) {
+    const real = spawnSync('sh', ['-c', 'command -v tar'], { encoding: 'utf8' }).stdout.trim();
+    writeFileSync(
+      join(where.shim, 'tar'),
+      `#!/bin/sh
+if [ -n "$SWAP_TO" ] && [ ! -e "$SHIM/swapped" ]; then cp "$SWAP_FROM" "$SWAP_TO"; : >"$SHIM/swapped"; fi
+exec ${real} "$@"
+`,
+      { mode: 0o755 },
+    );
+  }
+
+  it('installs the Node it checked when the original tarball is swapped after the check', () => {
+    const where = setup();
+    const good = nodeTarball(where);
+    const swapped = nodeTarball(where, { prints: 'v24.9.9' });
+    swapOnTar(where);
+    expect(
+      run(where, ['node-install', VERSION, good.tarball, good.asc, good.key, FPR], {
+        SWAP_FROM: swapped.tarball,
+        SWAP_TO: good.tarball,
+      }),
+    ).toMatchObject({ code: 0 });
+    // The original was swapped between the checksum check and the unpacking; the copy was not.
+    expect(readFileSync(good.tarball)).toEqual(readFileSync(swapped.tarball));
+    const node = join(where.prefix, `opt/popup-track-b/node-${VERSION}-linux-x64/bin/node`);
+    expect(spawnSync(node, { encoding: 'utf8' }).stdout).toBe(`${VERSION}\n`);
+  });
+
+  it('installs the release it checked when the original tarball is swapped after the copy', () => {
+    const where = setup();
+    const checked = release(where, A);
+    const swapped = release(where, A, undefined, (dir) =>
+      appendFileSync(join(dir, 'deploy/track-b/release.sh'), '# swapped\n'),
+    );
+    swapOnTar(where);
+    expect(
+      run(where, ['install', checked.tgz, A, checked.digest], {
+        SWAP_FROM: swapped.tgz,
+        SWAP_TO: checked.tgz,
+      }),
+    ).toMatchObject({ code: 0 });
+    expect(readFileSync(checked.tgz)).toEqual(readFileSync(swapped.tgz));
+    expect(run(where, ['verify', A, checked.digest])).toMatchObject({ code: 0 });
+  });
+});
+
+// Real gpg, where the host has it (the CI images do; this Mac does not): a signing key made for the
+// test alone, in its own keyring, signs SHASUMS256.txt as a Node release key would.
+const REAL_GPG = spawnSync('sh', ['-c', 'command -v gpg'], { encoding: 'utf8' }).stdout.trim();
+describe.skipIf(!REAL_GPG)(
+  'release.sh: Node with real gpg and a disposable key',
+  { timeout: 60_000 },
+  () => {
+    function disposableKey(where: Host2, name: string) {
+      const home = mkdtempSync(join(where.root, 'k'));
+      chmodSync(home, 0o700);
+      const gpg = (...args: string[]) => {
+        const r = spawnSync(
+          REAL_GPG,
+          [
+            '--batch',
+            '--homedir',
+            home,
+            '--pinentry-mode',
+            'loopback',
+            '--passphrase',
+            '',
+            ...args,
+          ],
+          { encoding: 'utf8' },
+        );
+        expect(r.status, r.stderr).toBe(0);
+        return r.stdout;
+      };
+      gpg('--quick-generate-key', `${name} <${name}@example.invalid>`, 'ed25519', 'sign', '1d');
+      const fpr = gpg('--with-colons', '--fingerprint')
+        .split('\n')
+        .find((line) => line.startsWith('fpr:'))!
+        .split(':')[9]!;
+      const key = join(where.root, `${name}.asc`);
+      writeFileSync(key, gpg('--armor', '--export', fpr));
+      const sign = (text: string, out: string) => {
+        writeFileSync(join(home, 'text'), text);
+        gpg('--local-user', fpr, '--output', out, '--clearsign', join(home, 'text'));
+      };
+      const stop = () => spawnSync('gpgconf', ['--homedir', home, '--kill', 'all']);
+      return { fpr, key, sign, stop };
+    }
+
+    it('installs Node only from a checksum the approved key signed', () => {
+      const where = setup();
+      rmSync(join(where.shim, 'gpg'));
+      const signer = disposableKey(where, 'release');
+      const other = disposableKey(where, 'other');
+      try {
+        const node = nodeTarball(where);
+        const text = `${sha256(readFileSync(node.tarball))}  node-${VERSION}-linux-x64.tar.xz\n`;
+        const install = (asc: string, key: string, fpr: string) =>
+          run(where, ['node-install', VERSION, node.tarball, asc, key, fpr]);
+        const signed = join(where.root, 'SHASUMS256.txt.asc');
+        signer.sign(text, signed);
+
+        const forged = join(where.root, 'forged.asc');
+        other.sign(text, forged);
+        expect(install(forged, signer.key, signer.fpr)).toMatchObject(
+          refusedWith('does not verify'),
+        );
+        const altered = join(where.root, 'altered.asc');
+        const sum = text.slice(0, 64);
+        const flipped = sum.slice(0, 63) + (sum.endsWith('0') ? '1' : '0');
+        writeFileSync(altered, readFileSync(signed, 'utf8').replace(sum, flipped));
+        expect(install(altered, signer.key, signer.fpr)).toMatchObject(
+          refusedWith('does not verify'),
+        );
+        expect(install(signed, signer.key, other.fpr)).toMatchObject(
+          refusedWith('not the approved one'),
+        );
+        const both = join(where.root, 'both.asc');
+        writeFileSync(both, readFileSync(signer.key, 'utf8') + readFileSync(other.key, 'utf8'));
+        expect(install(signed, both, signer.fpr)).toMatchObject(refusedWith('exactly one key'));
+        expect(readdirSync(join(where.prefix, 'opt/popup-track-b')).sort()).toEqual(['releases']);
+
+        expect(install(signed, signer.key, signer.fpr)).toMatchObject({ code: 0 });
+        const installed = join(
+          where.prefix,
+          `opt/popup-track-b/node-${VERSION}-linux-x64/bin/node`,
+        );
+        expect(spawnSync(installed, { encoding: 'utf8' }).stdout).toBe(`${VERSION}\n`);
+      } finally {
+        signer.stop();
+        other.stop();
+      }
+    });
+  },
+);
 
 describe('release.sh: authorize', { timeout: 30_000 }, () => {
   function active(where: Host2) {

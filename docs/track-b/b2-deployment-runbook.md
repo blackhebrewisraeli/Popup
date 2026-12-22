@@ -4,7 +4,7 @@ Status: **prepared only.** Nothing in this runbook has been run on the server. T
 
 Host: the existing `popup-track-b` Azure VM, Ubuntu 24.04 LTS, x86_64, 2 vCPU, 1 GiB RAM, 32 GiB disk, reached over Tailscale SSH only. It is independent of Track A.
 
-Every host step goes through one script, `deploy/track-b/release.sh`, run as root. It verifies before it changes anything, refuses rather than overwrites, and stops the capture before it changes what the capture runs. Only `reconcile` writes in `/var/lib/popup-track-b`, and it removes nothing there (step 9). Its offline tests are in `scripts/track_b/b2/deploy.test.ts`. They run it against a temporary root, with stand-ins for `systemctl` and `gpg`.
+Every host step goes through one script, `deploy/track-b/release.sh`, run as root. It verifies before it changes anything, refuses rather than overwrites, and stops the capture before it changes what the capture runs. Only `reconcile` writes in `/var/lib/popup-track-b`, and it removes nothing there (step 9). Its offline tests are in `scripts/track_b/b2/deploy.test.ts`. They run it against a temporary root, with stand-ins for `systemctl`, `setpriv` and `gpg`. Where `gpg` is installed, as in the CI images, one more test checks Node signatures with the real `gpg` and keys made for the test alone.
 
 What it installs:
 
