@@ -41,7 +41,7 @@ git status --porcelain                          # empty
 A=$(git rev-parse HEAD)
 ```
 
-`5ee54c5` becomes empty and is dropped. Every other commit keeps its message and author. The branch name matches `codex/track-b-[^/]*`, which the CI path and `vercel.json` require. Check that no content was lost:
+Git reports conflicts for the commits that changed `ci.yml` or the policy doc after `5ee54c5`. The loop resolves those by taking the new base's `ci.yml` and `vercel.json` and leaving the policy doc out. Any other conflict stops it. `5ee54c5` and the policy-doc commit become empty and are dropped. Every other commit keeps its message and author. The branch name matches `codex/track-b-[^/]*`, which the CI path and `vercel.json` require. Check that no content was lost:
 
 ```bash
 git diff --stat "$OLD" "$A" -- . ':!.github/workflows/ci.yml' ':!vercel.json' ':!docs/track-b/b2-ci-policy.md'   # empty
@@ -77,4 +77,4 @@ Only the owner pushes, opens the pull request into `main` and merges. On the pul
 
 ## Rehearsal
 
-Steps 2 and 3 were rehearsed in a throwaway local clone. There, `N` was a squash of #265 onto `23d97e9`, because #265 is not merged yet. The replay kept every content file. The policy commit's diff was exactly the three files. The offline CI check passed against it, the container scripts included. The rehearsal pushed nothing and left the local branch untouched.
+Steps 2 and 3 were rehearsed in a throwaway local clone. There, `N` was a squash of #265 onto `23d97e9`, because #265 is not merged yet. The replay kept every content file. The only remaining difference from the local branch was the two pins. The policy commit's diff was exactly the three files, and `vercel.json` had the pinned hash. The offline CI check passed all 25 of its checks against it, the container scripts included. The containers were simulated with sandboxed shells, not Docker. The rehearsal pushed nothing and left the local branch untouched.
