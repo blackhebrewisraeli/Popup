@@ -119,9 +119,36 @@ systemd-analyze verify /etc/systemd/system/popup-track-b-capture.service /etc/sy
 
 Only then does it rename the staging folder to `releases/$C`, never over an existing one, and verify it again. It does not activate.
 
-`activate` verifies the installed release and the Node in use again, and checks that `/etc/popup-track-b` and `/etc/systemd/system` are root's and writable by nobody else. It then stops the capture. It installs the units and `popup-track-b-release` from the verified release's own `deploy/track-b/`, points `/opt/popup-track-b/current` at the release atomically, and reloads systemd.
+`activate` checks everything before it changes anything installed:
+
+- the installed release and the Node in use, verified again;
+- `/etc/popup-track-b`, `/etc/systemd/system` and `/usr/local/sbin` are root's and writable by nobody else;
+- `systemctl` exists, and the release holds both units and its installer;
+- each installed unit and `/usr/local/sbin/popup-track-b-release` is absent or a plain file, not a link or a folder;
+- `/opt/popup-track-b/current` is a symlink or absent.
+
+It then copies the three files beside their targets, under hidden temporary names. A refusal up to here leaves the capture as it was and every installed file untouched. Only then does it stop the capture, rename the three copies into place, point `current` at the release atomically, and reload systemd.
 
 Do not `systemctl enable` either unit (neither can be enabled) and do not add a timer. The CLI also re-checks the whole release against its manifest on every run.
+
+### If activation stops partway
+
+Once the capture is stopped, only three renames, the switch of `current` and `systemctl daemon-reload` remain. A partial activation therefore needs a crash or power loss at that point, or a failed reload. The units, the installer and `current` may then come from different releases. Keep the capture stopped and issue no authorization until they agree again:
+
+1. `sudo popup-track-b-release verify $C $M` for the release you meant to activate.
+2. Activate again with that verified release's own installer, not `/usr/local/sbin/popup-track-b-release`, which may belong to either release: `sudo bash /opt/popup-track-b/releases/$C/deploy/track-b/release.sh activate $C $M`. To go back instead, do the same with the previous release's commit and manifest.
+3. Check that all three match that release, and that no staged copy is left:
+
+```bash
+for f in popup-track-b-capture.service popup-track-b-selfcheck.service; do
+  sudo cmp /etc/systemd/system/$f /opt/popup-track-b/releases/$C/deploy/track-b/$f
+done
+sudo cmp /usr/local/sbin/popup-track-b-release /opt/popup-track-b/releases/$C/deploy/track-b/release.sh
+readlink /opt/popup-track-b/current                                    # releases/$C
+sudo ls -a /etc/systemd/system /usr/local/sbin | grep '^\.popup-track-b' # copies a crash left: remove them
+```
+
+4. Repeat step 6 before any authorization.
 
 ## 6. Offline acceptance on the host (owner)
 

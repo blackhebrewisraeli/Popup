@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  appendFileSync,
   chmodSync,
   cpSync,
   existsSync,
@@ -133,8 +134,16 @@ function stateDigest(where: Host2) {
   return walk(where.state).sort().join('\n');
 }
 
-/** The release build-release.sh would make, as a tarball; `edit` may change it before packing. */
-function release(where: Host2, commit: string, edit?: (dir: string) => void) {
+/**
+ * The release build-release.sh would make, as a tarball. `vary` changes its files before the
+ * manifest is written; `edit` changes them after, before packing.
+ */
+function release(
+  where: Host2,
+  commit: string,
+  edit?: (dir: string) => void,
+  vary?: (dir: string) => void,
+) {
   const dir = join(
     where.root,
     `build-${commit.slice(0, 8)}-${Math.random().toString(36).slice(2)}`,
@@ -147,6 +156,7 @@ function release(where: Host2, commit: string, edit?: (dir: string) => void) {
   }
   writeFileSync(join(dir, 'RELEASE_COMMIT'), `${commit}\n`);
   writeFileSync(join(dir, 'package.json'), '{"type":"module","private":true}\n');
+  vary?.(dir);
   const files = (sub: string): string[] =>
     readdirSync(join(dir, sub)).flatMap((name) => {
       const path = sub ? `${sub}/${name}` : name;
@@ -406,6 +416,113 @@ describe('release.sh: install and activate', { timeout: 30_000 }, () => {
     expect(current(where)).toBe(`releases/${B}`);
     expect(log(where).at(-1)).toBe('show -p ActiveState --value popup-track-b-capture.service');
   });
+});
+
+describe('release.sh: activate checks everything first', { timeout: 30_000 }, () => {
+  const UNIT = 'popup-track-b-capture.service';
+  /** Release A active; release B installed, with its own capture unit and installer. */
+  function twoReleases(vary?: (dir: string) => void) {
+    const where = setup();
+    withNode(where);
+    const a = release(where, A);
+    const b = release(where, B, undefined, (dir) => {
+      for (const file of [UNIT, 'release.sh'])
+        appendFileSync(join(dir, 'deploy/track-b', file), '# release b\n');
+      vary?.(dir);
+    });
+    expect(run(where, ['install', a.tgz, A, a.digest]).code).toBe(0);
+    expect(run(where, ['install', b.tgz, B, b.digest]).code).toBe(0);
+    expect(run(where, ['activate', A, a.digest]).code).toBe(0);
+    return { where, b };
+  }
+  /** Everything activate may change: the units, the installer and the release links. */
+  function installed(where: Host2) {
+    return ['etc/systemd/system', 'usr/local/sbin', 'opt/popup-track-b']
+      .flatMap((sub) =>
+        readdirSync(join(where.prefix, sub))
+          .sort()
+          .map((name) => {
+            const path = join(where.prefix, sub, name);
+            const s = lstatSync(path);
+            if (s.isSymbolicLink()) return `${sub}/${name} -> ${readlinkSync(path)}`;
+            if (s.isDirectory()) return `${sub}/${name}/ ${(s.mode & 0o777).toString(8)}`;
+            return `${sub}/${name} ${sha256(readFileSync(path))}`;
+          }),
+      )
+      .join('\n');
+  }
+
+  it('replaces the units and installer once the capture is stopped, leaving no staged copy', () => {
+    const { where, b } = twoReleases();
+    expect(run(where, ['activate', B, b.digest]).code).toBe(0);
+    const release = join(where.prefix, 'opt/popup-track-b/releases', B, 'deploy/track-b');
+    expect(readdirSync(join(where.prefix, 'etc/systemd/system')).sort()).toEqual([
+      UNIT,
+      'popup-track-b-selfcheck.service',
+    ]);
+    expect(readFileSync(join(where.prefix, 'etc/systemd/system', UNIT))).toEqual(
+      readFileSync(join(release, UNIT)),
+    );
+    expect(readdirSync(join(where.prefix, 'usr/local/sbin'))).toEqual(['popup-track-b-release']);
+    expect(readFileSync(join(where.prefix, 'usr/local/sbin/popup-track-b-release'))).toEqual(
+      readFileSync(join(release, 'release.sh')),
+    );
+    expect(current(where)).toBe(`releases/${B}`);
+  });
+
+  it.each<[string, (where: Host2) => void, string, ((dir: string) => void)?]>([
+    [
+      'a release without one of its units',
+      () => {},
+      'has no deploy/track-b/popup-track-b-selfcheck.service',
+      (dir) => rmSync(join(dir, 'deploy/track-b/popup-track-b-selfcheck.service')),
+    ],
+    [
+      'an installed unit that is a symlink',
+      (w) => {
+        const unit = join(w.prefix, 'etc/systemd/system', UNIT);
+        rmSync(unit);
+        symlinkSync(join(w.prefix, 'opt/popup-track-b/current/deploy/track-b', UNIT), unit);
+      },
+      'is not a plain file',
+    ],
+    [
+      'a folder where the installer goes',
+      (w) => {
+        rmSync(join(w.prefix, 'usr/local/sbin/popup-track-b-release'));
+        mkdirSync(join(w.prefix, 'usr/local/sbin/popup-track-b-release'));
+      },
+      'is not a plain file',
+    ],
+    [
+      'an installer folder others can write',
+      (w) => chmodSync(join(w.prefix, 'usr/local/sbin'), 0o777),
+      'not a trusted folder',
+    ],
+    [
+      'a folder for current',
+      (w) => {
+        rmSync(join(w.prefix, 'opt/popup-track-b/current'));
+        mkdirSync(join(w.prefix, 'opt/popup-track-b/current'));
+      },
+      'is not a symlink',
+    ],
+    [
+      'a folder in the way of the new link',
+      (w) => mkdirSync(join(w.prefix, 'opt/popup-track-b/current.new')),
+      'is in the way',
+    ],
+  ])(
+    'refuses %s before stopping the capture or changing anything installed',
+    (_, damage, reason, vary) => {
+      const { where, b } = twoReleases(vary);
+      damage(where);
+      const before = installed(where);
+      expect(run(where, ['activate', B, b.digest])).toMatchObject(refusedWith(reason));
+      expect(installed(where)).toBe(before);
+      expect(log(where)).toEqual(['daemon-reload']);
+    },
+  );
 });
 
 describe('release.sh: Node', { timeout: 30_000 }, () => {

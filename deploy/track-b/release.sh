@@ -28,6 +28,7 @@ AUTHORIZATIONS=$PREFIX/etc/popup-track-b
 CAPTURE=popup-track-b-capture.service
 SELFCHECK=popup-track-b-selfcheck.service
 STATE=$PREFIX/var/lib/popup-track-b
+SBIN=$PREFIX/usr/local/sbin
 TEMP=()
 trap 'rm -rf ${TEMP[@]+"${TEMP[@]}"}' EXIT
 
@@ -208,11 +209,29 @@ activate() { # commit approved
   node_ready "$ROOT/$node" "${BASH_REMATCH[1]}"
   trusted "$AUTHORIZATIONS" || fail "$AUTHORIZATIONS is not a trusted folder"
   trusted "$UNITS" || fail "$UNITS is not a trusted folder"
+  [ -e "$SBIN" ] || [ -L "$SBIN" ] || install -d -m 0755 "$SBIN"
+  trusted "$SBIN" || fail "$SBIN is not a trusted folder"
+  command -v systemctl >/dev/null || fail "no systemctl"
+  [ ! -e "$ROOT/current" ] || [ -L "$ROOT/current" ] || fail "$ROOT/current is not a symlink"
+  [ ! -e "$ROOT/current.new" ] || [ -L "$ROOT/current.new" ] || fail "$ROOT/current.new is in the way"
+  # Every file is copied beside its target before anything installed changes, then renamed into
+  # place once the capture is stopped: a failure before the renames changes nothing.
+  local source target mode copy pair staged previous
+  staged=()
+  for pair in "$CAPTURE:$UNITS/$CAPTURE:0644" "$SELFCHECK:$UNITS/$SELFCHECK:0644" \
+    "release.sh:$SBIN/popup-track-b-release:0755"; do
+    IFS=: read -r source target mode <<<"$pair"
+    [ -f "$release/deploy/track-b/$source" ] || fail "the release has no deploy/track-b/$source"
+    [ ! -L "$target" ] && { [ ! -e "$target" ] || [ -f "$target" ]; } || fail "$target is not a plain file"
+    copy=$(mktemp "$(dirname "$target")/.$(basename "$target").XXXXXX")
+    TEMP+=("$copy")
+    install -m "$mode" "$release/deploy/track-b/$source" "$copy"
+    staged+=("$copy:$target")
+  done
   stop_capture
-  install -m 0644 "$release/deploy/track-b/$CAPTURE" "$release/deploy/track-b/$SELFCHECK" "$UNITS/"
-  install -d -m 0755 "$PREFIX/usr/local/sbin"
-  install -m 0755 "$release/deploy/track-b/release.sh" "$PREFIX/usr/local/sbin/popup-track-b-release"
-  local previous
+  for pair in "${staged[@]}"; do
+    perl -e 'rename $ARGV[0], $ARGV[1] or die "rename: $!\n"' "${pair%%:*}" "${pair#*:}"
+  done
   previous=$(readlink "$ROOT/current" || echo none)
   point "$ROOT/current" "releases/$commit"
   systemctl daemon-reload
