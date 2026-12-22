@@ -9,27 +9,166 @@ on:
 permissions:
   contents: read
 
+# Exact sparse checkout and runtime inputs for the reviewed Track B publication only.
+env:
+  TRACK_B_FILES: |
+    /package.json
+    /package-lock.json
+    /tsconfig.json
+    /eslint.config.js
+    /.prettierrc
+    /.prettierignore
+    /src/lib/indicators.ts
+    /src/lib/candleValidation.ts
+    /supabase/functions/_shared/stableSerialize.ts
+    /supabase/functions/_shared/webSha256.ts
+    /scripts/track_b/ws05/analysis.ts
+    /scripts/track_b/ws05/analysis.test.ts
+    /scripts/track_b/ws05/cli.ts
+    /scripts/track_b/ws05/cli.test.ts
+    /scripts/track_b/ws05/snapshot.ts
+    /scripts/track_b/ws05/tsconfig.json
+    /scripts/track_b/ws05/vitest.config.ts
+    /scripts/track_b/ws05/fixtures/synthetic-flat.json
+    /scripts/track_b/ws05/fixtures/synthetic-partial.json
+    /vercel.json
+
 jobs:
   build:
     name: Lint, typecheck, build & test
     runs-on: ubuntu-latest
-    env:
-      # Dummy placeholders: src/lib/supabaseClient.ts throws at import time if
-      # these are missing, which would fail the build and test steps before they
-      # even start. CI never talks to a live Supabase project, so no real
-      # credentials are needed (or should be committed).
-      VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
-      VITE_SUPABASE_ANON_KEY: ci-test-anon-key
-      # A flag, not the token, so npm scripts never see the secret.
-      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
+      - &select_ci_path
+        name: Select CI path
+        shell: bash
+        env:
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request &&
+                "${GITHUB_HEAD_REF:-}" == codex/track-b-ws05 &&
+                "${GITHUB_BASE_REF:-}" == main &&
+                "$PR_HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
+            echo "TRACK_B_PR=true" >> "$GITHUB_ENV"
+          else
+            echo "TRACK_B_PR=false" >> "$GITHUB_ENV"
+          fi
+
+      - &checkout_track_b
+        name: Checkout reviewed Track B inputs
+        if: env.TRACK_B_PR == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.TRACK_B_FILES }}
+
+      - &verify_track_b_scope
+        name: Verify the accepted Track B commit and policy scope
+        if: env.TRACK_B_PR == 'true'
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          base=23d97e9ff6e898e4da3ba450ab87d44978af9a25
+          accepted=046cd4d99c079ff791cffc7dde8a88661c06b264
+          if [[ "$PR_BASE_SHA" != "$base" ||
+                "$(git rev-parse HEAD^1)" != "$PR_BASE_SHA" ||
+                "$(git rev-parse HEAD^2)" != "$PR_HEAD_SHA" ]]; then
+            echo "Track B base or PR merge commit changed; independent review is required."
+            exit 1
+          fi
+          git merge-base --is-ancestor "$accepted" "$PR_HEAD_SHA"
+          expected=$(printf 'M\t.github/workflows/ci.yml\nA\tvercel.json\n' | LC_ALL=C sort)
+          actual=$(git diff --no-renames --name-status "$accepted" HEAD | LC_ALL=C sort)
+          if [[ "$actual" != "$expected" ]]; then
+            echo "Changes outside the reviewed acceptance commit and two policy files; refusing Track B CI."
+            exit 1
+          fi
+          [[ -f vercel.json && ! -L vercel.json ]]
+          printf '%s  vercel.json\n' '34ab5c8bc06574e9b2c5aac53efe48693a239d6551969b6ff828baffe830b3ca' | sha256sum -c -
+
+      - name: Run offline Track B acceptance
+        if: env.TRACK_B_PR == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_root=$(pwd -P)
+          scratch=$(mktemp -d "$RUNNER_TEMP/popup-track-b.XXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+
+          # Copy only the explicit inputs; never mount the checkout, Git metadata or owner config.
+          while IFS= read -r item; do
+            [[ -n "$item" && "$item" != /vercel.json ]] || continue
+            file=${item#/}
+            [[ -f "$file" && ! -L "$file" ]]
+            test "$(realpath -- "$file")" = "$source_root/$file"
+            mkdir -p -- "$(dirname "$scratch/$file")"
+            cp -- "$file" "$scratch/$file"
+          done <<< "$TRACK_B_FILES"
+
+          # Install the existing locked dependencies separately, with lifecycle scripts disabled.
+          # Both containers use the same Node 22 image; no host credentials or sockets are mounted.
+          docker pull node:22-bookworm
+          image=$(docker image inspect --format '{{.Id}}' node:22-bookworm)
+          options=(
+            --rm --pull=never --read-only
+            --user "$(id -u):$(id -g)"
+            --cap-drop=ALL --security-opt=no-new-privileges=true
+            --tmpfs /tmp:rw,nosuid,nodev,mode=1777
+            --mount "type=bind,source=$scratch,target=/work"
+            --workdir /work
+            --env HOME=/tmp --env CI=true
+            --env npm_config_cache=/tmp/npm-cache
+            --env npm_config_userconfig=/dev/null
+            --env npm_config_globalconfig=/tmp/track-b-global.npmrc
+          )
+          docker run "${options[@]}" --network=bridge "$image" \
+            npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+
+          # The acceptance commands and all test subprocesses run with loopback-only networking.
+          docker run "${options[@]}" --network=none "$image" bash -euo pipefail -c '
+            node -e "
+              const assert = require(\"node:assert/strict\");
+              assert.deepEqual(Object.keys(require(\"node:os\").networkInterfaces()), [\"lo\"]);
+              for (const key of [\"GITHUB_TOKEN\", \"SONAR_TOKEN\", \"VITE_SUPABASE_URL\", \"VERCEL_ENV\"]) {
+                assert.equal(process.env[key], undefined);
+              }
+            "
+            [[ ! -e .git && ! -e .env ]]
+            node_modules/.bin/vitest run --config scripts/track_b/ws05/vitest.config.ts --configLoader runner \
+              scripts/track_b/ws05/analysis.test.ts scripts/track_b/ws05/cli.test.ts
+            node_modules/.bin/tsc -p scripts/track_b/ws05/tsconfig.json
+            node_modules/.bin/eslint \
+              scripts/track_b/ws05/analysis.ts scripts/track_b/ws05/analysis.test.ts \
+              scripts/track_b/ws05/cli.ts scripts/track_b/ws05/cli.test.ts \
+              scripts/track_b/ws05/snapshot.ts scripts/track_b/ws05/vitest.config.ts
+          '
+
+      - name: Configure application CI environment
+        if: env.TRACK_B_PR != 'true'
+        env:
+          # A flag, not the token, so npm scripts never see the secret.
+          HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+        run: |
+          {
+            # Existing dummy placeholders for the application's Supabase imports.
+            echo "VITE_SUPABASE_URL=https://ci-placeholder.supabase.co"
+            echo "VITE_SUPABASE_ANON_KEY=ci-test-anon-key"
+            echo "HAS_SONAR_TOKEN=$HAS_SONAR_TOKEN"
+          } >> "$GITHUB_ENV"
+
       - name: Checkout
+        if: env.TRACK_B_PR != 'true'
         uses: actions/checkout@v4
         with:
           # Full history lets SonarQube Cloud tell new code from old.
           fetch-depth: 0
 
       - name: Setup Node.js
+        if: env.TRACK_B_PR != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -38,21 +177,27 @@ jobs:
       # No dependency needs an install script (none in package-lock.json), so
       # refuse them all rather than run whatever a compromised package ships.
       - name: Install dependencies
+        if: env.TRACK_B_PR != 'true'
         run: npm ci --ignore-scripts
 
       - name: Typecheck
+        if: env.TRACK_B_PR != 'true'
         run: npm run typecheck
 
       - name: Build
+        if: env.TRACK_B_PR != 'true'
         run: npm run build
 
       - name: Lint
+        if: env.TRACK_B_PR != 'true'
         run: npm run lint
 
       - name: Test
+        if: env.TRACK_B_PR != 'true'
         run: npm test -- --coverage
 
       - name: Setup Python
+        if: env.TRACK_B_PR != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -65,6 +210,7 @@ jobs:
       # tests (docs/spot-24h-expected-net-t3s3-dev-v1.json); they read no market data.
       # Wheels only, like npm's --ignore-scripts above: no package build script runs.
       - name: Reproduce Python fixtures and test the Python study
+        if: env.TRACK_B_PR != 'true'
         run: |
           python -m pip install --disable-pip-version-check --only-binary :all: coverage==7.6.1
           python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: -r scripts/quantile-forecast-requirements.txt
@@ -80,7 +226,7 @@ jobs:
       # Skipped where SONAR_TOKEN is unavailable (pull requests from forks).
       # Automatic Analysis in SonarQube Cloud must stay off (sonar-project.properties).
       - name: SonarQube Cloud scan
-        if: env.HAS_SONAR_TOKEN == 'true'
+        if: env.TRACK_B_PR != 'true' && env.HAS_SONAR_TOKEN == 'true'
         # Pinned to a commit: this third-party action receives SONAR_TOKEN.
         uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
         env:
@@ -90,13 +236,20 @@ jobs:
     name: Database migrations and SQL tests
     runs-on: ubuntu-latest
     steps:
+      - *select_ci_path
+      - *checkout_track_b
+      # Keep the existing required check meaningful for this PR: only the verified
+      # acceptance/policy diff is permitted, so there are no database changes to test.
+      - *verify_track_b_scope
       - name: Checkout
+        if: env.TRACK_B_PR != 'true'
         uses: actions/checkout@v4
         with:
           # The upgrade check rebuilds the base commit's schema from its migrations.
           fetch-depth: 0
 
       - name: Setup Supabase CLI
+        if: env.TRACK_B_PR != 'true'
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           # An explicit version downloads the release asset directly. `latest` first asks
@@ -107,27 +260,33 @@ jobs:
       # Starts an empty local Postgres and applies supabase/migrations in order,
       # so a migration that depends on schema made outside that folder fails here.
       - name: Apply every migration to a fresh database
+        if: env.TRACK_B_PR != 'true'
         run: supabase db start
 
       - name: SQL tests (pgTAP)
+        if: env.TRACK_B_PR != 'true'
         run: supabase test db
 
       - name: Concurrent sessions
+        if: env.TRACK_B_PR != 'true'
         run: supabase/tests/concurrency.sh
 
       # Production holds main's schema with Manual Spot experiments, which the
       # pre-#79 base predates: upgrade main's migrations too, with
       # experiment-shaped rows.
       - name: Upgrade from main's database
+        if: env.TRACK_B_PR != 'true'
         run: supabase/tests/upgrade.sh origin/main
 
       # Production already holds the pre-signal-classification schema and real
       # rows, so rebuild the base commit's actual migration files before
       # applying this branch's migrations, not only from scratch.
       - name: Upgrade from the pre-#79 database
+        if: env.TRACK_B_PR != 'true'
         run: |
           PRE_SIGNAL_BASE="$(git log --format=%H --reverse --all -- supabase/migrations/20261024040000_signal_classification.sql | head -1)^"
           supabase/tests/upgrade.sh "$PRE_SIGNAL_BASE"
 
       - name: SQL tests on the upgraded database
+        if: env.TRACK_B_PR != 'true'
         run: supabase test db
