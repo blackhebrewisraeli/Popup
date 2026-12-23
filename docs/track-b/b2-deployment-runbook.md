@@ -1,6 +1,6 @@
 # Track B / B2.3 deployment runbook for `popup-track-b`
 
-Status: **installed, never run live.** On 2026-12-22 the owner ran steps 0 to 6 on the host with release `1c5fd219764d4ff9581994998b723332129f7575` and Node v24.24.0, and all passed. No authorization has been issued and the capture has never run (step 8). Each section below is a separate owner step. Installing the files does not authorise a capture.
+Status: **installed, one live capture run.** On 2026-12-22 the owner ran steps 0 to 6 on the host with release `1c5fd219764d4ff9581994998b723332129f7575` and Node v24.24.0, and all passed. On 2026-12-23 the owner approved and ran one live capture (step 8), which passed; see "First run" under step 8. No authorization is issued now, and nothing is scheduled. Each section below is a separate owner step. Installing the files does not authorise a capture.
 
 Host: the existing `popup-track-b` Azure VM, Ubuntu 24.04 LTS, x86_64, 2 vCPU, 1 GiB RAM, 32 GiB disk, reached over Tailscale SSH only. It is independent of Track A.
 
@@ -179,9 +179,9 @@ Any other result exits 2, so `systemctl start` fails. Its reason (`ACCOUNT_REFUS
 
 Use the self-check of step 6. It reads the state folder as the capture does: anything it cannot read refuses with `STATE_UNREADABLE`, and it reports `CAPTURE_UNRESOLVED`, `BLOCKED` or `COOLDOWN` by name. Run any direct look as root (`sudo ls -la /var/lib/popup-track-b`, `sudo cat …`). As another account, a missing file and a file you may not read look the same: `test ! -e /var/lib/popup-track-b/blocked.json` without `sudo` would report "no block" for a block it cannot see.
 
-## 8. One live capture (future: needs its own written owner approval)
+## 8. One live capture (each needs its own written owner approval)
 
-Not authorised by this change. When it is:
+Run it only with the owner's written approval for that one capture:
 
 ```bash
 sudo systemctl start popup-track-b-selfcheck.service && echo ready    # must print ready
@@ -208,6 +208,22 @@ The capture makes at most nine requests to the five allowlisted public `fapi` en
 - the result's `access` is `restricted`, which leaves `blocked.json`. The owner decides whether it is ever removed;
 - `access` is `rate-limited`, which leaves `cooldown.json`. The self-check refuses with `COOLDOWN` until its `until`;
 - the result is a refusal, `snapshot-unverified`, a crash, a timeout, or no result line at all. The last three leave the capture lock: see step 9.
+
+### First run, 2026-12-23
+
+Approved in writing by the owner for one capture, and run by the owner on the host, which is in Azure `austriaeast`.
+
+- **Result:** `snapshot-written`, `outcome` `complete`, `dataOrigin` `binance-usdm-public-rest`, `access` `open`. `dataOrigin` names the code path that ran (the platform fetch). With `attestation` `none`, it does not prove where the answers came from (`b2-live-capture.md`, Provenance). Nine requests to `https://fapi.binance.com`, all HTTP 200, none retried. The responses' `X-MBX-USED-WEIGHT-1M` header peaked at 8, against Binance's documented limit of 2,400 per minute.
+- **Snapshot:** `binance-usdm-public-rest-20261223T002831539Z-3cdc9e84b84e15dcd00611dd17843b0f.json`, `snapshotSha256` `b3b45e2eacaed4b69a115e1157868accd71d9a06050e460d164135ee13291552`. `--verify` reported `integrity-ok` on the host, and again offline with the release's CLI under Node 24.24.0. The snapshot holds the responses the capture received. It is kept on the host and the owner's machine and not committed here, in line with the no-redistribution condition in step 0.
+- **Contents of the returned data, checked offline:**
+  - The provenance matches the release commit, manifest, Node version and authorization nonce, and there are no diagnostics.
+  - The contract is BTCUSDT, USDⓈ-M perpetual, `TRADING`.
+  - Each interval (15m, 1h, 4h, 1D) has 21 closed candles: contiguous, none still in progress, and every open, close, high and low consistent.
+  - Aggregating the returned 15m candles into 1h, and 1h into 4h, reproduces the returned 1h and 4h candles' open, close, high, low and volume exactly. That shows the series are internally consistent. Like the digest, it is not proof of origin.
+  - The book's spread is one tick.
+- **Afterwards:** the authorization file was removed and `authorizations/<nonce>.used` recorded. There was no lock, block or cooldown, and the self-check printed `ready`.
+
+Measured wall time, memory and disk are under Limits.
 
 ## 9. Reconciling an unresolved capture (owner)
 
@@ -249,12 +265,12 @@ Everything in `/var/lib/popup-track-b` is done as that folder's owner, through `
 
 ## Limits, all provisional until measured
 
-| Limit      | Value                                                           | Basis, and how to measure                                                                                                                                                                                                                                                                                      |
-| ---------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wall time  | `TimeoutStartSec=60`                                            | The capture's own deadline is 10 s, plus Node start and the manifest check. The self-check and each capture log their duration.                                                                                                                                                                                |
-| Memory     | `--max-old-space-size=192`, `MemoryHigh=256M`, `MemoryMax=320M` | Self-check, measured on the host on 2026-12-22: `memory.peak` 38,932,480 bytes (37.1 MiB). It has no network and parses no response. The capture is not yet measured; its largest response is `exchangeInfo`, capped at 8 MiB. Record its `memory.peak` from step 8.                                           |
-| Tasks, CPU | `TasksMax=32`, `CPUQuota=100%`                                  | Not measured.                                                                                                                                                                                                                                                                                                  |
-| Disk       | No automatic deletion                                           | In the offline rehearsal, a simulated complete snapshot was 15,064 bytes and a used-authorization marker 228 bytes, each taking at least one filesystem block. At one capture per approval, growth is negligible against 32 GiB. Re-measure from the first real snapshot with `du -sh /var/lib/popup-track-b`. |
+| Limit      | Value                                                           | Basis, and how to measure                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wall time  | `TimeoutStartSec=60`                                            | The capture's own deadline is 10 s, plus Node start and the manifest check. First capture (2026-12-23): 3.3 s from systemd's start line to its finish line (`journalctl -o short-precise`). Each request took about 250 ms from `austriaeast`, the first 448 ms.                                                                                                                 |
+| Memory     | `--max-old-space-size=192`, `MemoryHigh=256M`, `MemoryMax=320M` | `memory.peak` on the host: self-check (2026-12-22, no network, no response parsed) 38,932,480 bytes (37.1 MiB); first capture (2026-12-23) 67,833,856 bytes (64.7 MiB), 25% of `MemoryHigh`. The capture's largest response, `exchangeInfo`, was 1,222,824 characters (about 1.17 MiB) against its 8 MiB cap. One sample each: keep the limits until more captures are measured. |
+| Tasks, CPU | `TasksMax=32`, `CPUQuota=100%`                                  | Not measured.                                                                                                                                                                                                                                                                                                                                                                    |
+| Disk       | No automatic deletion                                           | In the offline rehearsal, a simulated complete snapshot was 15,064 bytes and a used-authorization marker 228 bytes, each taking at least one filesystem block. At one capture per approval, growth is negligible against 32 GiB. First real capture (2026-12-23): snapshot 17,009 bytes, marker 223 bytes, and `du -sh /var/lib/popup-track-b` 36K.                              |
 
 ## What the capture unit's systemd directives do, and do not, enforce
 

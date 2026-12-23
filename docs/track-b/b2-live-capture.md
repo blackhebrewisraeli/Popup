@@ -1,6 +1,6 @@
 # Track B / B2.3 live-capable BTCUSDT capture
 
-Status: prepared and tested offline only. **It has never run against Binance.** No live request, server deployment or scheduling has been made or authorised by this change.
+Status: deployed on the host, and run live once. On 2026-12-23, with the owner's written approval, it made one capture there, sending its nine requests to `https://fapi.binance.com`, and passed (`b2-deployment-runbook.md`, step 8, "First run"). Nothing is scheduled. Every further capture needs its own written approval.
 
 B2.3 drives the unchanged B2.1 capture sequence through the B2.2 public REST transport, behind a one-shot command that is disabled by default. The B2.1 mock entry point, its schema `b2-binance-usdm-snapshot-v1` and its digest are untouched, and it still refuses this transport with `LIVE_TRANSPORT_FORBIDDEN`. WS05 stays synthetic-only: it rejects a live snapshot with `INVALID_SCHEMA` and `INVALID_SOURCE`.
 
@@ -94,7 +94,7 @@ Exit codes: 0 for a complete, verified snapshot, and for `--check` when ready. 1
 
 ## Limits
 
-- Nothing here has run against Binance or on the server. Offline, the tests and the built CLI run under Node 24.24.0, the server's line, and under 25 and 26.
+- One live capture has run, on the server under Node 24.24.0 (`b2-deployment-runbook.md`, step 8). Offline, the tests and the built CLI also run under 25 and 26.
 - A snapshot carries no attestation: its digest shows integrity only (Provenance).
 - The authorization proves the owner's intent only as far as root on the host does: anyone with root can issue one. A signature checked against a key shipped in the release would not depend on the host; it is not implemented.
 - `blocked.json` is never cleared automatically. The owner decides whether and when to remove it.
