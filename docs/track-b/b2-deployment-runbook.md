@@ -213,13 +213,13 @@ The capture makes at most nine requests to the five allowlisted public `fapi` en
 
 Approved in writing by the owner for one capture, and run by the owner on the host, which is in Azure `austriaeast`.
 
-- **Result:** `snapshot-written`, `outcome` `complete`, `dataOrigin` `binance-usdm-public-rest`, `access` `open`. Nine requests, all HTTP 200, none retried. Binance's `X-MBX-USED-WEIGHT-1M` peaked at 8, against its limit of 2,400 per minute.
-- **Snapshot:** `binance-usdm-public-rest-20261223T002831539Z-3cdc9e84b84e15dcd00611dd17843b0f.json`, `snapshotSha256` `b3b45e2eacaed4b69a115e1157868accd71d9a06050e460d164135ee13291552`. `--verify` reported `integrity-ok` on the host, and again offline with the release's CLI under Node 24.24.0. The snapshot is Binance data, kept on the host and the owner's machine and not committed here, in line with the no-redistribution condition in step 0.
-- **Contents, checked offline:**
+- **Result:** `snapshot-written`, `outcome` `complete`, `dataOrigin` `binance-usdm-public-rest`, `access` `open`. `dataOrigin` names the code path that ran (the platform fetch). With `attestation` `none`, it does not prove where the answers came from (`b2-live-capture.md`, Provenance). Nine requests to `https://fapi.binance.com`, all HTTP 200, none retried. The responses' `X-MBX-USED-WEIGHT-1M` header peaked at 8, against Binance's documented limit of 2,400 per minute.
+- **Snapshot:** `binance-usdm-public-rest-20261223T002831539Z-3cdc9e84b84e15dcd00611dd17843b0f.json`, `snapshotSha256` `b3b45e2eacaed4b69a115e1157868accd71d9a06050e460d164135ee13291552`. `--verify` reported `integrity-ok` on the host, and again offline with the release's CLI under Node 24.24.0. The snapshot holds the responses the capture received. It is kept on the host and the owner's machine and not committed here, in line with the no-redistribution condition in step 0.
+- **Contents of the returned data, checked offline:**
   - The provenance matches the release commit, manifest, Node version and authorization nonce, and there are no diagnostics.
   - The contract is BTCUSDT, USDⓈ-M perpetual, `TRADING`.
   - Each interval (15m, 1h, 4h, 1D) has 21 closed candles: contiguous, none still in progress, and every open, close, high and low consistent.
-  - Aggregating 15m into 1h, and 1h into 4h, reproduces Binance's own open, close, high, low and volume exactly.
+  - Aggregating the returned 15m candles into 1h, and 1h into 4h, reproduces the returned 1h and 4h candles' open, close, high, low and volume exactly. That shows the series are internally consistent. Like the digest, it is not proof of origin.
   - The book's spread is one tick.
 - **Afterwards:** the authorization file was removed and `authorizations/<nonce>.used` recorded. There was no lock, block or cooldown, and the self-check printed `ready`.
 
