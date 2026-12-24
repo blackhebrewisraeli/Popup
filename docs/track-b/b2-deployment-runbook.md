@@ -129,7 +129,7 @@ Only then does it rename the staging folder to `releases/$C`, never over an exis
 
 It then copies the three files beside their targets, under hidden temporary names. A refusal up to here leaves the capture as it was and every installed file untouched. Only then does it stop the capture, rename the three copies into place, point `current` at the release atomically, and reload systemd.
 
-Do not `systemctl enable` either unit (neither can be enabled) and do not add a timer. The CLI also re-checks the whole release against its manifest on every run.
+Do not `systemctl enable` either unit (neither can be enabled) and do not add a timer (`b2-live-capture.md`, Scheduling). The CLI also re-checks the whole release against its manifest on every run.
 
 ### If activation stops partway
 

@@ -1,6 +1,6 @@
 # Track B / B2.3 live-capable BTCUSDT capture
 
-Status: deployed on the host, and run live once. On 2026-12-23, with the owner's written approval, it made one capture there, sending its nine requests to `https://fapi.binance.com`, and passed (`b2-deployment-runbook.md`, step 8, "First run"). Nothing is scheduled. Every further capture needs its own written approval.
+Status: deployed on the host, and run live once. On 2026-12-23, with the owner's written approval, it made one capture there, sending its nine requests to `https://fapi.binance.com`, and passed (`b2-deployment-runbook.md`, step 8, "First run"). Nothing is scheduled, and the recommendation is to keep it that way (Scheduling, below). Every further capture needs its own written approval.
 
 B2.3 drives the unchanged B2.1 capture sequence through the B2.2 public REST transport, behind a one-shot command that is disabled by default. The B2.1 mock entry point, its schema `b2-binance-usdm-snapshot-v1` and its digest are untouched, and it still refuses this transport with `LIVE_TRANSPORT_FORBIDDEN`. WS05 stays synthetic-only: it rejects a live snapshot with `INVALID_SCHEMA` and `INVALID_SOURCE`.
 
@@ -87,6 +87,12 @@ Exit codes: 0 for a complete, verified snapshot, and for `--check` when ready. 1
 ## Reconciling an unresolved capture
 
 `capture-pending.json` holds the nonce, the start time and the release. Only the owner resolves it, with `release.sh reconcile <nonce>`, after reading the run's journal. That command refuses while the capture unit is running, or for a nonce other than the lock's. It revokes any authorization still issued, keeps every block and cooldown, records a block when none exists, records the authorization as spent, and moves the lock into `authorizations/` as `<nonce>.reconciled`. It removes nothing from the state folder. No restriction is lifted automatically: the owner removes the recorded block by hand once the journal shows the run was not restricted. The runbook gives the steps.
+
+## Scheduling
+
+Recommendation, which the owner accepts by merging the PR that adds this section: B2 stays installed and idle, with no schedule. One capture is a small snapshot, its closed candles can be downloaded later anyway, and no research question currently needs it.
+
+Reopening this takes a written question that needs data nothing else collects, how often to capture, and a stop date. The owner then approves the timer and each authorization separately.
 
 ## Tests
 
