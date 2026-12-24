@@ -1,9 +1,17 @@
 # Owner-approved Binance USDⓈ-M Futures execution
 
-**Status: code only.** Not deployed, not configured, not activated. No request has been sent to
-Binance and no order has been placed. Live entries stay off until the owner completes
-[activation](#activation-owner-only). No Futures entry rule has been approved, so nothing is
-proposed even after activation until one is.
+**Status: deployed and connected to Telegram, live trading off.** It cannot place an order.
+
+- **Done by 2026-11-27:** both migrations were applied, the function was deployed, and the Telegram
+  bot, webhook and owner binding were set up. Approve, a duplicate press and Reject all passed in
+  the [Telegram smoke test](#telegram-smoke-test).
+- **Still off (stored state checked read-only on 2026-12-24):** no Binance Futures key is configured.
+  `FUTURES_LIVE_ENABLED`, `FUTURES_ENTRY_RULE` and `FUTURES_RISK_LIMITS` are unset. The tick is not
+  scheduled, and there are no proposals or executions. `ENTRY_RULES` is empty in the code.
+- **Never done:** no request has been sent to Binance and no order has been placed.
+
+Live entries stay off until the owner completes [activation](#activation-owner-only). No Futures
+entry rule has been approved, so nothing is proposed even after activation until one is.
 
 The `futures-execution` Edge Function proposes one Long on a Binance USDⓈ-M perpetual when an
 approved entry rule finds a candidate, sends the owner a private Telegram message with Approve and
@@ -282,6 +290,11 @@ answers only in `eu-west-1`, where this project's functions have reached Binance
 Each step is the owner's to take, in order. Never paste a key, secret or token into chat, an issue
 or a PR.
 
+The list covers a full setup, so it also works for a rebuild. In the current project, steps 1, 4
+and 7 and the Telegram secrets in step 5 were done by 2026-11-27. Steps 2 and 3, the Binance
+secrets in step 5, and steps 8 to 12 remain. The function was deployed that day (step 6), but
+`plan.ts` has changed since, so deploy again from current `main` before activating.
+
 1. **Merge, then apply the migration** from a checkout of `origin/main`:
    `supabase db push --dry-run`, then `supabase db push` ([release](RELEASE.md)). Vercel production
    builds stay blocked until the migration is applied.
@@ -399,7 +412,10 @@ cover it (`Not authorized.` for another user, a group or another private chat).
   ask), exit logic (today R multiples of the stop distance), a cooldown or de-duplication after a
   rejected or expired proposal, and any daily proposal limit or maximum holding time.
 - All `FUTURES_RISK_LIMITS` values.
-- The Binance Futures API key and the Telegram bot, user ID and webhook secret.
+- The Binance Futures API key and secret.
+
+The Telegram bot, webhook secret and owner IDs are no longer missing: they were configured on
+2026-11-27.
 
 ## Owner decisions before activation
 
@@ -430,9 +446,14 @@ minimum-notional skip and a remaining cumulative allowance below the per-trade c
 HMAC example. The SQL test checks immutability, single decisions, expiry by the database clock, one
 open execution, final states and grants.
 
-Not verified: any request to live Binance or Telegram. In particular, `fapi.binance.com` reachability
-from `eu-west-1`, live `algoStatus` values, whether Binance accepts the close-all stop beside the
-reduce-only targets, and how soon income entries appear after a close.
+Verified live on 2026-11-27, Telegram only: the deployed function sent two TEST messages. The first
+was approved at 05:59 UTC, and a second press on it was recorded as a duplicate. The second was
+rejected at 06:01 UTC. The rows are in `futures_telegram_tests` and `futures_events`. The webhook's
+registration has not been rechecked since.
+
+Not verified: any request to live Binance, or a real proposal in Telegram. In particular,
+`fapi.binance.com` reachability from `eu-west-1`, live `algoStatus` values, whether Binance accepts
+the close-all stop beside the reduce-only targets, and how soon income entries appear after a close.
 
 ## Binance and Telegram references (read 2026-11-27)
 
