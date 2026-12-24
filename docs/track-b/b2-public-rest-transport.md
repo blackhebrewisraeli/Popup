@@ -88,5 +88,5 @@ Linux equivalents for B2.3 are `unshare --net` (or `systemd-run -p PrivateNetwor
 
 - The 8 MiB `exchangeInfo` cap is a generous bound. The one live capture so far received 1,222,824 characters, about 1.17 MiB.
 - `REQUEST_TIMEOUT_MS` equals the adapter's whole 10-second capture budget. Under live capture, the adapter's deadline would normally end a slow call first.
-- The opt-in OS-level check is macOS-only, and CI does not run it. CI runs the B2 tests only on the Track B path (`b2-ci-policy.md`).
+- The opt-in OS-level check is macOS-only, and CI does not run it. CI runs the B2 tests on every pull request into `main` and every push to `main`, in containers without a network (`b2-ci-policy.md`).
 - The B2.1 mock entry point still forbids this transport. Only the B2.3 live capture (`docs/track-b/b2-live-capture.md`) drives it. It has driven one live capture so far (`b2-deployment-runbook.md`, step 8).
