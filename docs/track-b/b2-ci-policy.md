@@ -22,4 +22,4 @@ To check a change to the step, run its `run` text locally with Docker, with `RUN
 
 ## History
 
-Until PR #268, pull requests from `codex/track-b-*` branches took a separate path pinned to one base and one reviewed commit. It existed to publish PR #266 and refused every later one. The Git history of this file describes it.
+Until PR #270, pull requests from `codex/track-b-*` branches took a separate path pinned to one base and one reviewed commit. It existed to publish PR #266 and refused every later one. The Git history of this file describes it.

@@ -1,6 +1,12 @@
 # Track B / B2 publication plan
 
-Status: **prepared, not executed.** Nothing has been pushed, no pull request exists, and the CI pins in `.github/workflows/ci.yml` stay `UNRESOLVED`. Every step below belongs to the owner or a named reviewer. It starts only after PR #265 (`codex/track-b-ws05`, head `633a820`) has been merged into `main`.
+Status: **executed on 2026-12-22; kept as a record.** Do not run these steps again. The steps below are the plan as written beforehand.
+
+- PR #265 was squash-merged as `8d344e5`, which became the base `N`. PR #266 published B2 and was squash-merged as `2d24a34`.
+- The first replay ended at `53b038d`. The hosted CI runs then found a bug in `release.sh`, so the accepted commit `A` became `1c5fd21`, followed by the one policy commit `54aa9a4`.
+- The last remediation round was reviewed only by Claude, its author, so step 5 was not fully independent.
+- PR #270 later removed the isolated CI path and its pins (`b2-ci-policy.md`).
+- The `codex/track-b-*` branches named here were deleted on 2026-12-24. The tag `track-b-b2-1c5fd21` keeps the accepted commit, which is the release installed on the host.
 
 ## Why the history is rewritten
 
@@ -73,7 +79,7 @@ Of `A` and of the policy commit: the policy commit's diff must be only the three
 
 ### 6. Owner: publish
 
-Only the owner pushes, opens the pull request into `main` and merges. On the pull request: both required checks take the Track B path and pass, and Vercel builds no preview for the branch. Nothing here has been done.
+Only the owner pushes, opens the pull request into `main` and merges. On the pull request: both required checks take the Track B path and pass, and Vercel builds no preview for the branch.
 
 ## Rehearsal
 
