@@ -3,11 +3,13 @@ import path from 'node:path';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { canonical } from './control.ts';
 import type { Host } from './control.ts';
+import { runInner } from './cli.ts';
 import type { CliHost } from './cli.ts';
 import {
   INTERVAL_MS,
   LIMITS,
   PLAN_FILE,
+  Refusal,
   SPEC_SHA256,
   SYMBOLS,
   TERMS,
@@ -211,8 +213,13 @@ export function planFor(
     put(`${file.key}.CHECKSUM`, sidecar);
     return {
       ...file,
-      zip: { ...file.zip, bytes: zip.length, etag: md5(zip) },
-      checksum: { ...file.checksum, bytes: sidecar.length, etag: md5(sidecar) },
+      zip: { ...file.zip, bytes: zip.length, etag: md5(zip), lastModified: LAST_MODIFIED },
+      checksum: {
+        ...file.checksum,
+        bytes: sidecar.length,
+        etag: md5(sidecar),
+        lastModified: LAST_MODIFIED,
+      },
     };
   });
   const bytes = Buffer.from(canonical({ schemaVersion: 'synthetic', files }));
@@ -368,6 +375,7 @@ export function testHost(root: string, archive: { plan: Plan; bodies: Map<string
       clock.now += ms;
     },
     pid: 4242,
+    ppid: () => 4242,
     pidAlive: () => false,
     bootId: () => 'synthetic-boot',
     controlDir: controlDir!,
@@ -387,9 +395,16 @@ export function testHost(root: string, archive: { plan: Plan; bodies: Map<string
         : response(body);
     },
     plan: () => archive.plan,
-    sandbox: () => {
-      throw new Error('no sandbox in this test');
+    /** The inner command, in this process. cli.test.ts and the rehearsal use the real sandbox. */
+    sandbox(command, _writable, ticket) {
+      try {
+        return JSON.stringify(runInner(command, { ...host, ticket: () => ticket }));
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        return JSON.stringify({ result: 'refused', code: error.code });
+      }
     },
+    ticket: () => '',
     offline: async () => undefined,
   };
   return { host, clock, requests };

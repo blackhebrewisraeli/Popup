@@ -6,6 +6,7 @@ import { checkBody, datasetIdOf, readSidecar, readZip } from './archive.ts';
 import type { AcquisitionManifest } from './archive.ts';
 import { datasetState, run } from './cli.ts';
 import type { CliHost } from './cli.ts';
+import { Ledger } from './control.ts';
 import { LIMITS, loadPlan, md5, sha256, sidecarTarget, zipTarget } from './plan.ts';
 import type { PlanEntry } from './plan.ts';
 import {
@@ -92,7 +93,7 @@ describe('T06 T07 sidecar and body', () => {
       );
   });
   it('checks size and MD5 separately', () => {
-    const target = { key: '', url: '', bytes: good.length, etag: md5(good) };
+    const target = { key: '', url: '', bytes: good.length, etag: md5(good), lastModified: '' };
     expect(() => checkBody(good, target)).not.toThrow();
     expect(() => checkBody(good, { ...target, bytes: good.length + 1 })).toThrow();
     expect(() => checkBody(good, { ...target, etag: md5(content) })).toThrow();
@@ -210,15 +211,6 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
   beforeEach(() => {
     vi.spyOn(fs, 'fsyncSync').mockImplementation(() => undefined);
   });
-  /** In these tests the inner command runs in this process; cli.test.ts uses the real sandbox. */
-  const withInner = (host: CliHost) => {
-    let result = '';
-    host.sandbox = () => result;
-    return async (command: 'seal' | 'validate') => {
-      result = JSON.stringify(await run(`${command}-inner`, host));
-      return run(command, host);
-    };
-  };
   const archive = smallArchive();
   type Archive = typeof archive;
   async function acquire(
@@ -228,7 +220,7 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
     const test = prepare(newRoot(), source);
     change(test);
     expect(await run('fetch', test.host)).toMatchObject({ result: 'ok' });
-    return { ...test, inner: withInner(test.host) };
+    return test;
   }
   const repackaged = (map: (file: PlanEntry) => Buffer): Archive => {
     const bodies = new Map<string, Buffer>();
@@ -238,7 +230,7 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
 
   it('gives equal content one dataset ID, whatever the time, nonce, tool, Node or packaging', async () => {
     const first = await acquire(archive);
-    const a = await first.inner('seal');
+    const a = await run('seal', first.host);
     expect(a).toMatchObject({ result: 'ok', state: 'SEALED' });
     const tool = {
       commit: 'e'.repeat(39) + '2',
@@ -258,7 +250,7 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
       writeRecord(test.host, 'environment-attestation', records.environment);
       writeRecord(test.host, 'download-authorization', records.download);
     });
-    const b = await second.inner('seal');
+    const b = await run('seal', second.host);
     expect(b['datasetId']).toBe(a['datasetId']);
     expect(b['acquisitionId']).not.toBe(a['acquisitionId']);
 
@@ -270,7 +262,7 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
           : member(file),
       ),
     );
-    const c = await (await acquire(other)).inner('seal');
+    const c = await run('seal', (await acquire(other)).host);
     expect(c['datasetId']).not.toBe(a['datasetId']);
     expect(a['datasetId']).toMatch(/^b4-binance-um-pilot-[0-9a-f]{64}$/);
 
@@ -283,7 +275,7 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
     expect(manifest.files).toHaveLength(399);
     expect(manifest).toMatchObject({ toolCommit: TOOL.commit, nodeVersion: TOOL.nodeVersion });
     // Sealing twice writes the same record; the nonce can fetch nothing more.
-    expect(await first.inner('seal')).toMatchObject({ acquisitionId: id });
+    expect(await run('seal', first.host)).toMatchObject({ acquisitionId: id });
     expect(await run('fetch', first.host)).toMatchObject({ code: 'NONCE_SPENT' });
 
     const stored = path.join(first.host.vaultDir, 'datasets');
@@ -292,9 +284,9 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
     expect(Object.keys(JSON.parse(contents))).toEqual(['datasetName', 'files', 'schemaVersion']);
 
     // T23 T24: these tiny files are no candles, so validation fails every gate.
-    const v = await first.inner('validate');
+    const v = await run('validate', first.host);
     expect(v).toMatchObject({ result: 'ok', validation: 'FAILED', state: 'VALIDATED_FAILED' });
-    expect(await first.inner('validate')).toMatchObject({ validationId: v['validationId'] });
+    expect(await run('validate', first.host)).toMatchObject({ validationId: v['validationId'] });
     const bound = {
       datasetId: a['datasetId'],
       acquisitionId: id,
@@ -319,6 +311,21 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
     });
     expect(await accept({ validationId: sha256('x') })).toMatchObject({ code: 'RECORD_MISSING' });
     expect(await accept({ attestation: 'signed' })).toMatchObject({ code: 'RECORD_INVALID' });
+    // F4: neither child writes once its parent is gone.
+    const orphaned = async (work: () => Promise<unknown>) => {
+      const { ppid } = first.host;
+      let asked = 0;
+      first.host.ppid = () => (asked++ ? 1 : ppid());
+      expect(await work()).toEqual({ result: 'refused', code: 'LOCK_REQUIRED' });
+      expect(asked).toBe(2);
+      first.host.ppid = ppid;
+    };
+    fs.rmSync(path.join(first.host.vaultDir, 'reports/full', `${v['validationId']}.json`));
+    await orphaned(() => run('validate', first.host));
+    expect(fs.readdirSync(path.join(first.host.vaultDir, 'reports/full'))).toEqual([]);
+    await run('validate', first.host);
+    await orphaned(() => accept({ decision: 'REJECTED' }));
+    expect(fs.readdirSync(path.join(first.host.vaultDir, 'acceptances'))).toEqual([]);
     expect(await accept({ decision: 'REJECTED' })).toMatchObject({
       result: 'ok',
       state: 'REJECTED',
@@ -336,26 +343,36 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
     const file = path.join(test.host.vaultDir, 'objects', digest);
     const bytes = fs.readFileSync(file);
     fs.rmSync(file);
-    expect(await test.inner('seal')).toEqual({ result: 'refused', code: 'DIGEST_MISMATCH' });
-    fs.writeFileSync(file, Buffer.concat([bytes, bytes]));
-    expect(await test.inner('seal')).toEqual({ result: 'refused', code: 'DIGEST_MISMATCH' });
+    expect(await run('seal', test.host)).toEqual({ result: 'refused', code: 'DIGEST_MISMATCH' });
+    fs.writeFileSync(file, Buffer.concat([bytes, bytes]), { mode: 0o600 });
+    expect(await run('seal', test.host)).toEqual({ result: 'refused', code: 'DIGEST_MISMATCH' });
     expect(datasetState(test.host)).toBe('INCOMPLETE');
     fs.writeFileSync(file, bytes);
     const { linkSync } = fs;
     const ids = new Set<unknown>();
-    for (let point = 1; point <= 4; point++) {
+    // The first link is the lock itself.
+    for (let point = 1; point <= 5; point++) {
       let calls = 0;
       const spy = vi.spyOn(fs, 'linkSync').mockImplementation((from, to) => {
         if (++calls >= point) throw new Error('crash');
         linkSync(from, to);
       });
-      const crashed = await run('seal-inner', test.host);
+      const crashed = await run('seal', test.host);
       spy.mockRestore();
       if (crashed.result === 'ok') ids.add(crashed['acquisitionId']);
     }
-    ids.add((await test.inner('seal'))['acquisitionId']);
+    ids.add((await run('seal', test.host))['acquisitionId']);
     expect(ids.size).toBe(1);
     expect(fs.readdirSync(path.join(test.host.vaultDir, 'acquisitions'))).toHaveLength(1);
+
+    // F4: a child whose parent was killed must not write after `recover` has cleared the lock.
+    const orphan = await acquire(archive);
+    let asked = 0;
+    orphan.host.ppid = () => (asked++ ? 1 : orphan.host.pid);
+    expect(await run('seal', orphan.host)).toEqual({ result: 'refused', code: 'LOCK_REQUIRED' });
+    expect(fs.existsSync(path.join(orphan.host.vaultDir, 'acquisitions'))).toBe(false);
+    const { nonce } = orphan.records.download;
+    expect(new Ledger(orphan.host, nonce).entries.at(-1)!.type).toBe('SETTLE');
 
     const partial = prepare(newRoot(), archive);
     const last = archive.plan.files.at(-1)!;
@@ -365,7 +382,7 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
         ? Promise.reject(new Error('dropped'))
         : original(input, init);
     expect(await run('fetch', partial.host)).toMatchObject({ code: 'RETRIES_EXHAUSTED' });
-    expect(await withInner(partial.host)('seal')).toEqual({
+    expect(await run('seal', partial.host)).toEqual({
       result: 'refused',
       code: 'INCOMPLETE',
     });

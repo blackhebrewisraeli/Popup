@@ -17,7 +17,7 @@ import {
 } from './control.ts';
 import type { Host } from './control.ts';
 import { run } from './cli.ts';
-import { sha256 } from './plan.ts';
+import { LIMITS, sha256 } from './plan.ts';
 import { UUID, prepare, smallArchive, writeRecord } from './synthetic.ts';
 
 const archive = smallArchive();
@@ -216,22 +216,22 @@ describe('T21 location', () => {
 
 describe('T33 lock', () => {
   it('has one holder, and only a dead one can be recovered', async () => {
-    const release = acquireLock(host);
+    const { release } = acquireLock(host, 'seal');
     expect(await run('fetch', host)).toEqual({ result: 'refused', code: 'LOCKED' });
     host.pidAlive = () => true;
     expect(() => recoverLock(host)).toThrow(code('LOCK_HOLDER_ALIVE'));
     release();
     expect(() => recoverLock(host)).toThrow(code('NOT_LOCKED'));
 
-    acquireLock(host);
+    acquireLock(host, 'seal');
     const later: Host = { ...host, bootId: () => 'after a restart' };
     recoverLock(later); // The same process number is alive, but in another boot.
     expect(fs.readdirSync(path.join(host.controlDir, 'recovered'))).toHaveLength(1);
-    acquireLock(host)();
+    acquireLock(host, 'seal').release();
   });
 
   it('refuses a second recovery of one lock, so it can never remove a newer lock', () => {
-    acquireLock(host);
+    acquireLock(host, 'seal');
     const lock = path.join(host.controlDir, 'acquire.lock');
     const bytes = fs.readFileSync(lock);
     recoverLock(host);
@@ -275,6 +275,10 @@ describe('T25 T42 immutable files', () => {
 describe('T32 T34 ledger tail, checkpoints and replay', () => {
   const NONCE = 'a1'.repeat(32);
   const reserve = { type: 'RESERVE', key: 'k', method: 'GET', bytes: 100 } as const;
+  const settled = {
+    ...({ type: 'SETTLE', reserve: 2, outcome: 'OK', code: '200', terminal: false } as const),
+    ...{ delivered: 100, sha256: null, etag: null, lastModified: null },
+  };
   const authorization = () =>
     readAuthorization(host, 'download-399-file-plan', {
       planSha256: archive.plan.sha256,
@@ -295,11 +299,37 @@ describe('T32 T34 ledger tail, checkpoints and replay', () => {
     const ledger = open();
     ledger.start(authorization(), sha256('environment'), UUID);
     ledger.append(reserve);
-    ledger.append(reserve);
+    ledger.append(settled);
   });
 
-  it('reopens unchanged and charges unsettled reservations', () => {
-    expect(open().used()).toEqual({ requests: 2, bytes: 200 });
+  it('reopens unchanged', () => {
+    expect(open().used()).toEqual({ requests: 1, bytes: 100 });
+    expect(open().stopped()).toBeNull();
+  });
+
+  const start = () => open().start(authorization(), sha256('environment'), UUID);
+
+  it('F2 charges the whole allowance for a GET without a settlement, and stops for good', () => {
+    open().append(reserve);
+    expect(open().used()).toEqual({ requests: 2, bytes: 100 + LIMITS.bodyBytes });
+    expect(open().stopped()).toBe('UNRECONCILED');
+    expect(start).toThrow(code('UNRECONCILED'));
+    expect(() => open().append(reserve)).toThrow(code('UNRECONCILED'));
+  });
+
+  it.each([true, null])('F1 stops at a settlement whose terminal flag is %s', (terminal) => {
+    open().append(reserve);
+    const last = { ...settled, reserve: 4, outcome: 'FAILED', code: 'BLOCKED' } as const;
+    open().append({ ...last, terminal: terminal as boolean });
+    expect(open().entries.some(({ type }) => type === 'SPENT')).toBe(false);
+    expect(open().stopped()).toBe('NONCE_SPENT');
+    expect(start).toThrow(code('NONCE_SPENT'));
+    expect(() => open().append(reserve)).toThrow(code('NONCE_SPENT'));
+  });
+
+  it('accepts no reservation after sealing', () => {
+    open().append({ type: 'SEAL' });
+    expect(() => open().append(reserve)).toThrow(code('NONCE_SPENT'));
   });
 
   const damage: [string, () => void][] = [
@@ -319,7 +349,8 @@ describe('T32 T34 ledger tail, checkpoints and replay', () => {
       'an entry was edited',
       () => {
         const file = files().at(-1)!;
-        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"bytes":100', '"bytes":1'));
+        const text = fs.readFileSync(file, 'utf8');
+        fs.writeFileSync(file, text.replace('"delivered":100', '"delivered":1'));
       },
     ],
     [
@@ -348,8 +379,9 @@ describe('T32 T34 ledger tail, checkpoints and replay', () => {
       const copy = path.join(root, `copy-${folder}`);
       fs.cpSync(host[folder], copy, { recursive: true });
       const ledger = open();
-      ledger.append(reserve);
-      ledger.append(reserve);
+      const note = { type: 'RESUME', environmentSha256: sha256('environment') } as const;
+      ledger.append(note);
+      ledger.append(note);
       const current = path.join(root, `current-${folder}`);
       fs.renameSync(host[folder], current);
       fs.renameSync(copy, host[folder]);
@@ -368,7 +400,7 @@ describe('T32 T34 ledger tail, checkpoints and replay', () => {
     expect(fs.readFileSync(vault())).toEqual(fs.readFileSync(control()));
     fs.writeFileSync(control(), oldControl!);
     fs.writeFileSync(vault(), oldVault!);
-    expect(open().used().requests).toBe(3);
+    expect(open().used().requests).toBe(2);
     expect(fs.readFileSync(control())).not.toEqual(oldControl);
   });
 
@@ -381,7 +413,7 @@ describe('T32 T34 ledger tail, checkpoints and replay', () => {
       fs.rmSync(path.join(root, name), { recursive: true });
       fs.renameSync(path.join(copy, name), path.join(root, name));
     }
-    expect(open().used().requests).toBe(2);
+    expect(open().used().requests).toBe(1);
   });
 
   it('binds a nonce to one authorization and refuses it once spent', () => {

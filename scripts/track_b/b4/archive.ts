@@ -3,7 +3,16 @@ import path from 'node:path';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { canonical, ensureDir, writeOnce } from './control.ts';
 import type { Host, Ledger } from './control.ts';
-import { DATASET_NAME, LIMITS, Refusal, md5, sha256, sidecarTarget, zipTarget } from './plan.ts';
+import {
+  DATASET_NAME,
+  LIMITS,
+  Refusal,
+  md5,
+  sameInstant,
+  sha256,
+  sidecarTarget,
+  zipTarget,
+} from './plan.ts';
 import type { Plan, PlanEntry, Target } from './plan.ts';
 
 /** Exact size and MD5 = the planned ETag. */
@@ -165,6 +174,36 @@ export type AcquisitionManifest = {
   [field: string]: unknown;
 };
 
+/** The stored acquisition, refused unless it lists exactly the plan's files with the plan's metadata. */
+export function getAcquisition(host: Host, plan: Plan, id: string): AcquisitionManifest {
+  const acquisition = getRecord(host, 'acquisitions', id) as AcquisitionManifest;
+  const same = (stored: AcquisitionFile, target: Target) =>
+    stored.key === target.key &&
+    stored.url === target.url &&
+    stored.bytes === target.bytes &&
+    stored.etag === target.etag &&
+    sameInstant(stored.lastModified, target.lastModified);
+  const { files } = acquisition;
+  if (
+    acquisition.schemaVersion !== 'b4-acquisition-manifest-v1' ||
+    acquisition.planSha256 !== plan.sha256 ||
+    !Array.isArray(files) ||
+    files.length !== plan.files.length ||
+    !plan.files.every((file, index) => {
+      const { zip, sidecar } = files[index]!;
+      const text = Buffer.from(sidecar.text, 'latin1');
+      return (
+        same(zip, zipTarget(file)) &&
+        same(sidecar, sidecarTarget(file)) &&
+        sha256(text) === sidecar.sha256 &&
+        readSidecar(text, file) === zip.sha256
+      );
+    })
+  )
+    throw new Refusal('ACQUISITION_MISMATCH');
+  return acquisition;
+}
+
 function folderOf(host: Host, name: string) {
   let dir = host.vaultDir;
   for (const part of name.split('/')) {
@@ -212,18 +251,22 @@ export function seal(
   ledger: Ledger,
   nonce: string,
   records: { termsSha256: string; authorizationSha256: string },
+  beforeWriting: () => void = () => undefined,
 ) {
+  const stopped = ledger.stopped();
+  if (stopped) throw new Refusal(stopped);
   const done = ledger.completed();
   const stored = (target: Target): [AcquisitionFile, Buffer] => {
     const settle = done.get(target.key);
     if (!settle?.sha256 || !settle.lastModified) throw new Refusal('INCOMPLETE');
+    if (!sameInstant(settle.lastModified, target.lastModified))
+      throw new Refusal('UPSTREAM_CHANGED');
     const bytes = getObject(host, settle.sha256);
     checkBody(bytes, target);
     const { key, url } = target;
     const file = { key, url, bytes: bytes.length, sha256: settle.sha256, etag: target.etag };
     return [{ ...file, lastModified: settle.lastModified, retrievedAt: settle.at }, bytes];
   };
-  if (ledger.entries.some((entry) => entry.type === 'SPENT')) throw new Refusal('NONCE_SPENT');
   const stated = new Set<string>();
   const content: ContentManifest['files'] = [];
   const files = plan.files.map((file) => {
@@ -242,6 +285,7 @@ export function seal(
   });
   if (stated.size !== plan.files.length) throw new Refusal('SIDECAR_INVALID');
 
+  beforeWriting();
   if (!ledger.entries.some((entry) => entry.type === 'SEAL')) ledger.append({ type: 'SEAL' });
   const manifest: ContentManifest = {
     schemaVersion: 'b4-dataset-content-v1',

@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { runSandboxed, run, verifyTool, verifyVolume } from './cli.ts';
 import type { CliHost } from './cli.ts';
-import { Ledger } from './control.ts';
+import { Ledger, checkVault } from './control.ts';
 import { MANIFEST, toolFiles } from './manifest.ts';
-import { LIMITS, SYMBOLS, TERMS, loadPlan, sha256 } from './plan.ts';
+import { LIMITS, Refusal, SYMBOLS, TERMS, loadPlan, sha256 } from './plan.ts';
 import type { SymbolName } from './plan.ts';
 import {
   CANDLE_HEADER,
@@ -24,7 +24,8 @@ import {
 } from './synthetic.ts';
 
 // The full synthetic rehearsal, for macOS: 399 invented files of exactly the planned sizes, a real
-// encrypted image, real flushes, the real sandbox, two SIGKILLs and a resume after each.
+// encrypted image, real flushes, the real sandbox, three SIGKILLs. A kill between
+// requests is resumed. A kill during a body cannot be reconciled, so it needs a new authorization.
 //
 //   node scripts/track_b/b4/rehearsal.ts <empty folder>
 //
@@ -67,13 +68,19 @@ function generate(root: string, symbol: SymbolName) {
 
 function rehearsalHost(root: string): CliHost {
   const at = paths(root);
-  const killAt = Number(process.env['B4_KILL_AT'] ?? 0);
+  const killAt = Number(process.env['B4_KILL_AT'] ?? 0); // while that reply's body is read
+  const killAfter = Number(process.env['B4_KILL_AFTER'] ?? 0); // in the pause after that request
   let sent = 0;
   return {
     now: Date.now,
-    sleep: (ms) =>
-      process.env['B4_NO_WAIT'] ? Promise.resolve() : new Promise((done) => setTimeout(done, ms)),
+    sleep: (ms) => {
+      if (killAfter && sent === killAfter) process.kill(process.pid, 'SIGKILL');
+      return process.env['B4_NO_WAIT']
+        ? Promise.resolve()
+        : new Promise((done) => setTimeout(done, ms));
+    },
     pid: process.pid,
+    ppid: () => process.ppid,
     pidAlive: (pid) => {
       try {
         return process.kill(pid, 0);
@@ -117,7 +124,9 @@ function rehearsalHost(root: string): CliHost {
       const bytes = fs.readFileSync(at.plan);
       return loadPlan(bytes, sha256(bytes));
     },
-    sandbox: (command, writable) => runSandboxed([self, 'child', command, root], writable),
+    sandbox: (command, writable, ticket) =>
+      runSandboxed([self, 'child', command, root], writable, ticket),
+    ticket: () => fs.readFileSync(0, 'utf8'),
     offline: async () => {
       const { requireOffline } = await import('./cli.ts');
       return requireOffline();
@@ -182,21 +191,65 @@ async function rehearse(root: string) {
   const hdiutil = (args: string[], options = {}) => execFileSync('/usr/bin/hdiutil', args, options);
   const image = ['-size', '2g', '-type', 'SPARSE', '-fs', 'APFS', '-volname', 'B4REHEARSAL'];
   hdiutil(['create', ...image, '-encryption', 'AES-256', '-stdinpass', at.image], pass);
-  hdiutil(['attach', '-stdinpass', '-nobrowse', '-mountpoint', at.mount, at.image], pass);
+  fs.chmodSync(at.image, 0o600);
+  const attach = (owners: string[]) => {
+    const how = ['-stdinpass', '-nobrowse', ...owners, '-mountpoint', at.mount];
+    hdiutil(['attach', ...how, at.image], pass);
+  };
+  const refusal = (check: () => unknown) => {
+    try {
+      check();
+    } catch (error) {
+      return error instanceof Refusal ? error.code : String(error);
+    }
+    return 'accepted';
+  };
+  attach([]);
   try {
+    // macOS ignores ownership on an image unless told otherwise. The tool must notice.
+    expect(
+      'privacy',
+      { code: refusal(() => verifyVolume(at.image, at.mount)) },
+      {
+        code: 'VAULT_NOT_PRIVATE',
+      },
+    );
+    hdiutil(['detach', at.mount]);
+    attach(['-owners', 'on']);
+    fs.chmodSync(at.mount, 0o755);
+    expect('privacy', { code: refusal(() => checkVault(at.mount)) }, { code: 'VAULT_NOT_PRIVATE' });
+    fs.chmodSync(at.mount, 0o700);
+    const everyone = 'everyone allow list,search';
+    execFileSync('/bin/chmod', ['+a', everyone, at.mount]);
+    expect(
+      'privacy',
+      { code: refusal(() => verifyVolume(at.image, at.mount)) },
+      {
+        code: 'VAULT_NOT_PRIVATE',
+      },
+    );
+    execFileSync('/bin/chmod', ['-a', everyone, at.mount]);
+    fs.chmodSync(at.image, 0o644);
+    expect(
+      'privacy',
+      { code: refusal(() => verifyVolume(at.image, at.mount)) },
+      {
+        code: 'VAULT_NOT_PRIVATE',
+      },
+    );
+    fs.chmodSync(at.image, 0o600);
     const { uuid } = verifyVolume(at.image, at.mount);
     for (const wrong of [
       [`${at.image}x`, at.mount],
       [at.image, root],
-    ]) {
-      let refused = false;
-      try {
-        verifyVolume(wrong[0]!, wrong[1]!);
-      } catch {
-        refused = true;
-      }
-      if (!refused) throw new Error('a wrong volume was accepted');
-    }
+    ])
+      expect(
+        'volume',
+        { code: refusal(() => verifyVolume(wrong[0]!, wrong[1]!)) },
+        {
+          code: 'VOLUME_REFUSED',
+        },
+      );
     const tool = rehearsalHost(root).tool();
     const records = ownerRecords(Date.now(), plan.sha256, { uuid, tool });
     const host = { controlDir: at.control };
@@ -204,32 +257,29 @@ async function rehearse(root: string) {
     writeRecord(host, 'environment-attestation', records.environment);
     writeRecord(host, 'download-authorization', records.download);
 
-    expect('kill 1', step(root, 'fetch, killed at request 700', 'fetch', { B4_KILL_AT: '700' }), {
-      killed: true,
-    });
-    expect('locked', step(root, 'fetch while locked', 'fetch'), { code: 'LOCKED' });
-    expect('recover 1', step(root, 'recover', 'recover'), { result: 'ok' });
-    expect(
-      'kill 2',
-      step(root, 'fetch resumed, killed at request 50', 'fetch', { B4_KILL_AT: '50' }),
-      { killed: true },
-    );
-    expect('recover 2', step(root, 'recover again', 'recover'), { result: 'ok' });
-    const fetched = step(root, 'fetch resumed to the end', 'fetch');
-    const used = new Ledger(rehearsalHost(root), records.download.nonce);
-    const largest = used.entries.filter(
-      (entry) => entry.type === 'RESERVE' && !used.settlements().has(entry.seq),
-    );
-    const unsettled = largest.reduce(
-      (sum, entry) => sum + (entry.type === 'RESERVE' ? entry.bytes : 0),
-      0,
-    );
-    if (largest.length !== 2) throw new Error('two requests should be unsettled');
+    const killed = { killed: true };
+    const ok = { result: 'ok' };
+    const fetching = (name: string, env = {}) => step(root, name, 'fetch', env);
+    expect('kill 1', fetching('fetch, killed in body 50', { B4_KILL_AT: '50' }), killed);
+    expect('locked', fetching('fetch while locked'), { code: 'LOCKED' });
+    expect('recover 1', step(root, 'recover', 'recover'), ok);
+    expect('refused', fetching('fetch after a kill in a body'), { code: 'UNRECONCILED' });
+    // Only a new authorization, which the owner would write, lets the download start again.
+    const nonce = sha256('second synthetic nonce');
+    const again = ownerRecords(Date.now(), plan.sha256, { uuid, tool, nonce });
+    writeRecord(host, 'terms-acceptance', again.terms);
+    writeRecord(host, 'download-authorization', again.download);
+    expect('kill 2', fetching('fetch, killed after request 700', { B4_KILL_AFTER: '700' }), killed);
+    expect('recover 2', step(root, 'recover again', 'recover'), ok);
+    expect('kill 3', fetching('resumed, killed after 50 more', { B4_KILL_AFTER: '50' }), killed);
+    expect('recover 3', step(root, 'recover once more', 'recover'), ok);
+    const fetched = fetching('fetch resumed to the end');
     expect('fetch', fetched, {
       state: 'DOWNLOADED',
-      requests: 801,
-      bytes: planned + TERMS.bytes + unsettled,
+      requests: 799,
+      bytes: planned + TERMS.bytes,
     });
+    if (new Ledger(rehearsalHost(root), nonce).stopped()) throw new Error('nothing is unsettled');
     const sealed = step(root, 'seal', 'seal');
     expect('seal', sealed, { result: 'ok', state: 'SEALED' });
     const first = step(root, 'validate', 'validate');
@@ -243,7 +293,7 @@ async function rehearse(root: string) {
       const { datasetId, acquisitionId } = sealed;
       const { validationId, summarySha256 } = first;
       const ids = { datasetId, acquisitionId, validationId, summarySha256, acknowledgedWarnings };
-      writeRecord(host, 'dataset-acceptance', records.acceptance(ids));
+      writeRecord(host, 'dataset-acceptance', again.acceptance(ids));
     };
     accept(0);
     expect('unacknowledged', step(root, 'accept without the warnings', 'accept'), {
@@ -251,7 +301,7 @@ async function rehearse(root: string) {
     });
     accept(3);
     expect('accept', step(root, 'accept', 'accept'), { state: 'ACCEPTED' });
-    writeRecord(host, 'upstream-check-authorization', records.upstream(sealed.acquisitionId));
+    writeRecord(host, 'upstream-check-authorization', again.upstream(sealed.acquisitionId));
     expect(
       'upstream',
       step(root, 'check-upstream, no pauses', 'check-upstream', { B4_NO_WAIT: '1' }),

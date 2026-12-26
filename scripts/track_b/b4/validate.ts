@@ -1,6 +1,6 @@
 import { analyzeMarket } from '../ws05/analysis.ts';
-import { datasetIdOf, getObject, getRecord, readZip } from './archive.ts';
-import type { AcquisitionManifest, ContentManifest } from './archive.ts';
+import { datasetIdOf, getAcquisition, getObject, getRecord, readZip } from './archive.ts';
+import type { ContentManifest } from './archive.ts';
 import { canonical } from './control.ts';
 import type { Host, Loaded, Outage } from './control.ts';
 import {
@@ -661,8 +661,8 @@ export function checkSummary(value: unknown): void {
 }
 
 /** Reads the sealed files, checking each digest again and the total inflated size. */
-export function sealedReader(host: Host, acquisitionId: string) {
-  const acquisition = getRecord(host, 'acquisitions', acquisitionId) as AcquisitionManifest;
+export function sealedReader(host: Host, plan: Plan, acquisitionId: string) {
+  const acquisition = getAcquisition(host, plan, acquisitionId);
   const contentId = acquisition.datasetId.slice(-64);
   const content = getRecord(host, 'datasets', contentId) as ContentManifest;
   if (datasetIdOf(content) !== acquisition.datasetId) refuse('DIGEST_MISMATCH');

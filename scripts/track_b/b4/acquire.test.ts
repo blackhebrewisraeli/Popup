@@ -69,6 +69,35 @@ const stream = (chunks: Uint8Array[], headers: Record<string, string>, end = tru
     { headers },
   );
 
+/** From here every write fails, the lock's release included, as if the process had died. */
+function crash() {
+  for (const name of ['writeFileSync', 'linkSync', 'renameSync', 'unlinkSync'] as const)
+    vi.spyOn(fs, name).mockImplementation(() => {
+      throw new Error('crash');
+    });
+}
+function afterCrash() {
+  vi.restoreAllMocks();
+  vi.spyOn(fs, 'fsyncSync').mockImplementation(() => undefined);
+}
+/** Dies when the ledger is about to write an entry of this type. */
+function crashBefore(type: Entry['type']) {
+  const append = Ledger.prototype.append;
+  vi.spyOn(Ledger.prototype, 'append').mockImplementation(function (this: Ledger, body) {
+    if (body.type === type) crash();
+    return append.call(this, body);
+  });
+}
+/** What the owner does next: recover the lock, then start again. */
+async function restart(test: Test) {
+  afterCrash();
+  expect(await run('recover', test.host)).toEqual({ result: 'ok' });
+  const before = test.requests.length;
+  const output = await run('fetch', test.host);
+  expect(test.requests).toHaveLength(before);
+  return output;
+}
+
 describe('a complete download', () => {
   it('T04 T06 sends 799 planned requests in order, resumes nothing, and cannot run again', async () => {
     const test = setup();
@@ -91,29 +120,21 @@ describe('a complete download', () => {
     expect(test.requests).toHaveLength(799);
   });
 
-  it('T18 survives a crash in the middle and finishes without a second copy', async () => {
+  it('T18 survives a crash between two requests and finishes without a second copy', async () => {
     const test = setup();
-    const target = ORIGIN + archive.plan.files[200]!.key;
-    const original = test.host.fetch;
-    test.host.fetch = async (input, init) => {
-      if (String(input) !== target) return original(input, init);
-      // Everything after a crash fails, the lock's release included.
-      const crash = () => {
-        throw new Error('crash');
-      };
-      for (const name of ['writeFileSync', 'linkSync', 'renameSync', 'unlinkSync'] as const)
-        vi.spyOn(fs, name).mockImplementation(crash);
-      return crash();
+    const { sleep } = test.host;
+    test.host.sleep = async (ms) => {
+      if (test.requests.length < 600) return sleep(ms);
+      crash();
+      throw new Error('crash');
     };
     expect(await run('fetch', test.host)).toEqual({ result: 'failed', code: 'INTERNAL' });
-    vi.restoreAllMocks();
-    vi.spyOn(fs, 'fsyncSync').mockImplementation(() => undefined);
-    test.host.fetch = original;
+    afterCrash();
+    test.host.sleep = sleep;
     expect(await run('fetch', test.host)).toEqual({ result: 'refused', code: 'LOCKED' });
     expect(await run('recover', test.host)).toEqual({ result: 'ok' });
-    const charged = new Ledger(test.host, NONCE).used();
-    expect(charged.requests).toBe(601);
-    expect(await run('fetch', test.host)).toMatchObject({ result: 'ok', requests: 800 });
+    expect(new Ledger(test.host, NONCE).used().requests).toBe(600);
+    expect(await run('fetch', test.host)).toMatchObject({ result: 'ok', requests: 799 });
     expect(new Set(test.requests.map(({ url }) => url)).size).toBe(799);
   });
 });
@@ -242,7 +263,7 @@ describe('T36 exact body length', () => {
     expect(await run('fetch', test.host)).toEqual({ result: 'refused', code: 'BODY_TOO_LONG' });
     expect(settled(test).at(-1)).toMatchObject({
       outcome: 'FAILED',
-      received: N + 1,
+      delivered: N + 1,
       sha256: null,
     });
     expect(fs.existsSync(path.join(test.host.vaultDir, 'objects'))).toBe(false);
@@ -256,7 +277,7 @@ describe('T36 exact body length', () => {
     );
     expect(await run('fetch', test.host)).toMatchObject({ code: 'BLOCKED' });
     expect(count()).toBe(2);
-    expect(settled(test)[1]).toMatchObject({ code: 'BODY_TOO_SHORT', received: N - 1 });
+    expect(settled(test)[1]).toMatchObject({ code: 'BODY_TOO_SHORT', delivered: N - 1 });
   });
 
   it.each([
@@ -322,6 +343,175 @@ describe('T06 T07 what the sidecars state', () => {
     const test = stating(sha256('another file'));
     expect(await run('fetch', test.host)).toEqual({ result: 'refused', code: 'DIGEST_MISMATCH' });
     expect(spent(test)).toMatchObject({ code: 'DIGEST_MISMATCH' });
+  });
+});
+
+const N1 = FIRST.checksum.bytes;
+const TERMINAL: [string, string, (body: Buffer) => Response][] = [
+  ...[403, 418, 429, 451].map((status): [string, string, () => Response] => [
+    `status ${status}`,
+    'BLOCKED',
+    () => new Response(null, { status }),
+  ]),
+  ['status 404', 'UPSTREAM_CHANGED', () => new Response(null, { status: 404 })],
+  ['a redirect', 'UNEXPECTED_STATUS', () => new Response(null, { status: 302 })],
+  [
+    'another ETag',
+    'UPSTREAM_CHANGED',
+    (body) => response(body, { headers: { etag: `"${'0'.repeat(32)}"` } }),
+  ],
+  [
+    'another date',
+    'UPSTREAM_CHANGED',
+    (body) => response(body, { headers: { 'last-modified': 'Wed, 03 Dec 2026 09:00:00 GMT' } }),
+  ],
+  [
+    'another length',
+    'UPSTREAM_CHANGED',
+    (body) => response(body, { headers: { 'content-length': String(N1 + 1) } }),
+  ],
+  [
+    'a compressed body',
+    'CONTENT_ENCODING',
+    (body) => response(body, { headers: { 'content-encoding': 'gzip' } }),
+  ],
+  ['changed bytes', 'UPSTREAM_CHANGED', (body) => changedBytes(body)],
+  [
+    'a long body',
+    'BODY_TOO_LONG',
+    (body) => stream([body, body], Object.fromEntries(response(body).headers)),
+  ],
+];
+const changedBytes = (body: Buffer) => {
+  const changed = Buffer.from(body);
+  changed[0]! ^= 1;
+  return stream([changed], Object.fromEntries(response(body).headers));
+};
+const counted = (test: Test, url: string, reply: () => Response) =>
+  intercept(test.host, url, () => {
+    test.requests.push({ method: 'GET', url });
+    return reply();
+  });
+
+describe('F1 a terminal reply is final, wherever the process dies', () => {
+  it.each(TERMINAL)('%s: before SPENT', async (_, expected, reply) => {
+    const test = setup();
+    counted(test, SIDECAR_URL, () => reply(bodyOf(SIDECAR_URL)));
+    crashBefore('SPENT');
+    expect(await run('fetch', test.host)).toEqual({ result: 'failed', code: 'INTERNAL' });
+    expect(await restart(test)).toEqual({ result: 'refused', code: 'NONCE_SPENT' });
+    expect(spent(test)).toBeUndefined();
+    expect(settled(test).at(-1)).toMatchObject({ code: expected, terminal: true });
+  });
+
+  it.each(TERMINAL)('%s: before SETTLE', async (_, _expected, reply) => {
+    const test = setup();
+    // The terms request must settle, so the crash waits for the reply under test.
+    counted(test, SIDECAR_URL, () => {
+      crashBefore('SETTLE');
+      return reply(bodyOf(SIDECAR_URL));
+    });
+    expect(await run('fetch', test.host)).toEqual({ result: 'failed', code: 'INTERNAL' });
+    expect(await restart(test)).toEqual({ result: 'refused', code: 'UNRECONCILED' });
+  });
+
+  it('a changed terms text: before SPENT', async () => {
+    const test = setup();
+    counted(test, TERMS.url, () => response(Buffer.from('other terms')));
+    crashBefore('SPENT');
+    await run('fetch', test.host);
+    expect(await restart(test)).toEqual({ result: 'refused', code: 'NONCE_SPENT' });
+  });
+
+  it('a block on the first request, with a crash at every single write', async () => {
+    const outcomes = new Set<unknown>();
+    for (let point = 1; ; point++) {
+      const test = setup();
+      counted(test, TERMS.url, () => new Response(null, { status: 403 }));
+      let calls = 0;
+      for (const name of ['writeFileSync', 'linkSync', 'renameSync', 'unlinkSync'] as const) {
+        const original = fs[name] as (...args: unknown[]) => unknown;
+        vi.spyOn(fs, name).mockImplementation(((...args: unknown[]) => {
+          if (++calls >= point) throw new Error('crash');
+          return original(...args);
+        }) as never);
+      }
+      const first = await run('fetch', test.host);
+      afterCrash();
+      if (first.result === 'refused') break; // The run ended before this many writes.
+      if (fs.existsSync(path.join(test.host.controlDir, 'acquire.lock'))) recoverLock(test.host);
+      const sent = test.requests.length;
+      outcomes.add((await run('fetch', test.host))['code']);
+      expect(test.requests.length, `write ${point}`).toBeLessThanOrEqual(1);
+      if (sent) expect(test.requests).toHaveLength(sent);
+    }
+    expect(outcomes).toEqual(new Set(['BLOCKED', 'UNRECONCILED', 'NONCE_SPENT']));
+  });
+
+  it('resumes after a failure that is not terminal', async () => {
+    const test = setup();
+    intercept(test.host, SIDECAR_URL, (_, _init, n) =>
+      n <= 3 ? new Response(null, { status: 503 }) : null,
+    );
+    expect(await run('fetch', test.host)).toMatchObject({ code: 'RETRIES_EXHAUSTED' });
+    expect(settled(test).every(({ terminal }) => !terminal)).toBe(true);
+    expect(new Ledger(test.host, NONCE).stopped()).toBeNull();
+  });
+});
+
+describe('F2 delivered bytes are never understated', () => {
+  const BIG = 1_000_000;
+  it.each([
+    ['the terms text', TERMS.url, {}],
+    ['a planned file', SIDECAR_URL, { 'content-length': String(N1) }],
+  ])('%s: an oversized chunk, then a crash before SETTLE', async (_, url, headers) => {
+    const test = setup();
+    counted(test, url, () => {
+      crashBefore('SETTLE');
+      return stream([Buffer.alloc(BIG)], headers as Record<string, string>);
+    });
+    await run('fetch', test.host);
+    afterCrash();
+    expect(new Ledger(test.host, NONCE).used().bytes).toBeGreaterThanOrEqual(LIMITS.bodyBytes);
+    expect(await restart(test)).toEqual({ result: 'refused', code: 'UNRECONCILED' });
+  });
+
+  it('records an oversized chunk in full when the settlement is written', async () => {
+    const test = setup();
+    counted(test, TERMS.url, () => stream([Buffer.alloc(BIG)], {}));
+    expect(await run('fetch', test.host)).toEqual({ result: 'refused', code: 'BODY_TOO_LONG' });
+    expect(settled(test)).toMatchObject([{ outcome: 'FAILED', delivered: BIG, terminal: true }]);
+    expect(new Ledger(test.host, NONCE).used()).toEqual({ requests: 1, bytes: BIG });
+  });
+
+  it('exhausts the budget across resumes, and never sends past it', async () => {
+    const { bodyBytes } = LIMITS;
+    LIMITS.bodyBytes = 300_000;
+    try {
+      const test = setup();
+      counted(test, SIDECAR_URL, () => new Response(null, { status: 503 }));
+      const codes = [];
+      for (let start = 0; start < 3; start++) codes.push((await run('fetch', test.host))['code']);
+      expect(codes).toEqual(['RETRIES_EXHAUSTED', 'RETRIES_EXHAUSTED', 'RETRIES_EXHAUSTED']);
+      const { bytes } = new Ledger(test.host, NONCE).used();
+      expect(bytes).toBe(TERMS.bytes + 3 * (N1 + LIMITS.reserveExtraBytes));
+      // Room for one more small file, not for two.
+      LIMITS.bodyBytes = bytes + N1 + LIMITS.reserveExtraBytes - 1;
+      const sent = test.requests.length;
+      vi.spyOn(Ledger.prototype, 'attempts').mockReturnValue(0);
+      const authorization = { ...test.records.download, maxBodyBytes: LIMITS.bodyBytes };
+      const ledger = new Ledger(test.host, NONCE);
+      const { context, download } = await import('./acquire.ts');
+      const ctx = context(test.host, ledger, {
+        ...authorization,
+        ...{ purpose: 'download-399-file-plan', acquisitionId: null },
+        ...{ notBefore: 0, expiresAt: Infinity },
+      });
+      await expect(download(ctx, archive.plan)).rejects.toMatchObject({ code: 'BYTE_CAP' });
+      expect(test.requests).toHaveLength(sent);
+    } finally {
+      LIMITS.bodyBytes = bodyBytes;
+    }
   });
 });
 
@@ -458,7 +648,9 @@ describe('T35 time', () => {
 describe('T19 HEAD-only upstream check', () => {
   const HEAD_NONCE = sha256('synthetic head nonce');
   /** A sealed acquisition record without 799 requests: the check reads nothing else. */
-  function sealed() {
+  type Manifest = { files: { zip: Stored; sidecar: Stored }[]; [field: string]: unknown };
+  type Stored = Record<string, unknown>;
+  function sealed(change: (manifest: Manifest) => void = () => {}) {
     const test = setup();
     const files = archive.plan.files.map((file) => {
       const of = (key: string) => {
@@ -474,12 +666,22 @@ describe('T19 HEAD-only upstream check', () => {
           retrievedAt: 0,
         };
       };
-      return { zip: of(file.key), sidecar: { ...of(`${file.key}.CHECKSUM`), text: '' } };
+      const key = `${file.key}.CHECKSUM`;
+      const text = archive.bodies.get(key)!.toString('latin1');
+      return { zip: of(file.key), sidecar: { ...of(key), text } };
     });
-    const text = canonical({ datasetId: 'synthetic', planSha256: archive.plan.sha256, files });
+    const manifest: Manifest = {
+      schemaVersion: 'b4-acquisition-manifest-v1',
+      datasetId: 'synthetic',
+      planSha256: archive.plan.sha256,
+      files,
+    };
+    change(manifest);
+    const text = canonical(manifest);
     const id = sha256(text);
-    fs.mkdirSync(path.join(test.host.vaultDir, 'acquisitions'));
-    fs.writeFileSync(path.join(test.host.vaultDir, 'acquisitions', `${id}.json`), text);
+    const folder = path.join(test.host.vaultDir, 'acquisitions');
+    fs.mkdirSync(folder, { mode: 0o700 });
+    fs.writeFileSync(path.join(folder, `${id}.json`), text, { mode: 0o600 });
     writeRecord(test.host, 'upstream-check-authorization', test.records.upstream(id));
     return { ...test, id };
   }
@@ -501,6 +703,56 @@ describe('T19 HEAD-only upstream check', () => {
     );
     expect(new Set(reserved)).toEqual(new Set([0]));
     expect(await run('check-upstream', test.host)).toMatchObject({ code: 'NONCE_SPENT' });
+  });
+
+  const other = 'https://example.test/';
+  it.each<[string, (manifest: Manifest) => void]>([
+    ['another origin', ({ files }) => (files[0]!.zip['url'] = other + FIRST.key)],
+    ['another sidecar origin', ({ files }) => (files[5]!.sidecar['url'] = `${other}x`)],
+    [
+      'a live API host',
+      ({ files }) => (files[0]!.zip['url'] = 'https://fapi.binance.com/fapi/v1/time'),
+    ],
+    ['another path', ({ files }) => (files[3]!.zip['url'] = `${ORIGIN}data/spot/x.zip`)],
+    ['a query', ({ files }) => (files[3]!.zip['url'] += '?x=1')],
+    ['another key', ({ files }) => (files[3]!.zip['key'] += 'x')],
+    ['a file twice', ({ files }) => (files[1] = files[0]!)],
+    ['two files swapped', ({ files }) => files.reverse()],
+    ['an extra file', ({ files }) => files.push(files[0]!)],
+    ['a missing file', ({ files }) => files.pop()],
+    ['no files', (manifest) => (manifest.files = [])],
+    ['another size', ({ files }) => (files[0]!.zip['bytes'] = 1)],
+    ['another ETag', ({ files }) => (files[0]!.sidecar['etag'] = 'f'.repeat(32))],
+    [
+      'another date',
+      ({ files }) => (files[0]!.zip['lastModified'] = 'Wed, 03 Dec 2026 09:00:00 GMT'),
+    ],
+    ['another ZIP digest', ({ files }) => (files[0]!.zip['sha256'] = sha256('x'))],
+    [
+      'another sidecar text',
+      ({ files }) => (files[0]!.sidecar['text'] = files[1]!.sidecar['text']),
+    ],
+    ['another plan', (manifest) => (manifest['planSha256'] = sha256('x'))],
+    ['another schema', (manifest) => (manifest['schemaVersion'] = 'x')],
+  ])('F3 sends nothing for a stored acquisition with %s', async (_, change) => {
+    const test = sealed((manifest) => void change(manifest));
+    const output = await run('check-upstream', test.host);
+    expect(test.requests).toHaveLength(0);
+    expect(output.result).toBe('refused');
+    expect(output['code']).toMatch(/^(ACQUISITION_MISMATCH|SIDECAR_INVALID)$/);
+    // The nonce is untouched, so a correct record can still use it.
+    expect(fs.existsSync(path.join(test.host.controlDir, 'nonces'))).toBe(false);
+  });
+
+  it('F1 cannot be restarted after a block, even if SPENT was never written', async () => {
+    const test = sealed();
+    counted(test, SIDECAR_URL, () => new Response(null, { status: 451 }));
+    crashBefore('SPENT');
+    await run('check-upstream', test.host);
+    afterCrash();
+    recoverLock(test.host);
+    expect(await run('check-upstream', test.host)).toMatchObject({ code: 'NONCE_SPENT' });
+    expect(test.requests).toHaveLength(1);
   });
 
   it('reads 404 and 410 as missing, without a retry, and goes on', async () => {
@@ -573,7 +825,7 @@ describe('T19 HEAD-only upstream check', () => {
     intercept(test.host, SIDECAR_URL, () => stream([Buffer.from('x')], {}));
     expect(await run('check-upstream', test.host)).toMatchObject({ stopped: 'BODY_ON_HEAD' });
     expect(ledger(test.host).entries.find((e) => e.type === 'SETTLE')).toMatchObject({
-      received: 1,
+      delivered: 1,
     });
   });
 
@@ -594,7 +846,13 @@ describe('T19 HEAD-only upstream check', () => {
     };
     await run('check-upstream', host);
     vi.mocked(fs.linkSync).mockRestore();
-    expect(await run('check-upstream', host)).toMatchObject({ code: 'NOT_RESUMABLE' });
+    expect(await run('check-upstream', host)).toMatchObject({ code: 'UNRECONCILED' });
+
+    const between = sealed();
+    between.host.sleep = () => Promise.reject(new Error('crash'));
+    await run('check-upstream', between.host);
+    expect(await run('check-upstream', between.host)).toMatchObject({ code: 'NOT_RESUMABLE' });
+    expect(between.requests).toHaveLength(1);
   });
 });
 
@@ -622,13 +880,15 @@ describe('T32 T18 a crash at every write', () => {
         (sum, { url }) => sum + (url === TERMS.url ? TERMS.bytes : bodyOf(url).length),
         0,
       );
-      const used = new Ledger(test.host, NONCE).used();
+      const ledger = new Ledger(test.host, NONCE);
+      const used = ledger.used();
+      const stopped = ledger.stopped();
       expect(used.requests).toBeGreaterThanOrEqual(test.requests.length);
       expect(used.bytes).toBeGreaterThanOrEqual(delivered);
-      // The run goes on from there.
+      // The run goes on from there, unless a reply may have been lost.
       stopAfterFirstZip(test);
-      if (point % 15 === 0)
-        expect(await run('fetch', test.host)).toMatchObject({ code: 'BLOCKED' });
+      if (stopped || point % 15 === 0)
+        expect(await run('fetch', test.host)).toMatchObject({ code: stopped ?? 'BLOCKED' });
     }
   });
 });

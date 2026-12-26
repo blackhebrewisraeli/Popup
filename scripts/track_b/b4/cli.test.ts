@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   datasetState,
   main,
@@ -14,9 +14,10 @@ import {
   verifyTool,
 } from './cli.ts';
 import { MANIFEST, closure, importsOf, manifestText, toolFiles } from './manifest.ts';
-import { PLAN_SHA256, SPEC_SHA256, sha256 } from './plan.ts';
-import { canonical } from './control.ts';
-import { smallArchive, testHost } from './synthetic.ts';
+import { PLAN_SHA256, Refusal, SPEC_SHA256, sha256 } from './plan.ts';
+import type { CliHost } from './cli.ts';
+import { acquireLock, canonical, checkVault } from './control.ts';
+import { UUID, prepare, smallArchive, testHost, writeRecord } from './synthetic.ts';
 
 const code = (value: string) => expect.objectContaining({ code: value });
 const repository = path.resolve(import.meta.dirname, '../../..');
@@ -26,6 +27,11 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 const mac = process.platform === 'darwin';
+const archive = smallArchive();
+beforeEach(() => {
+  // T42 observes the real flush, in a process of its own.
+  vi.spyOn(fs, 'fsyncSync').mockImplementation(() => undefined);
+});
 
 /** What `git archive <commit> -- <listed files>` gives the owner. */
 function exported(commit: string) {
@@ -167,7 +173,7 @@ describe('output', () => {
       throw new Error('secret /Users/someone');
     };
     expect(await main(['plan'], broken)).toBe(2);
-    const { host } = testHost(path.join(root, 'output'), smallArchive());
+    const { host } = testHost(path.join(root, 'output'), archive);
     expect(await main(['plan'], () => ({ ...host, plan: broken }))).toBe(1);
     expect(await main(['fetch'], () => ({ ...host, tool: broken }))).toBe(1);
     expect(log.mock.calls.flat()).toEqual([
@@ -178,7 +184,7 @@ describe('output', () => {
   });
 
   it('T38 opens nothing when the network is not blocked', async () => {
-    const { host } = testHost(path.join(root, 'online'), smallArchive());
+    const { host } = testHost(path.join(root, 'online'), archive);
     const offline = () => Promise.reject(Object.assign(new Error(), { code: 'x' }));
     const read = vi.spyOn(fs, 'readdirSync');
     expect(await run('validate-inner', { ...host, offline })).toMatchObject({ result: 'failed' });
@@ -188,9 +194,193 @@ describe('output', () => {
   });
 });
 
+describe('F4 inner commands started directly', () => {
+  const INNER = ['seal-inner', 'validate-inner', 'accept-inner', 'upstream-inner'] as const;
+  const OUTER = { 'seal-inner': 'seal', 'validate-inner': 'validate' } as const;
+  let count = 0;
+  const ready = () => prepare(path.join(root, `inner-${++count}`), archive);
+  const lockFile = (host: CliHost) => path.join(host.controlDir, 'acquire.lock');
+  /** Everything a real child sees, with one thing changed. */
+  function child(command: keyof typeof OUTER, change: (host: CliHost) => void) {
+    const { host } = ready();
+    const { token } = acquireLock(host, OUTER[command]);
+    host.ticket = () => JSON.stringify({ token, volumeUuid: UUID });
+    change(host);
+    return run(command, host);
+  }
+  const refused = (value: string) => ({ result: 'refused', code: value });
+
+  it.each(INNER)(
+    '%s refuses without a lock, and reads neither input nor vault',
+    async (command) => {
+      const { host } = ready();
+      host.ticket = () => {
+        throw new Error('read');
+      };
+      const list = vi.spyOn(fs, 'readdirSync');
+      expect(await run(command, host)).toEqual(refused('LOCK_REQUIRED'));
+      expect(list).not.toHaveBeenCalled();
+      list.mockRestore();
+    },
+  );
+
+  it.each(INNER)('%s refuses while another process holds the lock', async (command) => {
+    const { host } = ready();
+    acquireLock({ ...host, pid: 99 }, command.replace('-inner', ''));
+    expect(await run(command, host)).toEqual(refused('LOCK_REQUIRED'));
+  });
+
+  it('is admitted with everything in place, and then finds nothing to work on', async () => {
+    expect(await child('seal-inner', () => undefined)).toEqual(refused('AUTHORIZATION_REPLAYED'));
+    expect(await child('validate-inner', () => undefined)).toEqual(refused('INCOMPLETE'));
+  });
+
+  it.each<[string, string, (host: CliHost) => void]>([
+    [
+      'another token',
+      'LOCK_REQUIRED',
+      (host) => (host.ticket = () => '{"token":"x","volumeUuid":"x"}'),
+    ],
+    ['no ticket', 'RECORD_INVALID', (host) => (host.ticket = () => '')],
+    ['another parent', 'LOCK_REQUIRED', (host) => (host.ppid = () => 1)],
+    [
+      'the lock of another command',
+      'LOCK_REQUIRED',
+      (host) => {
+        fs.rmSync(lockFile(host));
+        const { token } = acquireLock(host, 'accept');
+        host.ticket = () => JSON.stringify({ token, volumeUuid: UUID });
+      },
+    ],
+    [
+      'an unreviewed tool',
+      'TOOL_CHANGED',
+      (host) =>
+        (host.tool = () => {
+          throw new Refusal('TOOL_CHANGED');
+        }),
+    ],
+    [
+      'no terms record',
+      'RECORD_MISSING',
+      (host) => fs.rmSync(path.join(host.controlDir, 'terms-acceptance.json')),
+    ],
+    ['an open vault', 'VAULT_NOT_PRIVATE', (host) => fs.chmodSync(host.vaultDir, 0o755)],
+    ['an open control folder', 'LOCATION_REFUSED', (host) => fs.chmodSync(host.controlDir, 0o755)],
+  ])('refuses with %s', async (_, expected, change) => {
+    for (const command of ['seal-inner', 'validate-inner'] as const)
+      expect(await child(command, change), command).toEqual(refused(expected));
+  });
+
+  it('seal-inner checks the whole authorization, not only its digest', async () => {
+    const wrong = (host: CliHost) => {
+      const file = path.join(host.controlDir, 'download-authorization.json');
+      const record = JSON.parse(fs.readFileSync(file, 'utf8'));
+      fs.writeFileSync(file, JSON.stringify({ ...record, maxRequests: 841 }));
+    };
+    expect(await child('seal-inner', wrong)).toEqual(refused('RECORD_INVALID'));
+    const volume = (host: CliHost) => {
+      const { token } = JSON.parse(host.ticket());
+      host.ticket = () => JSON.stringify({ token, volumeUuid: UUID.replace('B4B4', 'B4B5') });
+    };
+    expect(await child('seal-inner', volume)).toEqual(refused('RECORD_INVALID'));
+  });
+
+  it('lets no second operation start while a child is running', async () => {
+    const { host } = ready();
+    const others: Promise<unknown>[] = [];
+    host.sandbox = () => {
+      for (const command of ['fetch', 'seal', 'validate', 'accept', 'check-upstream'])
+        others.push(run(command, host));
+      return '{"result":"ok"}';
+    };
+    expect(await run('seal', host)).toEqual({ result: 'ok' });
+    expect(await Promise.all(others)).toEqual(Array(5).fill(refused('LOCKED')));
+  });
+});
+
+describe('F5 the privacy boundary', () => {
+  const make = (name: string) => prepare(path.join(root, `private-${name}`), archive);
+
+  it('opens no report or manifest in the launching process', async () => {
+    const { host, records } = make('launcher');
+    const put = (folder: string, value: object) => {
+      const text = canonical(value);
+      fs.mkdirSync(path.join(host.vaultDir, folder), { recursive: true, mode: 0o700 });
+      const file = path.join(host.vaultDir, folder, `${sha256(text)}.json`);
+      fs.writeFileSync(file, text, { mode: 0o600 });
+      return sha256(text);
+    };
+    const report = { datasetId: 'd', specSha256: SPEC_SHA256, result: 'PASSED', warnings: [] };
+    const validationId = put('reports/full', report);
+    const summarySha256 = put('reports/summary', { validationId });
+    const acquisitionId = put('acquisitions', { datasetId: 'd' });
+    const ids = { datasetId: 'd', acquisitionId, validationId, summarySha256 };
+    writeRecord(host, 'dataset-acceptance', records.acceptance(ids));
+    writeRecord(host, 'upstream-check-authorization', records.upstream(acquisitionId));
+    const commands: string[] = [];
+    host.sandbox = (command) => {
+      commands.push(command);
+      return JSON.stringify({ result: 'ok', validationId, acquisitionId });
+    };
+    const read = vi.spyOn(fs, 'readFileSync');
+    for (const command of ['seal', 'validate', 'accept', 'check-upstream'])
+      expect(await run(command, host), command).toMatchObject({ result: 'ok' });
+    const opened = read.mock.calls.map(([file]) => String(file));
+    read.mockRestore();
+    expect(
+      opened.filter((file) => /\/(reports|acquisitions|datasets|objects)\//.test(file)),
+    ).toEqual([]);
+    expect(commands).toEqual(['seal-inner', 'validate-inner', 'accept-inner', 'upstream-inner']);
+  });
+
+  it.each<[string, (vault: string) => void]>([
+    ['a root others can enter', (vault) => fs.chmodSync(vault, 0o711)],
+    ['a root its group can read', (vault) => fs.chmodSync(vault, 0o740)],
+    [
+      'a folder others can enter',
+      (vault) => fs.mkdirSync(path.join(vault, 'reports'), { mode: 0o755 }),
+    ],
+    [
+      'a file others can read',
+      (vault) => {
+        fs.mkdirSync(path.join(vault, 'objects'), { mode: 0o700 });
+        fs.writeFileSync(path.join(vault, 'objects/a'), '', { mode: 0o644 });
+      },
+    ],
+    ['a link out of it', (vault) => fs.symlinkSync(root, path.join(vault, 'reports'))],
+  ])('refuses %s, without a request', async (name, change) => {
+    const { host, requests } = make(name.replaceAll(' ', '-'));
+    change(host.vaultDir);
+    for (const command of ['fetch', 'seal', 'validate', 'accept', 'check-upstream'])
+      expect(await run(command, host), command).toEqual({
+        result: 'refused',
+        code: 'VAULT_NOT_PRIVATE',
+      });
+    expect(requests).toHaveLength(0);
+  });
+
+  it('refuses a vault of another account, a missing one and a link to one', () => {
+    const { host } = make('owner');
+    expect(() => checkVault(host.vaultDir)).not.toThrow();
+    expect(() => checkVault(host.vaultDir, 1)).toThrow(code('VAULT_NOT_PRIVATE'));
+    expect(() => checkVault(path.join(host.vaultDir, 'none'))).toThrow(code('VAULT_NOT_PRIVATE'));
+    const link = path.join(root, 'vault-link');
+    fs.symlinkSync(host.vaultDir, link);
+    expect(() => checkVault(link)).toThrow(code('VAULT_NOT_PRIVATE'));
+  });
+
+  it('writes nothing that another account could read', async () => {
+    const { host } = make('written');
+    host.fetch = async () => new Response(null, { status: 403 });
+    await run('fetch', host);
+    expect(() => checkVault(host.vaultDir)).not.toThrow();
+  });
+});
+
 describe('T25 state follows from the records', () => {
   it('shows a failure or a rejection whatever else exists', () => {
-    const { host } = testHost(path.join(root, 'state'), smallArchive());
+    const { host } = testHost(path.join(root, 'state'), archive);
     const put = (folder: string, value: object) => {
       const text = canonical(value);
       fs.mkdirSync(path.join(host.vaultDir, folder), { recursive: true });
@@ -240,12 +430,20 @@ describe.runIf(mac)('T38 the macOS sandbox', () => {
     expect(sandboxProfile(['/a"b'])).toContain('(subpath "/a\\"b")');
   });
 
-  it('lets the real inner command pass its own probe, then find no vault', () => {
+  it('is the direct child of the launcher, and passes the ticket on', () => {
+    const script = `import fs from 'node:fs';
+      console.log(JSON.stringify({ ppid: process.ppid, ticket: fs.readFileSync(0, 'utf8') }));`;
+    const line = runSandboxed(['--input-type=module', '-e', script], [root], 'a ticket');
+    expect(JSON.parse(line)).toEqual({ ppid: process.pid, ticket: 'a ticket' });
+  });
+
+  it('lets the real inner commands pass their own probe, then refuse a direct start', () => {
+    // This Mac may or may not have the owner's folder; without the owner's setup both are refusals.
     const cli = path.join(exported('cd'.repeat(20)), 'scripts/track_b/b4/cli.ts');
-    expect(JSON.parse(runSandboxed([cli, 'validate-inner'], [root]))).toEqual({
-      result: 'refused',
-      code: 'INCOMPLETE',
-    });
+    for (const command of ['seal-inner', 'validate-inner', 'accept-inner', 'upstream-inner'])
+      expect(JSON.parse(runSandboxed([cli, command], [root]))['code']).toMatch(
+        /^(LOCATION_REFUSED|TOOL_CHANGED)$/,
+      );
   });
 
   const clang = spawnSync('/usr/bin/xcrun', ['--find', 'clang']).status === 0;

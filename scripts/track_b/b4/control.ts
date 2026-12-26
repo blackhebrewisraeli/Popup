@@ -110,6 +110,7 @@ export type Host = {
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   pid: number;
+  ppid: () => number;
   pidAlive: (pid: number) => boolean;
   bootId: () => string;
   controlDir: string;
@@ -139,6 +140,31 @@ export function checkLocation(dir: string, uid = process.getuid?.()) {
   }
   const { uid: owner, mode } = fs.lstatSync(dir);
   if (owner !== uid || (mode & 0o077) !== 0) throw new Refusal('LOCATION_REFUSED');
+}
+
+/** The folders the tool makes in the vault. macOS adds its own beside them. */
+const VAULT_FOLDERS =
+  'objects checkpoints datasets acquisitions reports runs acceptances upstream'.split(' ');
+
+/**
+ * The vault's root and everything the tool wrote: owned by this user, with nothing for anyone else.
+ * It means something only on a volume that honours ownership, which `host.volume()` checks.
+ */
+export function checkVault(vaultDir: string, uid = process.getuid?.()) {
+  const check = (file: string, deep: boolean) => {
+    const stat = fs.lstatSync(file);
+    if (stat.uid !== uid || (stat.mode & 0o077) !== 0 || !(stat.isDirectory() || stat.isFile()))
+      throw new Refusal('VAULT_NOT_PRIVATE');
+    if (deep && stat.isDirectory())
+      for (const name of fs.readdirSync(file)) check(path.join(file, name), true);
+  };
+  if (!fs.lstatSync(vaultDir, { throwIfNoEntry: false })?.isDirectory())
+    throw new Refusal('VAULT_NOT_PRIVATE');
+  check(vaultDir, false);
+  for (const name of VAULT_FOLDERS) {
+    const folder = path.join(vaultDir, name);
+    if (fs.lstatSync(folder, { throwIfNoEntry: false })) check(folder, true);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -375,17 +401,44 @@ export function readOutages(host: Host): Loaded<Outage[]> {
 
 const LOCK = 'acquire.lock';
 
-export function acquireLock(host: Host): () => void {
-  const lock = { pid: host.pid, bootId: host.bootId(), token: randomBytes(16).toString('hex') };
+const lockFields = { pid: count, bootId: text, token: text, command: text };
+
+export function acquireLock(host: Host, command: string) {
+  const token = randomBytes(16).toString('hex');
+  const lock = { pid: host.pid, bootId: host.bootId(), token, command };
   try {
     writeOnce(host.controlDir, LOCK, canonical(lock));
   } catch (error) {
     if (error instanceof Refusal) throw new Refusal('LOCKED');
     throw error;
   }
-  return () => {
+  const release = () => {
     fs.unlinkSync(path.join(host.controlDir, LOCK));
     syncDir(host.controlDir);
+  };
+  return { token, release };
+}
+
+/**
+ * For an inner command: the lock must name this process's living parent and the matching command, and
+ * the parent must have handed over the lock's token. Returns a check to repeat just before writing,
+ * because a killed parent leaves its child running after `recover` has cleared the lock.
+ */
+export function requireParentLock(host: Host, command: string, token: () => string) {
+  const read = () => {
+    const file = path.join(host.controlDir, LOCK);
+    if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile())
+      throw new Refusal('LOCK_REQUIRED');
+    const lock = exact(parseJson(fs.readFileSync(file, 'utf8')), lockFields);
+    if (lock['pid'] !== host.ppid() || lock['command'] !== command)
+      throw new Refusal('LOCK_REQUIRED');
+    return lock['token'];
+  };
+  // The lock first: the token comes from standard input, which a direct call may leave open.
+  const held = read();
+  if (token() !== held) throw new Refusal('LOCK_REQUIRED');
+  return () => {
+    if (read() !== held) throw new Refusal('LOCK_REQUIRED');
   };
 }
 
@@ -394,7 +447,7 @@ export function recoverLock(host: Host) {
   const file = path.join(host.controlDir, LOCK);
   if (!fs.existsSync(file)) throw new Refusal('NOT_LOCKED');
   const bytes = fs.readFileSync(file);
-  const lock = exact(parseJson(bytes.toString('utf8')), { pid: count, bootId: text, token: text });
+  const lock = exact(parseJson(bytes.toString('utf8')), lockFields);
   if (lock['bootId'] === host.bootId() && host.pidAlive(lock['pid'] as number))
     throw new Refusal('LOCK_HOLDER_ALIVE');
   const recovered = path.join(host.controlDir, 'recovered');
@@ -418,7 +471,10 @@ type EntryBody =
       reserve: number;
       outcome: Outcome;
       code: string;
-      received: number;
+      /** The authorization ends here, whether or not SPENT follows. */
+      terminal: boolean;
+      /** Body bytes handed to the tool, whether or not it accepted them. */
+      delivered: number;
       sha256: string | null;
       etag: string | null;
       lastModified: string | null;
@@ -512,6 +568,7 @@ export class Ledger {
 
   /** Durable, with both checkpoints, before it returns. */
   append(body: EntryBody): number {
+    if (body.type === 'RESERVE') this.requireOpen();
     const at = this.host.now();
     if (at < (this.entries.at(-1)?.at ?? 0)) throw new Refusal('CLOCK_REGRESSED');
     const entry = { seq: this.entries.length + 1, previous: this.head(), at, ...body };
@@ -544,9 +601,33 @@ export class Ledger {
       if (error instanceof Refusal) throw new Refusal('AUTHORIZATION_REPLAYED');
       throw error;
     }
-    if (this.entries.some((entry) => entry.type === 'SPENT' || entry.type === 'SEAL'))
-      throw new Refusal('NONCE_SPENT');
+    this.requireOpen();
     if (first) this.append({ type: 'RESUME', environmentSha256 });
+  }
+
+  /**
+   * Why no further request may be sent, or null. It is derived from the entries alone, so no crash can
+   * lose it. After a reservation with no settlement the reply is unknown: it may have been a block, or
+   * more bytes than were reserved.
+   */
+  stopped(): 'NONCE_SPENT' | 'UNRECONCILED' | null {
+    const settled = this.settlements();
+    if (
+      this.entries.some(
+        // Anything but an explicit `false` is terminal.
+        (entry) => entry.type === 'SPENT' || (entry.type === 'SETTLE' && entry.terminal !== false),
+      )
+    )
+      return 'NONCE_SPENT';
+    return this.entries.some((entry) => entry.type === 'RESERVE' && !settled.has(entry.seq))
+      ? 'UNRECONCILED'
+      : null;
+  }
+
+  private requireOpen() {
+    const stopped = this.stopped();
+    if (stopped) throw new Refusal(stopped);
+    if (this.entries.some((entry) => entry.type === 'SEAL')) throw new Refusal('NONCE_SPENT');
   }
 
   settlements() {
@@ -555,7 +636,10 @@ export class Ledger {
     );
   }
 
-  /** What the budget has been charged, including reservations that a crash left unsettled. */
+  /**
+   * What the budget has been charged. An unsettled GET is charged the whole allowance, because what it
+   * delivered is unknown.
+   */
   used() {
     const settled = this.settlements();
     let requests = 0;
@@ -564,9 +648,9 @@ export class Ledger {
       if (entry.type !== 'RESERVE') continue;
       requests++;
       const settle = settled.get(entry.seq);
-      if (!settle) bytes += entry.bytes;
-      else if (settle.outcome === 'OK') bytes += settle.received;
-      else if (settle.outcome === 'FAILED') bytes += Math.max(entry.bytes, settle.received);
+      if (!settle) bytes += entry.method === 'GET' ? LIMITS.bodyBytes : 0;
+      else if (settle.outcome === 'OK') bytes += settle.delivered;
+      else if (settle.outcome === 'FAILED') bytes += Math.max(entry.bytes, settle.delivered);
     }
     return { requests, bytes };
   }

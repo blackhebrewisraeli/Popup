@@ -1,7 +1,6 @@
 import { checkBody, getObject, putObject, readSidecar, readZip, vaultBytes } from './archive.ts';
-import type { AcquisitionManifest } from './archive.ts';
 import type { Authorization, Host, Ledger } from './control.ts';
-import { LIMITS, Refusal, TERMS, sha256, sidecarTarget, zipTarget } from './plan.ts';
+import { LIMITS, Refusal, TERMS, sameInstant, sha256, sidecarTarget, zipTarget } from './plan.ts';
 import type { Plan, Target } from './plan.ts';
 
 // The only module that sends requests, and only through the injected `host.fetch`.
@@ -20,7 +19,7 @@ type Reply = {
   lastModified: string | null;
   length: number | null;
 };
-/** A refusal after which the nonce can never be used again. */
+/** A refusal after which the nonce can never be used again. Its settlement says so durably. */
 class Stop extends Refusal {}
 /** A failure that may be retried. */
 class Transient extends Refusal {}
@@ -45,7 +44,7 @@ async function readBody(
   response: Response,
   limits: { file: number; budget: number },
   aborted: Promise<never>,
-  received: (total: number) => void,
+  delivered: (total: number) => void,
 ) {
   if (!response.body) return Buffer.alloc(0);
   const reader = response.body.getReader();
@@ -56,7 +55,7 @@ async function readBody(
       const { done, value } = await Promise.race([reader.read(), aborted]);
       if (done) return Buffer.concat(chunks);
       total += value.length;
-      received(total);
+      delivered(total);
       if (total > limits.budget) throw new Stop('BYTE_CAP');
       if (total > limits.file) throw new Stop('BODY_TOO_LONG');
       chunks.push(value);
@@ -77,7 +76,7 @@ async function send(
   url: string,
   limits: { file: number; budget: number },
   exact: boolean,
-  received: (total: number) => void,
+  delivered: (total: number) => void,
 ): Promise<Reply> {
   const { host, authorization } = ctx;
   const controller = new AbortController();
@@ -112,7 +111,7 @@ async function send(
     if (response.redirected || (response.url !== '' && response.url !== url))
       throw new Stop('UNEXPECTED_STATUS');
     if (method === 'HEAD') {
-      await readBody(response, { file: 0, budget: 0 }, aborted, received).catch((error) => {
+      await readBody(response, { file: 0, budget: 0 }, aborted, delivered).catch((error) => {
         throw error instanceof Stop ? new Stop('BODY_ON_HEAD') : error;
       });
       return reply;
@@ -124,7 +123,7 @@ async function send(
     const encoding = header(response, 'content-encoding');
     if (encoding !== null && encoding !== 'identity') throw new Stop('CONTENT_ENCODING');
     if (exact && reply.length !== limits.file) throw new Stop('UPSTREAM_CHANGED');
-    const body = await readBody(response, limits, aborted, received);
+    const body = await readBody(response, limits, aborted, delivered);
     if (exact && body.length !== limits.file) throw new Transient('BODY_TOO_SHORT');
     return { ...reply, body };
   } catch (error) {
@@ -156,15 +155,17 @@ async function attempt(
   if (used.requests + 1 > authorization.maxRequests) throw new Refusal('REQUEST_CAP');
   if (used.bytes + reserved > authorization.maxBodyBytes) throw new Refusal('BYTE_CAP');
   const reserve = ledger.append({ type: 'RESERVE', key: target.key, method, bytes: reserved });
-  let received = 0;
+  let delivered = 0;
   let digest: string | null = null;
-  const settle = (outcome: 'OK' | 'FAILED' | 'NOT_SENT', code: string, reply?: Reply) =>
+  const settle = (outcome: 'OK' | 'FAILED' | 'NOT_SENT', reply?: Reply, error?: unknown) =>
     ledger.append({
       type: 'SETTLE',
       reserve,
       outcome,
-      code,
-      received,
+      code:
+        reply && !error ? String(reply.status) : error instanceof Refusal ? error.code : 'INTERNAL',
+      terminal: error instanceof Stop,
+      delivered,
       sha256: outcome === 'OK' ? digest : null,
       etag: reply?.etag ?? null,
       lastModified: reply?.lastModified ?? null,
@@ -172,7 +173,7 @@ async function attempt(
   try {
     checkTime(ctx);
   } catch (error) {
-    settle('NOT_SENT', error instanceof Refusal ? error.code : 'INTERNAL');
+    settle('NOT_SENT', undefined, error);
     throw error;
   }
   ctx.lastRequestAt = host.now();
@@ -180,14 +181,14 @@ async function attempt(
   try {
     const limits = { file: target.maximum, budget: authorization.maxBodyBytes - used.bytes };
     reply = await send(ctx, method, target.url, limits, target.exact, (total) => {
-      received = total;
+      delivered = total;
     });
     digest = accept(reply);
   } catch (error) {
-    settle('FAILED', error instanceof Refusal ? error.code : 'INTERNAL', reply);
+    settle('FAILED', reply, error);
     throw error;
   }
-  settle('OK', String(reply.status), reply);
+  settle('OK', reply);
   return reply;
 }
 
@@ -240,7 +241,11 @@ export async function download(ctx: Context, plan: Plan) {
         { ...target, expected: target.bytes, maximum: target.bytes, exact: true },
         ({ body, etag, lastModified }) => {
           orStop(() => {
-            if (etag !== target.etag || lastModified === null)
+            if (
+              etag !== target.etag ||
+              lastModified === null ||
+              !sameInstant(lastModified, target.lastModified)
+            )
               throw new Refusal('UPSTREAM_CHANGED');
             checkBody(body, target);
             check(body);
@@ -300,12 +305,15 @@ export async function download(ctx: Context, plan: Plan) {
 export type HeadResult =
   'METADATA_UNCHANGED' | 'METADATA_CHANGED' | 'MISSING' | 'INDETERMINATE' | 'NOT_CHECKED';
 
-/** HEAD only. It compares metadata with the acquisition manifest and never changes the dataset. */
-export async function checkUpstream(ctx: Context, acquisition: AcquisitionManifest) {
+/**
+ * HEAD only. Addresses and expected metadata come from the pinned plan alone; the stored acquisition
+ * must already have been found equal to it. It never changes the dataset.
+ */
+export async function checkUpstream(ctx: Context, plan: Plan) {
   const { ledger } = ctx;
   // Results live in memory only, so an interrupted check is not resumed.
   if (ledger.used().requests > 0) throw new Refusal('NOT_RESUMABLE');
-  const files = acquisition.files.flatMap(({ zip, sidecar }) => [sidecar, zip]);
+  const files = plan.files.flatMap((file) => [sidecarTarget(file), zipTarget(file)]);
   const results: Record<string, HeadResult> = Object.fromEntries(
     files.map((file) => [file.key, 'NOT_CHECKED']),
   );
@@ -331,7 +339,7 @@ export async function checkUpstream(ctx: Context, acquisition: AcquisitionManife
         results[file.key] =
           reply.length === file.bytes &&
           reply.etag === file.etag &&
-          reply.lastModified === file.lastModified
+          sameInstant(reply.lastModified, file.lastModified)
             ? 'METADATA_UNCHANGED'
             : 'METADATA_CHANGED';
     } catch (error) {

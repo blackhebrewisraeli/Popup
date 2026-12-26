@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
-/** The frozen B4.1.2 specification (revision 3). It is kept outside Git; records bind this digest. */
-export const SPEC_SHA256 = '573721755cd2b4fe4725e95e1511b382426fb1ef6b1034d3f79932b28d3f6340';
+/** The frozen B4.1.2 specification (revision 4). It is kept outside Git; records bind this digest. */
+export const SPEC_SHA256 = '9367b97f03c5d1f5d154ab115d09347a386b5c2e89fceb9e354a513298ef70c0';
 export const PLAN_SHA256 = '629fad1a5abb1da5827798ed09443e37112b2eaf08dcd0d853391b56268f6746';
 export const PLAN_FILE = 'b4-acquisition-plan-v1.json';
 export const DATASET_NAME = 'b4-binance-um-pilot';
@@ -129,16 +129,28 @@ export function loadPlan(bytes: Uint8Array, expected: string = PLAN_SHA256): Pla
   return { sha256: expected, files };
 }
 
-export type Target = { key: string; url: string; bytes: number; etag: string };
+/** An HTTP date has whole seconds; the plan pins the same instant as an ISO time. */
+export const sameInstant = (header: string, pinned: string) =>
+  Date.parse(header) === Math.floor(Date.parse(pinned) / 1000) * 1000;
+
+export type Target = {
+  key: string;
+  url: string;
+  bytes: number;
+  etag: string;
+  lastModified: string;
+};
 export const zipTarget = (file: PlanEntry): Target => ({
   key: file.key,
   url: ORIGIN + file.key,
   bytes: file.zip.bytes,
   etag: file.zip.etag,
+  lastModified: file.zip.lastModified,
 });
 export const sidecarTarget = (file: PlanEntry): Target => ({
   key: `${file.key}.CHECKSUM`,
   url: `${ORIGIN}${file.key}.CHECKSUM`,
   bytes: file.checksum.bytes,
   etag: file.checksum.etag,
+  lastModified: file.checksum.lastModified,
 });
