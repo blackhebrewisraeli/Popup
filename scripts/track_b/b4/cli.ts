@@ -11,6 +11,7 @@ import {
   checkLocation,
   checkVault,
   exact,
+  parseAcceptance,
   parseJson,
   readAcceptance,
   readAuthorization,
@@ -42,27 +43,10 @@ export type Output = { result: 'ok' | 'refused' | 'failed'; [field: string]: unk
 
 const readable = (host: Host, id: string) => getRecord(host, 'reports/full', id) as Report;
 
-/**
- * Derived from the records that exist, never stored. A rejection or a failure always shows. It opens
- * full reports, so only the sandboxed process calls it.
- */
-export function datasetState(host: Host) {
-  const [acquisitionId] = listRecords(host, 'acquisitions');
-  if (!acquisitionId) return 'INCOMPLETE';
-  const { datasetId } = getRecord(host, 'acquisitions', acquisitionId) as AcquisitionManifest;
-  const decisions = listRecords(host, 'acceptances')
-    .map((id) => getRecord(host, 'acceptances', id) as { datasetId: string; decision: string })
-    .filter((record) => record.datasetId === datasetId)
-    .map((record) => record.decision);
-  if (decisions.includes('REJECTED')) return 'REJECTED';
-  if (decisions.includes('ACCEPTED')) return 'ACCEPTED';
-  const results = listRecords(host, 'reports/full')
-    .map((id) => readable(host, id))
-    .filter((report) => report.datasetId === datasetId && report['specSha256'] === SPEC_SHA256)
-    .map((report) => report.result);
-  if (results.includes('FAILED')) return 'VALIDATED_FAILED';
-  return results.length ? 'VALIDATED_PASSED' : 'SEALED';
-}
+type Summary = { validationId: string; datasetId: string; specSha256: string; result: string };
+const inconsistent = (): never => {
+  throw new Refusal('INCONSISTENT_RECORDS');
+};
 
 /** A vault holds one acquisition; anything else needs the owner. */
 function onlyAcquisition(host: Host) {
@@ -70,6 +54,80 @@ function onlyAcquisition(host: Host) {
   if (ids.length !== 1) throw new Refusal(ids.length ? 'AMBIGUOUS_VAULT' : 'INCOMPLETE');
   return ids[0]!;
 }
+
+/**
+ * Derived from all the records, never stored. Records are named by digest, so nothing here may depend
+ * on their order, and none counts as the newest. Under the governing specification:
+ *
+ * - a rejection always shows, then a failed validation, whatever was accepted before or since;
+ * - ACCEPTED needs every validation to have passed and to have an acceptance of its own.
+ *
+ * Reports and decisions of an earlier specification are kept as history and decide nothing. It opens
+ * full reports, so only the sandboxed process calls it.
+ */
+export function datasetStatus(host: Host) {
+  const reports = listRecords(host, 'reports/full').map((id) => ({
+    id,
+    ...readable(host, id),
+  })) as (Report & { id: string })[];
+  const decisions = listRecords(host, 'acceptances').map((id) =>
+    parseAcceptance(getRecord(host, 'acceptances', id)),
+  );
+  // Every failure in the vault, those of an earlier specification included.
+  const failedValidations = reports.filter(({ result }) => result === 'FAILED').length;
+  const status = (state: string) => ({ state, failedValidations });
+  if (!listRecords(host, 'acquisitions').length)
+    return reports.length || decisions.length ? inconsistent() : status('INCOMPLETE');
+  const acquisitionId = onlyAcquisition(host);
+  const { datasetId } = getRecord(host, 'acquisitions', acquisitionId) as AcquisitionManifest;
+
+  const summaries = listRecords(host, 'reports/summary').map((id) => ({
+    id,
+    ...(getRecord(host, 'reports/summary', id) as Summary),
+  }));
+  const validations = new Map(
+    reports
+      .filter((report) => report['specSha256'] === SPEC_SHA256)
+      .map((report) => {
+        const own = summaries.filter(({ validationId }) => validationId === report.id);
+        const [summary] = own;
+        if (
+          report.datasetId !== datasetId ||
+          !['PASSED', 'FAILED'].includes(report.result) ||
+          own.length !== 1 ||
+          summary!.datasetId !== datasetId ||
+          summary!.specSha256 !== SPEC_SHA256 ||
+          summary!.result !== report.result
+        )
+          inconsistent();
+        const { result, warnings } = report;
+        return [report.id, { result, warnings: warnings.length, summarySha256: summary!.id }];
+      }),
+  );
+  const accepted = new Set<string>();
+  let rejected = false;
+  for (const decision of decisions) {
+    if (decision.specSha256 !== SPEC_SHA256) continue;
+    const validation = validations.get(decision.validationId);
+    if (
+      !validation ||
+      decision.datasetId !== datasetId ||
+      decision.acquisitionId !== acquisitionId ||
+      decision.summarySha256 !== validation.summarySha256 ||
+      decision.acknowledgedWarnings !== validation.warnings ||
+      (decision.decision === 'ACCEPTED' && validation.result !== 'PASSED')
+    )
+      inconsistent();
+    if (decision.decision === 'ACCEPTED') accepted.add(decision.validationId);
+    else rejected = true;
+  }
+  if (rejected) return status('REJECTED');
+  if ([...validations.values()].some(({ result }) => result === 'FAILED'))
+    return status('VALIDATED_FAILED');
+  if (!validations.size) return status('SEALED');
+  return status(accepted.size === validations.size ? 'ACCEPTED' : 'VALIDATED_PASSED');
+}
+export const datasetState = (host: Host) => datasetStatus(host).state;
 
 /** The verified volume, private to this account. */
 function openVault(host: CliHost) {
@@ -242,6 +300,7 @@ const innerCommands: Record<InnerCommand, (host: CliHost, admission: Admission) 
 
   'validate-inner'(host, { confirm }) {
     const plan = host.plan();
+    datasetStatus(host); // Inconsistent records are refused before anything is added to them.
     const { acquisition, read, recheck } = sealedReader(host, plan, onlyAcquisition(host));
     const { report, summary } = validate(plan, acquisition.datasetId, read, {
       toolManifestSha256: host.tool().manifestSha256,
@@ -249,14 +308,16 @@ const innerCommands: Record<InnerCommand, (host: CliHost, admission: Admission) 
     });
     recheck();
     confirm();
+    // The summary first: a crash between the two then leaves no report without one.
+    const summarySha256 = putRecord(host, 'reports/summary', summary);
     return {
       result: 'ok',
       datasetId: acquisition.datasetId,
       validationId: putRecord(host, 'reports/full', report),
-      summarySha256: putRecord(host, 'reports/summary', summary),
+      summarySha256,
       validation: report.result,
       warnings: report.warnings.length,
-      state: datasetState(host),
+      ...datasetStatus(host),
     };
   },
 
@@ -278,18 +339,18 @@ const innerCommands: Record<InnerCommand, (host: CliHost, admission: Admission) 
       throw new Refusal('WARNINGS_NOT_ACKNOWLEDGED');
     if (value.decision === 'ACCEPTED' && report.result !== 'PASSED')
       throw new Refusal('VALIDATION_FAILED');
-    const otherFailedValidations = listRecords(host, 'reports/full')
-      .map((id) => readable(host, id))
-      .filter((other) => other.datasetId === value.datasetId && other.result === 'FAILED');
+    // An acceptance that could have no effect is refused. A rejection is always taken, also as the
+    // withdrawal of an acceptance.
+    const { state } = datasetStatus(host);
+    if (value.decision === 'ACCEPTED' && state === 'VALIDATED_FAILED')
+      throw new Refusal('VALIDATION_FAILED');
+    if (value.decision === 'ACCEPTED' && state === 'REJECTED')
+      throw new Refusal('DECISION_CONFLICT');
     const text = fs.readFileSync(path.join(host.controlDir, 'dataset-acceptance.json'), 'utf8');
     if (sha256(text) !== digest) throw new Refusal('RECORD_INVALID');
     confirm();
-    return {
-      result: 'ok',
-      acceptanceId: putText(host, 'acceptances', text),
-      otherFailedValidations: otherFailedValidations.length,
-      state: datasetState(host),
-    };
+    const acceptanceId = putText(host, 'acceptances', text);
+    return { result: 'ok', acceptanceId, ...datasetStatus(host) };
   },
 
   'upstream-inner'(host, { volumeUuid }) {

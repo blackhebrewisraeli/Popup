@@ -6,8 +6,8 @@ import { checkBody, datasetIdOf, readSidecar, readZip } from './archive.ts';
 import type { AcquisitionManifest } from './archive.ts';
 import { datasetState, run } from './cli.ts';
 import type { CliHost } from './cli.ts';
-import { Ledger } from './control.ts';
-import { LIMITS, loadPlan, md5, sha256, sidecarTarget, zipTarget } from './plan.ts';
+import { Ledger, canonical } from './control.ts';
+import { LIMITS, SPEC_SHA256, loadPlan, md5, sha256, sidecarTarget, zipTarget } from './plan.ts';
 import type { PlanEntry } from './plan.ts';
 import {
   CANDLE_HEADER,
@@ -329,12 +329,66 @@ describe('T17 T18 T24 T25 sealing and acceptance', () => {
     expect(await accept({ decision: 'REJECTED' })).toMatchObject({
       result: 'ok',
       state: 'REJECTED',
-      otherFailedValidations: 1,
+      failedValidations: 1,
     });
     // A damaged report is refused, not trusted by its name.
     const report = path.join(first.host.vaultDir, 'reports/full', `${v['validationId']}.json`);
     fs.appendFileSync(report, ' ');
     expect(await accept({ decision: 'REJECTED' })).toMatchObject({ code: 'DIGEST_MISMATCH' });
+  });
+
+  it('F6 an acceptance does not outlive a later failed validation', async () => {
+    const { host, records } = await acquire(archive);
+    const sealed = await run('seal', host);
+    const { datasetId, acquisitionId } = sealed;
+    const put = (folder: string, value: object) => {
+      const text = canonical(value);
+      const dir = path.join(host.vaultDir, folder);
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(path.join(dir, `${sha256(text)}.json`), text, { mode: 0o600 });
+      return sha256(text);
+    };
+    // Validation A, as another reviewed tool would have written it. These tiny files fail for real.
+    const common = { datasetId, specSha256: SPEC_SHA256, result: 'PASSED' };
+    const validationId = put('reports/full', { ...common, warnings: [] });
+    const summarySha256 = put('reports/summary', { ...common, validationId });
+    const bound = { datasetId, acquisitionId, validationId, summarySha256 };
+    const accept = (change: object = {}) => {
+      writeRecord(host, 'dataset-acceptance', records.acceptance({ ...bound, ...change }));
+      return run('accept', host);
+    };
+    const accepted = await accept();
+    expect(accepted).toMatchObject({ result: 'ok', state: 'ACCEPTED' });
+    expect(await run('seal', host)).toMatchObject({ state: 'ACCEPTED' });
+
+    const other = await accept({ specSha256: sha256('another specification') });
+    expect(other).toEqual({ result: 'refused', code: 'RECORD_INVALID' });
+
+    // Records that contradict each other stop a validation before it adds one.
+    const full = path.join(host.vaultDir, 'reports/full');
+    const stray = put('reports/full', { ...common, warnings: [], extra: 1 });
+    expect(await run('validate', host)).toMatchObject({ code: 'INCONSISTENT_RECORDS' });
+    expect(fs.readdirSync(full)).toHaveLength(2);
+    fs.rmSync(path.join(full, `${stray}.json`));
+
+    // Validation B, by this tool.
+    const b = await run('validate', host);
+    expect(b).toMatchObject({ validation: 'FAILED', state: 'VALIDATED_FAILED' });
+    expect(b['failedValidations']).toBe(1);
+    expect(b['validationId']).not.toBe(validationId);
+    expect(await run('seal', host)).toMatchObject({ state: 'VALIDATED_FAILED' });
+    const acceptances = path.join(host.vaultDir, 'acceptances');
+    expect(await accept({ statement: 'again' })).toEqual({
+      result: 'refused',
+      code: 'VALIDATION_FAILED',
+    });
+    expect(fs.readdirSync(acceptances)).toEqual([`${accepted['acceptanceId'] as string}.json`]);
+
+    // The owner can always withdraw, and cannot then accept again.
+    expect(await accept({ decision: 'REJECTED' })).toMatchObject({ state: 'REJECTED' });
+    expect(await accept({ statement: 'again' })).toMatchObject({ code: 'DECISION_CONFLICT' });
+    expect(fs.readdirSync(acceptances)).toHaveLength(2);
+    expect(fs.readdirSync(full)).toHaveLength(2);
   });
 
   it('seals nothing partial, damaged or crashed', async () => {

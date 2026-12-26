@@ -340,6 +340,7 @@ export function readAuthorization(
 }
 
 export type Acceptance = {
+  specSha256: string;
   datasetId: string;
   acquisitionId: string;
   validationId: string;
@@ -347,15 +348,15 @@ export type Acceptance = {
   acknowledgedWarnings: number;
   decision: 'ACCEPTED' | 'REJECTED';
 };
-export function readAcceptance(host: Host): Loaded<Acceptance> {
-  const record = readRecord(host.controlDir, 'dataset-acceptance.json');
-  const value = exact(record.value, {
+/** Any well-formed decision, also one kept from an earlier specification. */
+export function parseAcceptance(record: unknown): Acceptance {
+  const value = exact(record, {
     schemaVersion: is('b4-dataset-acceptance-v1'),
     datasetId: text,
     acquisitionId: hex,
     validationId: hex,
     summarySha256: hex,
-    specSha256: is(SPEC_SHA256),
+    specSha256: hex,
     acknowledgedWarnings: count,
     decision: is('ACCEPTED', 'REJECTED'),
     evidenceClass: is('development-only'),
@@ -364,7 +365,14 @@ export function readAcceptance(host: Host): Loaded<Acceptance> {
     statement: text,
     attestation: ATTESTATION,
   });
-  return { value: value as unknown as Acceptance, sha256: record.sha256 };
+  return value as unknown as Acceptance;
+}
+
+export function readAcceptance(host: Host): Loaded<Acceptance> {
+  const record = readRecord(host.controlDir, 'dataset-acceptance.json');
+  const value = parseAcceptance(record.value);
+  if (value.specSha256 !== SPEC_SHA256) throw new Refusal('RECORD_INVALID');
+  return { value, sha256: record.sha256 };
 }
 
 export type Outage = { symbol: string; start: number; end: number };

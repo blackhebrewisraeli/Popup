@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   datasetState,
+  datasetStatus,
   main,
   requireOffline,
   run,
@@ -378,28 +379,196 @@ describe('F5 the privacy boundary', () => {
   });
 });
 
-describe('T25 state follows from the records', () => {
-  it('shows a failure or a rejection whatever else exists', () => {
-    const { host } = testHost(path.join(root, 'state'), archive);
+describe('T25 F6 state follows from the records', () => {
+  const OLD_SPEC = sha256('an earlier specification');
+  const ACQUISITION = { datasetId: 'd' };
+  const acquisitionId = sha256(canonical(ACQUISITION));
+  let count = 0;
+  function vault() {
+    const { host, records } = prepare(path.join(root, `state-${++count}`), archive);
     const put = (folder: string, value: object) => {
       const text = canonical(value);
       fs.mkdirSync(path.join(host.vaultDir, folder), { recursive: true });
       fs.writeFileSync(path.join(host.vaultDir, folder, `${sha256(text)}.json`), text);
+      return sha256(text);
     };
-    const datasetId = 'd';
-    expect(datasetState(host)).toBe('INCOMPLETE');
-    put('acquisitions', { datasetId });
-    expect(datasetState(host)).toBe('SEALED');
-    put('reports/full', { datasetId, specSha256: SPEC_SHA256, result: 'PASSED' });
-    expect(datasetState(host)).toBe('VALIDATED_PASSED');
-    put('acceptances', { datasetId: 'another', decision: 'ACCEPTED' });
-    expect(datasetState(host)).toBe('VALIDATED_PASSED');
-    put('reports/full', { datasetId, specSha256: SPEC_SHA256, result: 'FAILED' });
-    expect(datasetState(host)).toBe('VALIDATED_FAILED');
-    put('acceptances', { datasetId, decision: 'ACCEPTED' });
-    expect(datasetState(host)).toBe('ACCEPTED');
-    put('acceptances', { datasetId, decision: 'REJECTED' });
-    expect(datasetState(host)).toBe('REJECTED');
+    /** A validation is distinct when its tool digest, here `tool`, is. */
+    const validation = (tool: string, result = 'PASSED', specSha256: string = SPEC_SHA256) => {
+      const common = { datasetId: 'd', specSha256, result, toolManifestSha256: sha256(tool) };
+      const validationId = put('reports/full', { ...common, warnings: [] });
+      const summarySha256 = put('reports/summary', { ...common, validationId });
+      return { datasetId: 'd', acquisitionId, validationId, summarySha256, specSha256 };
+    };
+    const decide = (bound: object, decision = 'ACCEPTED', change: object = {}) =>
+      put('acceptances', records.acceptance({ ...bound, decision, ...change }));
+    const files = () =>
+      ['reports/full', 'reports/summary', 'acceptances'].flatMap((folder) =>
+        fs.readdirSync(path.join(host.vaultDir, folder)),
+      );
+    return { host, put, validation, decide, files, state: () => datasetState(host) };
+  }
+  const sealed = () => {
+    const made = vault();
+    made.put('acquisitions', ACQUISITION);
+    return made;
+  };
+  /** Several distinct tools, so that a result cannot rest on the order of the digests. */
+  const TOOLS = ['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+
+  it('goes from nothing to accepted', () => {
+    const { put, validation, decide, state } = vault();
+    expect(state()).toBe('INCOMPLETE');
+    put('acquisitions', ACQUISITION);
+    expect(state()).toBe('SEALED');
+    const a = validation('a');
+    expect(state()).toBe('VALIDATED_PASSED');
+    decide(a);
+    expect(state()).toBe('ACCEPTED');
+  });
+
+  it.each(TOOLS)('PASSED, ACCEPTED, then a distinct FAILED (%s) is a failure', (tool) => {
+    const { host, validation, decide, files, state } = sealed();
+    const a = validation('a');
+    decide(a);
+    const kept = files();
+    validation(tool, 'FAILED');
+    expect(state()).toBe('VALIDATED_FAILED');
+    expect(datasetStatus(host).failedValidations).toBe(1);
+    expect(files()).toEqual(expect.arrayContaining(kept));
+    // Nothing later under the same specification waives it.
+    decide(validation('later'));
+    expect(state()).toBe('VALIDATED_FAILED');
+  });
+
+  it.each(TOOLS)('a distinct PASSED (%s) needs an acceptance of its own', (tool) => {
+    const { validation, decide, state } = sealed();
+    decide(validation('a'));
+    const b = validation(tool);
+    expect(state()).toBe('VALIDATED_PASSED');
+    decide(b);
+    expect(state()).toBe('ACCEPTED');
+  });
+
+  it('an identical validation leaves its acceptance in force', () => {
+    const { validation, decide, files, state } = sealed();
+    const a = validation('a');
+    decide(a);
+    const before = files();
+    expect(validation('a')).toEqual(a);
+    expect(files()).toEqual(before);
+    expect(state()).toBe('ACCEPTED');
+  });
+
+  it.each<[string, object]>([
+    ['validation', { validationId: sha256('x') }],
+    ['acquisition', { acquisitionId: sha256('x') }],
+    ['dataset', { datasetId: 'another' }],
+    ['summary', { summarySha256: sha256('x') }],
+    ['warning count', { acknowledgedWarnings: 1 }],
+  ])('refuses an acceptance bound to another %s', (_, change) => {
+    for (const decision of ['ACCEPTED', 'REJECTED']) {
+      const { validation, decide, state } = sealed();
+      decide(validation('a'), decision, change);
+      expect(state).toThrow(code('INCONSISTENT_RECORDS'));
+    }
+  });
+
+  it('refuses an acceptance bound to the summary of another validation', () => {
+    const { validation, decide, state } = sealed();
+    const { summarySha256 } = validation('b');
+    decide({ ...validation('a'), summarySha256 });
+    expect(state).toThrow(code('INCONSISTENT_RECORDS'));
+  });
+
+  it('gives decisions of an earlier specification no effect, and still shows its failures', () => {
+    const { host, validation, decide, state } = sealed();
+    decide(validation('a', 'PASSED', OLD_SPEC));
+    expect(state()).toBe('SEALED');
+    const a = validation('a');
+    decide(a, 'ACCEPTED', { specSha256: OLD_SPEC });
+    expect(state()).toBe('VALIDATED_PASSED');
+    const old = validation('b', 'FAILED', OLD_SPEC);
+    decide(old, 'REJECTED');
+    decide(a);
+    expect(datasetStatus(host)).toEqual({ state: 'ACCEPTED', failedValidations: 1 });
+  });
+
+  it('never shows ACCEPTED beside a rejection, whichever validation it names', () => {
+    for (const statement of TOOLS) {
+      const { validation, decide, state } = sealed();
+      const a = validation('a');
+      decide(a);
+      decide(a, 'REJECTED', { statement });
+      expect(state()).toBe('REJECTED');
+      const other = sealed();
+      const b = other.validation('b');
+      other.decide(other.validation('a'));
+      other.decide(b);
+      other.decide(b, 'REJECTED', { statement });
+      expect(other.state()).toBe('REJECTED');
+    }
+  });
+
+  it.each<[string, string, (made: ReturnType<typeof vault>) => void]>([
+    ['two acquisitions', 'AMBIGUOUS_VAULT', ({ put }) => put('acquisitions', { datasetId: 'e' })],
+    [
+      'an accepted failure',
+      'INCONSISTENT_RECORDS',
+      ({ validation, decide }) => decide(validation('b', 'FAILED')),
+    ],
+    [
+      'a report of another dataset',
+      'INCONSISTENT_RECORDS',
+      ({ put }) => {
+        const common = { specSha256: SPEC_SHA256, result: 'PASSED' };
+        const validationId = put('reports/full', { ...common, datasetId: 'e', warnings: [] });
+        put('reports/summary', { ...common, datasetId: 'd', validationId });
+      },
+    ],
+    [
+      'a report with an unknown result',
+      'INCONSISTENT_RECORDS',
+      ({ validation }) => validation('b', 'WAIVED'),
+    ],
+    [
+      'a report without a summary',
+      'INCONSISTENT_RECORDS',
+      ({ put }) =>
+        put('reports/full', {
+          ...{ datasetId: 'd', specSha256: SPEC_SHA256, result: 'PASSED', warnings: [] },
+        }),
+    ],
+    [
+      'a second summary of one report',
+      'INCONSISTENT_RECORDS',
+      ({ put, validation }) => {
+        const { validationId, datasetId, specSha256 } = validation('b');
+        put('reports/summary', { validationId, datasetId, specSha256, result: 'PASSED' });
+      },
+    ],
+    [
+      'a malformed decision',
+      'RECORD_INVALID',
+      ({ put }) => put('acceptances', { datasetId: 'd', decision: 'ACCEPTED' }),
+    ],
+  ])('refuses %s', (_, expected, change) => {
+    const made = sealed();
+    made.decide(made.validation('a'));
+    change(made);
+    expect(made.state).toThrow(code(expected));
+  });
+
+  it('refuses a summary that disagrees with its report, and records without an acquisition', () => {
+    for (const change of [{ result: 'PASSED' }, { datasetId: 'e' }, { specSha256: OLD_SPEC }]) {
+      const { put, state } = sealed();
+      const common = { datasetId: 'd', specSha256: SPEC_SHA256, result: 'FAILED' };
+      const validationId = put('reports/full', { ...common, warnings: [] });
+      put('reports/summary', { ...common, validationId, ...change });
+      expect(state).toThrow(code('INCONSISTENT_RECORDS'));
+    }
+    const { validation, state } = vault();
+    validation('a');
+    expect(state).toThrow(code('INCONSISTENT_RECORDS'));
   });
 });
 

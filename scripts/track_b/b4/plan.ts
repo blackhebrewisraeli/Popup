@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
-/** The frozen B4.1.2 specification (revision 4). It is kept outside Git; records bind this digest. */
-export const SPEC_SHA256 = '9367b97f03c5d1f5d154ab115d09347a386b5c2e89fceb9e354a513298ef70c0';
+/** The frozen B4.1.2 specification (revision 5). It is kept outside Git; records bind this digest. */
+export const SPEC_SHA256 = 'e5f9aa5493a44b5cdee4a04c502c82e4bb81bd86836d370714a466e4566d0e73';
 export const PLAN_SHA256 = '629fad1a5abb1da5827798ed09443e37112b2eaf08dcd0d853391b56268f6746';
 export const PLAN_FILE = 'b4-acquisition-plan-v1.json';
 export const DATASET_NAME = 'b4-binance-um-pilot';

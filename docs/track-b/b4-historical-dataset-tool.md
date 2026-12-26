@@ -4,7 +4,7 @@ B4 acquires and validates one fixed set of public Binance USD-M archive files: B
 
 Status: **built and tested on invented data only. No market file has been downloaded, no terms have been accepted, and acquisition is blocked** until the owner completes every precondition below.
 
-The governing text is the B4.1.2 specification, revision 4, which the owner keeps outside this repository. Its digest is `SPEC_SHA256` in `scripts/track_b/b4/plan.ts`, and owner records bind it.
+The governing text is the B4.1.2 specification, revision 5, which the owner keeps outside this repository. Its digest is `SPEC_SHA256` in `scripts/track_b/b4/plan.ts`, and owner records bind it.
 
 ## What it can and cannot show
 
@@ -26,6 +26,8 @@ The governing text is the B4.1.2 specification, revision 4, which the owner keep
 | `check-upstream` | HEAD only | Compares archive metadata, under its own authorization                                       |
 
 Exit codes: 0 done, 1 unexpected failure, 2 refused. `validate` exits 0 for a dataset that fails its gates; read `validation`.
+
+`state` is derived from all stored records. A rejection shows first, then any failed validation. `ACCEPTED` needs every validation under the current specification to have passed and to have its own acceptance, so a new, distinct validation always needs a new one. Repeating an identical validation changes nothing. Records that contradict each other are refused (`INCONSISTENT_RECORDS`). `failedValidations` counts every failed report in the vault, those of earlier specifications included.
 
 ## Modules
 
