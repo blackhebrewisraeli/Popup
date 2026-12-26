@@ -7,6 +7,7 @@ import {
   DATASET_NAME,
   LIMITS,
   Refusal,
+  byText,
   md5,
   sameInstant,
   sha256,
@@ -238,7 +239,7 @@ export function listRecords(host: Host, folder: string): string[] {
     .readdirSync(dir)
     .filter((name) => /^[0-9a-f]{64}\.json$/.test(name))
     .map((name) => name.slice(0, 64))
-    .sort();
+    .sort(byText);
 }
 
 /**

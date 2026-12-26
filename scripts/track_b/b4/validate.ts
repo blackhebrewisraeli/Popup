@@ -358,8 +358,8 @@ export function loadSymbol(
     for (let at = 0; at < size; at++) {
       const known = closes.flatMap((close) => (close[at] === undefined ? [] : [close[at]!]));
       if (known.length < 2) continue;
-      const least = known.reduce((a, b) => (a < b ? a : b));
-      const most = known.reduce((a, b) => (a > b ? a : b));
+      const least = known.reduce((a, b) => (a < b ? a : b), known[0]!);
+      const most = known.reduce((a, b) => (a > b ? a : b), known[0]!);
       if (10n * most > 12n * least) disagreements++;
     }
 

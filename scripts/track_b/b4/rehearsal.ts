@@ -185,7 +185,7 @@ async function rehearse(root: string) {
   for (const file of [...toolFiles(), MANIFEST]) {
     fs.mkdirSync(path.dirname(path.join(at.tool, file)), { recursive: true });
     fs.copyFileSync(path.join(repository, file), path.join(at.tool, file));
-    fs.chmodSync(path.join(at.tool, file), 0o444);
+    fs.chmodSync(path.join(at.tool, file), 0o400);
   }
   const pass = { input: 'synthetic rehearsal' };
   const hdiutil = (args: string[], options = {}) => execFileSync('/usr/bin/hdiutil', args, options);
@@ -216,7 +216,7 @@ async function rehearse(root: string) {
     );
     hdiutil(['detach', at.mount]);
     attach(['-owners', 'on']);
-    fs.chmodSync(at.mount, 0o755);
+    fs.chmodSync(at.mount, 0o750);
     expect('privacy', { code: refusal(() => checkVault(at.mount)) }, { code: 'VAULT_NOT_PRIVATE' });
     fs.chmodSync(at.mount, 0o700);
     const everyone = 'everyone allow list,search';
@@ -229,7 +229,7 @@ async function rehearse(root: string) {
       },
     );
     execFileSync('/bin/chmod', ['-a', everyone, at.mount]);
-    fs.chmodSync(at.image, 0o644);
+    fs.chmodSync(at.image, 0o640);
     expect(
       'privacy',
       { code: refusal(() => verifyVolume(at.image, at.mount)) },
@@ -319,7 +319,9 @@ async function rehearse(root: string) {
       vaultUsedMB: Math.round(((stat.blocks - stat.bfree) * stat.bsize) / 1e6),
       imageFileMB: Math.round((fs.statSync(at.image).blocks * 512) / 1e6),
       controlKB: Math.round(
-        Number(execFileSync('du', ['-sk', at.control], { encoding: 'utf8' }).split('\t')[0]),
+        Number(
+          execFileSync('/usr/bin/du', ['-sk', at.control], { encoding: 'utf8' }).split('\t')[0],
+        ),
       ),
       caps: {
         requests: LIMITS.requests,

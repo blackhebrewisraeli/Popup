@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { LIMITS, Refusal, SPEC_SHA256, TERMS, sha256 } from './plan.ts';
+import { LIMITS, Refusal, SPEC_SHA256, TERMS, byText, sha256 } from './plan.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Canonical JSON: sorted keys by code unit (all keys are ASCII), integers only, no whitespace.
@@ -516,7 +516,7 @@ export class Ledger {
       clearTemporary(dir);
     }
     fs.readdirSync(this.dir)
-      .sort()
+      .sort(byText)
       .forEach((name, index) => {
         const bytes = fs.readFileSync(path.join(this.dir, name), 'utf8');
         let entry: Entry;

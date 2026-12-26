@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { PLAN_FILE, sha256 } from './plan.ts';
+import { PLAN_FILE, byText, sha256 } from './plan.ts';
 
 // Maintenance: `node scripts/track_b/b4/manifest.ts` rewrites TOOL-MANIFEST.sha256 after a reviewed
 // change. The tool never runs this file; cli.test.ts fails while the manifest is out of date.
@@ -23,10 +23,11 @@ export function closure(entry: string): string[] {
       if (name.startsWith('.')) visit(path.posix.join(path.posix.dirname(file), name));
   };
   visit(entry);
-  return [...seen].sort();
+  return [...seen].sort(byText);
 }
 
-export const toolFiles = () => [...closure(`${FOLDER}/cli.ts`), `${FOLDER}/${PLAN_FILE}`].sort();
+export const toolFiles = () =>
+  [...closure(`${FOLDER}/cli.ts`), `${FOLDER}/${PLAN_FILE}`].sort(byText);
 export const manifestText = () =>
   toolFiles()
     .map((file) => `${sha256(fs.readFileSync(path.join(root, file)))}  ${file}\n`)

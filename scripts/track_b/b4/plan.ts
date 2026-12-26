@@ -50,6 +50,9 @@ export const sha256 = (bytes: Uint8Array | string) =>
 // The archive's ETag is an MD5. It is compared as a published checksum, never used for security.
 export const md5 = (bytes: Uint8Array) => createHash('md5').update(bytes).digest('hex');
 
+/** Code-unit order, the same on every machine. `localeCompare` would depend on the locale. */
+export const byText = (a: string, b: string) => Number(a > b) - Number(a < b);
+
 type Remote = { bytes: number; etag: string; lastModified: string };
 export type PlanEntry = {
   key: string;
@@ -105,7 +108,7 @@ export function loadPlan(bytes: Uint8Array, expected: string = PLAN_SHA256): Pla
         return `data/futures/um/monthly/${dataset}/${folder}/${symbol}-${name}-${month}.zip`;
       }),
     ),
-  ).sort();
+  ).sort(byText);
   if (!Array.isArray(files) || files.length !== keys.length) throw new Refusal('PLAN_INVALID');
   files.forEach((file, index) => {
     const name = file.key.split('/').at(-1)!;
