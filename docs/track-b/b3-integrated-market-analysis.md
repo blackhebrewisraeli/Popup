@@ -2,7 +2,7 @@
 
 B3 turns one stored B2 snapshot into one market-state report, using WS05's existing calculations. It is a local, read-only command. It makes no request, is part of no release or unit, and changes nothing about B2, which stays installed and idle.
 
-Status: implemented and tested with invented data only. It has not yet read a real snapshot; see [Acceptance](#acceptance-on-the-owner-held-snapshot-not-run).
+Status: implemented, and accepted offline on 2026-12-26 on the one stored real snapshot (PASS; see [Acceptance](#acceptance-on-the-owner-held-snapshot)). It is not deployed or scheduled.
 
 ```text
 B2 stored snapshot -> verifySnapshot -> analyzeMarket (WS05) -> buildReport -> one line of JSON
@@ -101,9 +101,9 @@ npx tsc -p scripts/track_b/b3/tsconfig.json
 
 All data are invented. The tests run under B2's application-level network guard, and in CI also in containers with no network, on Node 22 and 24 (`b2-ci-policy.md`).
 
-## Acceptance on the owner-held snapshot (not run)
+## Acceptance on the owner-held snapshot
 
-A separate step that needs the owner's approval. It is offline and needs no server access.
+The procedure, which needs the owner's approval each time. It is offline and needs no server access.
 
 1. On the reviewed commit, take the snapshot's `snapshotSha256` from the record made at capture time (`b2-deployment-runbook.md`, step 8, "First run"), not from the file.
 2. Work on a copy outside the repository. The snapshot and its report must not be committed.
@@ -114,11 +114,32 @@ A separate step that needs the owner's approval. It is offline and needs no serv
 
 If the snapshot is rejected, record the reason code and stop. Do not edit the snapshot or loosen a check to make it pass.
 
+### Result, 2026-12-26: PASS
+
+Approved by the owner. Run on the owner's Mac from a clean export of commit `94af62d582f96d2d66f8e66359d78f82b007accb`, with plain Node 24.24.0, on a read-only copy of the first live capture's snapshot. The macOS sandbox blocked all networking, and a test connection was refused with `EPERM` before the analysis started.
+
+| Check                                                                | Result                                                      |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Two runs against the digest recorded in the runbook                  | Both exit 0, byte-identical output                          |
+| One digit of the expected digest changed                             | `EXPECTED_DIGEST_MISMATCH`, exit 2                          |
+| Snapshot digest recomputed by a separate implementation              | Match                                                       |
+| Trend, ATR, preceding ATR, volatility direction and RVOL, recomputed | Match on all four timeframes, to all six decimals           |
+| Trend summary, spread, ages, liquidity eligibility and outcome       | Match                                                       |
+| Origin and attestation                                               | `binance-usdm-public-rest`, `simulated: false`, `none`      |
+| Authorization nonce and host id hash                                 | Absent from the report                                      |
+| Original snapshot and evidence                                       | Unchanged: contents, permissions, sizes, modification times |
+
+**Method.** The recomputation was a separate Python script using exact fractions, with no code shared with B3 or WS05. As a control, twelve altered reports, each with one ATR, RVOL or trend value changed (the numbers by 0.000001), all failed it.
+
+**Limits of this result.** It covers one snapshot at one moment and says nothing about a trading edge. The digest match shows the recorded content, not that Binance produced it. The same author wrote B3 and the script, so both could share a misreading of the WS05 definitions. The network block was the macOS sandbox, not a container.
+
+The snapshot, the reports and their values stay with the owner and are not published here.
+
 ## Limitations
 
 - One symbol, one snapshot, complete captures only. There is no history or comparison between snapshots.
 - ATR is seeded inside the 21-candle window, so it can differ from charting tools that use more history.
-- The committed tests never build a report labelled as real market data. That path is first exercised in the acceptance step; the tests cover its label only as a unit.
+- The committed tests never build a report labelled as real market data. The tests cover that label only as a unit; the acceptance above exercised the full path once.
 - Prices are JavaScript numbers, as B2 stores them.
 
 ## Rollback
