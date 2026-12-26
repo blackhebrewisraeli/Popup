@@ -313,8 +313,8 @@ describe('T26 T30 propagation and denominators', () => {
 
   it('a published candle alone costs 70, 84 and 2,016 to 2,096 decisions', () => {
     const day = minuteAt('2025-09-10T00:00:00Z');
-    const costs = (name: Frame) =>
-      Array.from({ length: 1440 / FRAMES[name] }, (_, k) => {
+    const costs = (name: Frame, length: number) =>
+      Array.from({ length }, (_, k) => {
         const state = clean();
         const index = day / FRAMES[name] + k;
         state.taint[name][index] = 4;
@@ -322,9 +322,9 @@ describe('T26 T30 propagation and denominators', () => {
         return lost(state);
       });
     const range = (values: number[]) => [Math.min(...values), Math.max(...values)];
-    expect(range(costs('15m').slice(0, 12))).toEqual([70, 70]);
-    expect(range(costs('1h').slice(0, 12))).toEqual([84, 84]);
-    expect(range(costs('4h'))).toEqual([2016, 2096]);
+    expect(range(costs('15m', 12))).toEqual([70, 70]);
+    expect(range(costs('1h', 12))).toEqual([84, 84]);
+    expect(range(costs('4h', 6))).toEqual([2016, 2096]);
   });
 
   it('one missing minute costs 2,065 to 2,160 decisions', () => {

@@ -110,13 +110,14 @@ describe('T37 the reviewed tool', () => {
     expect(verifyTool(dir)).toEqual({ commit, manifestSha256: sha256(manifestText()) });
     const cli = path.join(dir, 'scripts/track_b/b4/cli.ts');
     const plan = spawnSync(process.execPath, [cli, 'plan'], { env: {}, encoding: 'utf8' });
-    expect(JSON.parse(plan.stdout)).toMatchObject({
-      result: 'ok',
-      planSha256: PLAN_SHA256,
-      specSha256: SPEC_SHA256,
-      files: 399,
-    });
-    expect(plan.status).toBe(0);
+    // The tool is for macOS only: CI's Linux containers must see it load there and refuse.
+    const macOs = process.platform === 'darwin';
+    expect(JSON.parse(plan.stdout)).toMatchObject(
+      macOs
+        ? { result: 'ok', planSha256: PLAN_SHA256, specSha256: SPEC_SHA256, files: 399 }
+        : { result: 'refused', code: 'UNSUPPORTED_PLATFORM' },
+    );
+    expect(plan.status).toBe(macOs ? 0 : 2);
     for (const args of [[], ['nope'], ['plan', '--force'], ['fetch', '/tmp']]) {
       const refused = spawnSync(process.execPath, [cli, ...args], { env: {}, encoding: 'utf8' });
       expect(refused.status).toBe(2);
