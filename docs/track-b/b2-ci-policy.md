@@ -6,6 +6,7 @@ Every pull request into `main`, and every push to `main`, runs the same CI, what
 
 - **Lint and typecheck.** The application's `npm run lint` and `npm run typecheck` cover `scripts/track_b/**`.
 - **Node 22 container.** `tsc` on the WS05, B2 and B3 projects, then all their tests, each under its own `vitest.config.ts`. A new `*.test.ts` file in any of these folders is picked up without a workflow change. A new Track B folder needs adding to the step.
+- **Coverage.** The Node 22 runs write one lcov file per project, which the step copies out of the container's folder for the SonarQube Cloud scan. The scan runs later, outside the containers.
 - **Node 24 container**, the server's Node line. All B2 and B3 tests again. Then `liveCli.ts` runs with plain Node and must refuse with `DISABLED` and exit 2.
 
 ## What must stay

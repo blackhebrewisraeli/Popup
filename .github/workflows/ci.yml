@@ -86,9 +86,16 @@ jobs:
           docker run "${options[@]}" --network=none node:22-bookworm bash -euo pipefail -c "$offline"'
             for project in ws05 b2 b3; do
               node_modules/.bin/tsc -p scripts/track_b/$project/tsconfig.json
-              node_modules/.bin/vitest run --config scripts/track_b/$project/vitest.config.ts --configLoader runner
+              node_modules/.bin/vitest run --config scripts/track_b/$project/vitest.config.ts --configLoader runner \
+                --coverage.enabled --coverage.reporter=lcovonly --coverage.reportsDirectory=coverage/$project \
+                "--coverage.include=scripts/track_b/**/*.ts" "--coverage.exclude=**/*.test.ts"
             done
           '
+          # For SonarQube Cloud, after Test, which clears coverage/.
+          mkdir -p coverage
+          for project in ws05 b2 b3; do
+            cp "$scratch/coverage/$project/lcov.info" "coverage/track-b-$project.info"
+          done
 
           # Node 24 is the server's line. The CLI needs no npm package, and must refuse while disabled.
           docker run "${options[@]}" --network=none node:24-bookworm bash -euo pipefail -c "$offline"'
