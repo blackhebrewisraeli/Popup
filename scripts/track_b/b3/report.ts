@@ -16,7 +16,7 @@ export const HEADER = {
   analysisMode: 'offline-replay' as const,
 };
 
-/** The snapshot's own origin label, never a default: it is a claim, since nothing signs it. */
+/** The origin the snapshot claims, never a default. Nothing signs it, so `simulated: false` is a claim too. */
 export const originOf = (dataOrigin: DataOrigin) => ({
   dataOrigin,
   simulated: dataOrigin !== 'binance-usdm-public-rest',

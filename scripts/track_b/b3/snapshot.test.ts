@@ -14,6 +14,7 @@ import {
   MAX_CAPTURE_SPAN_MS,
   MAX_CLOCK_SKEW_MS,
   MAX_INPUT_BYTES,
+  MAX_RETRY_AFTER_SECONDS,
   PROVIDER,
   readSnapshotFile,
   REQUESTS,
@@ -181,11 +182,30 @@ describe('B3 content checks, on intact and expected snapshots', () => {
       'INCONSISTENT_REQUEST_RECORD',
       (s) => (s.requests[6].usedWeightReliable = true),
     ],
-    ['a retry-after', 'INCONSISTENT_REQUEST_RECORD', (s) => (s.requests[1].retryAfterSeconds = 1)],
     [
-      'an unparsed retry-after',
+      'a negative retry-after',
       'INCONSISTENT_REQUEST_RECORD',
-      (s) => (s.requests[1].retryAfterUnparsed = true),
+      (s) => (s.requests[1].retryAfterSeconds = -1),
+    ],
+    [
+      'a text retry-after',
+      'INCONSISTENT_REQUEST_RECORD',
+      (s) => (s.requests[1].retryAfterSeconds = '5'),
+    ],
+    [
+      'a retry-after above the B2 cap',
+      'INCONSISTENT_REQUEST_RECORD',
+      (s) => (s.requests[1].retryAfterSeconds = MAX_RETRY_AFTER_SECONDS + 1),
+    ],
+    [
+      'a retry-after both counted and unparsed',
+      'INCONSISTENT_REQUEST_RECORD',
+      (s) => Object.assign(s.requests[1], { retryAfterSeconds: 5, retryAfterUnparsed: true }),
+    ],
+    [
+      'an unparsed flag that is not a boolean',
+      'INCONSISTENT_REQUEST_RECORD',
+      (s) => (s.requests[1].retryAfterUnparsed = null),
     ],
     ['a wrong maximum', 'INCONSISTENT_REQUEST_RECORD', (s) => (s.maxReliableUsedWeight1m = 1)],
 
@@ -305,6 +325,27 @@ describe('B3 content checks, on intact and expected snapshots', () => {
   it('leaves the bookTicker weight out of the maximum, however large', async () => {
     expect(await edited((s) => (s.requests[6].usedWeight1m = 5_000))).toBe('accepted');
   });
+
+  it.each([
+    ['0', 0, false],
+    ['5', 5, false],
+    ['99999999999', MAX_RETRY_AFTER_SECONDS, false],
+    ['Tue, 01 Jan 2030 00:05:00 GMT', null, true],
+  ])(
+    'accepts a complete capture whose 200 carries Retry-After: %s',
+    async (value, seconds, raw) => {
+      const snapshot = await capture({ '1h': { headers: { 'retry-after': value } } });
+      expect(snapshot).toMatchObject({ outcome: 'complete', access: { state: 'open' } });
+      expect(snapshot.requests[3]).toMatchObject({
+        status: 200,
+        retryAfterSeconds: seconds,
+        retryAfterUnparsed: raw,
+      });
+      expect(await reasonOf(() => verifySnapshot(snapshot, snapshot.snapshotSha256))).toBe(
+        'accepted',
+      );
+    },
+  );
 
   it('refuses the incomplete captures B2 itself writes', async () => {
     const refused = async (override: Parameters<typeof capture>[0]) => {

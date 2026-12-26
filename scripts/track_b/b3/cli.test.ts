@@ -161,8 +161,11 @@ describe('B3 command line', () => {
     expect(await runCli(args)).toEqual(first);
     vi.setSystemTime(4_000_000_000_000);
     expect(await runCli(args)).toEqual(first);
-    writeFileSync(args[1]!, stableSerialize(snapshot));
-    expect(await runCli(args)).toEqual(first);
+    // The digest covers the parsed content, so other bytes with the same content are accepted.
+    for (const text of [stableSerialize(snapshot), JSON.stringify(snapshot, null, 2)]) {
+      writeFileSync(args[1]!, text);
+      expect(await runCli(args)).toEqual(first);
+    }
     expect(first.text).toBe(`${stableSerialize(JSON.parse(first.text))}\n`);
   });
 

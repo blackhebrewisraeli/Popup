@@ -50,7 +50,7 @@ Schema `b2-binance-usdm-live-snapshot-v1`, BTCUSDT USD-M perpetual, complete cap
 2. **Schema.** `UNSUPPORTED_SCHEMA`, then `MALFORMED_STRUCTURE` if nested too deeply.
 3. **Integrity.** `SNAPSHOT_DIGEST_MISMATCH` if the content does not match its own digest, then `EXPECTED_DIGEST_MISMATCH` if that is not the digest the caller gave.
 4. **Structure and source.** `MALFORMED_STRUCTURE` (missing or extra fields), `UNSUPPORTED_PROVIDER`, `UNSUPPORTED_CAPTURE_MODE`, `UNSUPPORTED_ATTESTATION`, `INVALID_DATA_ORIGIN`, `INVALID_PROVENANCE`.
-5. **Capture.** `ACCESS_NOT_OPEN`, `CAPTURE_NOT_COMPLETE`, `CAPTURE_DIAGNOSTICS_PRESENT`, `INVALID_REQUEST_SEQUENCE`, `REQUEST_NOT_SUCCESSFUL`, `INCONSISTENT_REQUEST_RECORD`. All nine requests must be there, in order, each with status 200.
+5. **Capture.** `ACCESS_NOT_OPEN`, `CAPTURE_NOT_COMPLETE`, `CAPTURE_DIAGNOSTICS_PRESENT`, `INVALID_REQUEST_SEQUENCE`, `REQUEST_NOT_SUCCESSFUL`, `INCONSISTENT_REQUEST_RECORD`. All nine requests must be there, in order, each with status 200. `Retry-After` is covered below.
 6. **Contract.** `UNSUPPORTED_CONTRACT`.
 7. **Times.** `INCONSISTENT_TIMESTAMPS`: the capture ran backwards, spanned more than 10 s, crossed an interval boundary, or started more than 5 minutes from the host's own clock.
 8. **Candles.** `INVALID_TIMEFRAMES`, `INVALID_CANDLE_COUNT`, `MALFORMED_CANDLE`, `CANDLES_NOT_CONTIGUOUS`, `INVALID_CANDLE_PRICE`, `INVALID_CANDLE_VOLUME`. Each interval holds exactly the 21 closed candles before the observation, so a missing, duplicated, open, future or stale candle fails.
@@ -59,15 +59,19 @@ Schema `b2-binance-usdm-live-snapshot-v1`, BTCUSDT USD-M perpetual, complete cap
 
 `INTERNAL_ERROR` (exit 2) would be a bug in B3.
 
-Two limits are B3's own, not B2's: the 5-minute clock tolerance and the 256 KiB size. B3 also refuses a `Retry-After` on a successful request, which B2 records but does not treat as a problem.
+Two limits are B3's own, not B2's: the 5-minute clock tolerance and the 256 KiB size.
 
-A symlink is refused only as the final path component. The digest checks, not the file checks, protect against a file that changes while it is read.
+**`Retry-After` on a successful request is accepted.** B2 records the header on any response and still calls the capture complete, so B3 does too. It checks only that the record is one B2 can write: absent, a whole number of seconds from 0 to 999,999,999, or present but unparsed, and never both of the last two. The report does not mention the header; the snapshot keeps it. A 418 or 429 is still refused, with or without the header (`ACCESS_NOT_OPEN`).
+
+A symlink is refused only as the final path component. If a file changes while it is read, the digest checks refuse any change to its content.
 
 ## Origin and attestation
 
-The report copies the snapshot's `dataOrigin` and derives `simulated` from it. There is no default and no option to set it. B2's capture code labels every injected response `simulated`, so its test data cannot come out labelled real.
+The report copies the snapshot's `dataOrigin` and derives `simulated` from it, always beside `attestation: "none"`. Both are what the snapshot claims, not something B3 verified, so `simulated: false` means "labelled as real". There is no default and no option to set it. B2's capture code labels every injected response `simulated`, so its test data cannot come out labelled real.
 
-**Integrity is not authentication.** `attestation: "none"` means nothing signs the snapshot. Anyone can edit one, relabel it and recompute its digest. The defence is `--expect-sha256`: take the digest from a separate record made at capture time, never from the snapshot file itself. A match then shows this is the recorded file. It still does not prove that Binance produced the data.
+**The digest covers content, not bytes.** `snapshotSha256` is taken over the canonical serialization of the parsed snapshot. A file with other whitespace or key order, or with a repeated JSON key whose last value is the original, has the same digest and is accepted, because it parses to the same content. To check that two files are byte-for-byte identical, hash the files themselves, for example with `shasum -a 256`; that value differs from `snapshotSha256`.
+
+**Integrity is not authentication.** `attestation: "none"` means nothing signs the snapshot. Anyone can edit one, relabel it and recompute its digest. The defence is `--expect-sha256`: take the digest from a separate record made at capture time, never from the snapshot file itself. A match then shows that the content is the recorded content. It does not prove that Binance produced the data.
 
 ## Report, `b3-market-analysis-v1`
 
@@ -101,7 +105,7 @@ All data are invented. The tests run under B2's application-level network guard,
 
 A separate step that needs the owner's approval. It is offline and needs no server access.
 
-1. On the reviewed commit, take the snapshot's SHA-256 from the record made at capture time (`b2-deployment-runbook.md`, step 8, "First run"), not from the file.
+1. On the reviewed commit, take the snapshot's `snapshotSha256` from the record made at capture time (`b2-deployment-runbook.md`, step 8, "First run"), not from the file.
 2. Work on a copy outside the repository. The snapshot and its report must not be committed.
 3. Run the command above with the network off, twice, and compare the two outputs byte for byte.
 4. Expect exit 0, `dataOrigin: "binance-usdm-public-rest"`, `simulated: false`, `attestation: "none"`, the recorded digest, and an `observationTime` on 2026-12-23.

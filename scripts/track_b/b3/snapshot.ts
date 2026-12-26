@@ -44,6 +44,8 @@ export const REQUESTS = [
   ['/fapi/v1/ticker/24hr', null],
   ['/fapi/v1/time', null],
 ] as const;
+/** B2 records a longer Retry-After as this many seconds. */
+export const MAX_RETRY_AFTER_SECONDS = 999_999_999;
 const UNRELIABLE_WEIGHT_PATH = '/fapi/v1/ticker/bookTicker';
 
 const SNAPSHOT_KEYS = [
@@ -123,7 +125,8 @@ const count = (value: unknown): value is number =>
 
 /**
  * The parsed JSON of one bounded regular file. A final symlink is not followed and a pipe or
- * device does not block. A file changed while it is read fails the digest checks later.
+ * device does not block. The digest checks
+ * later cover the parsed content, not these bytes.
  */
 export function readSnapshotFile(path: string): unknown {
   let fd: number;
@@ -171,6 +174,7 @@ function checkRequests(requests: unknown, maxReliableUsedWeight1m: unknown) {
     );
     const sent = request as Record<string, unknown>;
     const weight = sent['usedWeight1m'];
+    const retryAfter = sent['retryAfterSeconds'];
     const reliable = path !== UNRELIABLE_WEIGHT_PATH;
     need(sent['status'] === 200 && sent['transportError'] === null, 'REQUEST_NOT_SUCCESSFUL');
     need(
@@ -179,8 +183,13 @@ function checkRequests(requests: unknown, maxReliableUsedWeight1m: unknown) {
         sent['bodyChars'] > 0 &&
         (weight === null || count(weight)) &&
         sent['usedWeightReliable'] === reliable &&
-        sent['retryAfterSeconds'] === null &&
-        sent['retryAfterUnparsed'] === false,
+        // Binance may send Retry-After with a 200. B2 records it as a count of seconds or as
+        // unparsed, never both, and the capture is still complete.
+        (retryAfter === null
+          ? typeof sent['retryAfterUnparsed'] === 'boolean'
+          : count(retryAfter) &&
+            retryAfter <= MAX_RETRY_AFTER_SECONDS &&
+            sent['retryAfterUnparsed'] === false),
       'INCONSISTENT_REQUEST_RECORD',
     );
     if (reliable && weight !== null) weights.push(weight as number);
