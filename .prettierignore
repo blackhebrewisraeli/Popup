@@ -7,3 +7,4 @@ package-lock.json
 bun.lock
 routeTree.gen.ts
 docs/post-impulse-short-entry/
+scripts/track_b/b4/b4-acquisition-plan-v1.json
