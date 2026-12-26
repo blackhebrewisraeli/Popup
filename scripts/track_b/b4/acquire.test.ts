@@ -727,6 +727,7 @@ describe('T19 HEAD-only upstream check', () => {
       'another date',
       ({ files }) => (files[0]!.zip['lastModified'] = 'Wed, 03 Dec 2026 09:00:00 GMT'),
     ],
+    ['another sidecar digest', ({ files }) => (files[0]!.sidecar['sha256'] = sha256('x'))],
     ['another ZIP digest', ({ files }) => (files[0]!.zip['sha256'] = sha256('x'))],
     [
       'another sidecar text',
