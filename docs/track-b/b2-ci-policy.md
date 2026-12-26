@@ -5,14 +5,15 @@ Every pull request into `main`, and every push to `main`, runs the same CI, what
 ## What runs
 
 - **Lint and typecheck.** The application's `npm run lint` and `npm run typecheck` cover `scripts/track_b/**`.
-- **Node 22 container.** `tsc` on the WS05 and B2 projects, then all WS05 and B2 tests, each under its own `vitest.config.ts`. A new `*.test.ts` file in either folder is picked up without a workflow change. A new Track B folder needs adding to the step.
-- **Node 24 container**, the server's Node line. All B2 tests again. Then `liveCli.ts` runs with plain Node and must refuse with `DISABLED` and exit 2.
+- **Node 22 container.** `tsc` on the WS05, B2 and B3 projects, then all their tests, each under its own `vitest.config.ts`. A new `*.test.ts` file in any of these folders is picked up without a workflow change. A new Track B folder needs adding to the step.
+- **Coverage.** The Node 22 runs write one lcov file per project, which the step copies out of the container's folder for the SonarQube Cloud scan. The scan runs later, outside the containers.
+- **Node 24 container**, the server's Node line. All B2 and B3 tests again. Then `liveCli.ts` runs with plain Node and must refuse with `DISABLED` and exit 2.
 
 ## What must stay
 
 - **Offline.** The tests run in containers with `--network=none`, and each container first asserts that its only interface is `lo`. Only the `npm ci` container has a network, and it runs no package script.
 - **No secrets.** The containers get a copy of the committed files (`git archive`) and no job environment. They have no Git metadata, so the one test that needs it, the reproducible release build, is skipped in CI. Run it locally before a release.
-- **The root `vitest.config.ts` exclusion of `scripts/track_b/**`.** The root config uses jsdom and lacks B2's network guard (`offline.setup.ts`). Before the exclusion, three B2 tests reached the real `fetch` from the application's test step.
+- **The root `vitest.config.ts` exclusion of `scripts/track_b/**`.** The root config uses jsdom and lacks B2's network guard (`offline.setup.ts`), which B3 also uses. Before the exclusion, three B2 tests reached the real `fetch` from the application's test step.
 - **`exec` on `/tmp`.** Docker mounts `--tmpfs` as `noexec` by default. The `deploy` tests run stand-in programs from `/tmp`, and 40 of them failed without it.
 - **A step in a required job.** The ruleset on `main` requires only `Lint, typecheck, build & test` and `Database migrations and SQL tests`. A separate Track B job could fail without blocking a merge.
 

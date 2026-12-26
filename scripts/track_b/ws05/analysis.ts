@@ -42,14 +42,14 @@ export type Provenance = {
   sha256: string;
 };
 
-const record = (value: unknown): value is Record<string, unknown> =>
+export const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const timestamp = (value: unknown): value is number =>
+export const timestamp = (value: unknown): value is number =>
   typeof value === 'number' &&
   Number.isSafeInteger(value) &&
   value >= 100_000_000_000 &&
   value <= 10_000_000_000_000;
-const finite = (value: unknown): value is number =>
+export const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 const round = (value: number) => Number(value.toFixed(6));
 
@@ -121,7 +121,7 @@ function identity(value: unknown) {
   };
 }
 
-function liquidity(value: unknown, time: number) {
+export function liquidity(value: unknown, time: number) {
   const diagnostics: Diagnostic[] = [];
   let status: Quality = 'valid';
   let spreadBps: number | null = null;
@@ -317,6 +317,45 @@ function timeframe(value: unknown, time: number, interval: number) {
   return result;
 }
 
+/**
+ * The calculations alone, whatever the source of the data. The caller owns the schema, provenance,
+ * contract and observation-time checks: WS05 through analyzeSnapshot, which accepts synthetic
+ * snapshots only, and B3 through its own validation of B2 snapshots.
+ */
+export function analyzeMarket(
+  observationTime: number,
+  candles: Record<string, unknown>,
+  bookAndTicker: unknown,
+) {
+  const timeframes = Object.fromEntries(
+    Object.entries(INTERVALS).map(([key, interval]) => [
+      key,
+      timeframe(candles[key], observationTime, interval),
+    ]),
+  );
+  const book = liquidity(bookAndTicker, observationTime);
+  const observations = Object.values(timeframes);
+  const trends = [
+    ...new Set(observations.flatMap((frame) => (frame.trend === null ? [] : [frame.trend]))),
+  ];
+  const trend = trends.length > 1 ? ('mixed' as const) : (trends[0] ?? null);
+  const unavailableTimeframes = Object.keys(INTERVALS).filter((key) => !timeframes[key]?.trend);
+  let outcome: Outcome;
+  if (book.status === 'invalid' || observations.some((frame) => frame.status === 'invalid'))
+    outcome = 'invalid_input';
+  else if (!trends.length) outcome = 'insufficient_data';
+  else if (book.status !== 'valid' || observations.some((frame) => frame.status !== 'valid'))
+    outcome = 'partial';
+  else outcome = book.eligible ? 'ok' : 'no_candidates';
+  const exitCode =
+    outcome === 'invalid_input'
+      ? 2
+      : outcome === 'partial' || outcome === 'insufficient_data'
+        ? 1
+        : 0;
+  return { liquidity: book, timeframes, trend, unavailableTimeframes, outcome, exitCode };
+}
+
 export function analyzeSnapshot(
   input: unknown,
   provenance: Provenance | null,
@@ -342,42 +381,11 @@ export function analyzeSnapshot(
   if (Object.keys(frames).some((key) => !Object.hasOwn(INTERVALS, key))) {
     diagnostics.push({ code: 'UNSUPPORTED_TIMEFRAME' });
   }
-  const timeframes =
+  const market =
     observationTime === null || diagnostics.length > 0
       ? null
-      : Object.fromEntries(
-          Object.entries(INTERVALS).map(([key, interval]) => [
-            key,
-            timeframe(frames[key], observationTime, interval),
-          ]),
-        );
-  const book =
-    observationTime === null || diagnostics.length > 0
-      ? null
-      : liquidity(snapshot['liquidity'], observationTime);
-  const observations = Object.values(timeframes ?? {});
-  const trends = [
-    ...new Set(observations.flatMap((frame) => (frame.trend === null ? [] : [frame.trend]))),
-  ];
-  const trend = trends.length > 1 ? 'mixed' : (trends[0] ?? null);
-  const unavailableTimeframes = Object.keys(INTERVALS).filter((key) => !timeframes?.[key]?.trend);
-  let outcome: Outcome;
-  if (
-    diagnostics.length ||
-    book?.status === 'invalid' ||
-    observations.some((frame) => frame.status === 'invalid')
-  )
-    outcome = 'invalid_input';
-  else if (!trends.length) outcome = 'insufficient_data';
-  else if (book?.status !== 'valid' || observations.some((frame) => frame.status !== 'valid'))
-    outcome = 'partial';
-  else outcome = book.eligible ? 'ok' : 'no_candidates';
-  const exitCode =
-    outcome === 'invalid_input'
-      ? 2
-      : outcome === 'partial' || outcome === 'insufficient_data'
-        ? 1
-        : 0;
+      : analyzeMarket(observationTime, frames, snapshot['liquidity']);
+  const outcome = market?.outcome ?? 'invalid_input';
   return {
     schemaVersion: SCHEMA_VERSION,
     analysisVersion: ANALYSIS_VERSION,
@@ -386,13 +394,13 @@ export function analyzeSnapshot(
     snapshotSha256: provenance?.sha256 ?? null,
     parameters: PARAMETERS,
     contract,
-    liquidity: book,
-    timeframes,
-    trend,
-    unavailableTimeframes,
+    liquidity: market?.liquidity ?? null,
+    timeframes: market?.timeframes ?? null,
+    trend: market?.trend ?? null,
+    unavailableTimeframes: market?.unavailableTimeframes ?? Object.keys(INTERVALS),
     dataQuality: outcome === 'ok' || outcome === 'no_candidates' ? 'valid' : outcome,
     diagnostics,
     outcome,
-    exitCode,
+    exitCode: market?.exitCode ?? 2,
   };
 }
